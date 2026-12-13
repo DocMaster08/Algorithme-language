@@ -1,0 +1,24 @@
+Algorithme CalculMoyenne
+const
+    SEUIL: reel = 10.0
+var
+    nom: chaine
+    note1, note2: reel
+    moyenne: reel
+    admis: booleen
+debut
+    // Informations de l'etudiant
+    nom <- "Ahmed"
+    note1 <- 15.5
+    note2 <- 17.0
+
+    moyenne <- (note1 + note2) / 2
+
+    si moyenne >= SEUIL alors
+        admis <- Vrai
+        ecrire("Admis: ", nom)
+    sinon
+        admis <- Faux
+        ecrire("Non admis: ", nom)
+    fin si
+fin

@@ -1,0 +1,503 @@
+# Algo Language Specification (`SPEC.md`)
+
+A French-keyword, procedural algorithmic programming language (no OOP/classes), designed for learning algorithms and running in both CLI and web playgrounds.
+
+---
+
+
+## 1. Lexical Rules
+
+### 1.1 Character Encoding
+
+- Source files use UTF-8.
+- The lexer supports Unicode characters.
+- Line endings may be LF (`\n`), CRLF (`\r\n`), or CR (`\r`).
+- Line and column positions are 1-based.
+
+### 1.2 Keywords
+
+- Keywords are case-insensitive and accent-insensitive.
+- Keyword matching uses Unicode normalization, accent removal,
+  and case normalization.
+- Accent removal applies only to keyword matching.
+- Keywords are reserved and cannot be used as identifiers.
+
+Examples:
+- `DEBUT`, `debut`, `Début` are equivalent.
+- `ÉCRIRE`, `ecrire` are equivalent.
+- `JUSQU'À`, `jusqu'à`, `jusqu'a` are equivalent.
+
+### 1.3 Identifiers
+
+- Identifiers are case-insensitive but accent-sensitive.
+- Identifiers are normalized to Unicode NFC before comparison.
+- Identifier matching uses Unicode lowercase normalization.
+- Accents must be preserved when comparing identifiers.
+- Identifiers cannot use reserved keywords.
+
+Identifier format:
+- First character: Unicode letter or underscore.
+- Subsequent characters: Unicode letters, Unicode digits,
+  combining marks, or underscores.
+
+Examples:
+- `moyenne`, `Moyenne`, `MOYENNE` represent the same identifier.
+- `élève` and `ÉLÈVE` represent the same identifier.
+- `eleve` and `élève` are different identifiers.
+
+### 1.4 Comments
+
+Single-line comments:
+`// comment`
+
+Multiline comments:
+`/* comment */`
+
+- Comments are ignored by the parser.
+- Multiline comments cannot be nested.
+- Physical newlines inside comments are preserved for statement
+  separation and source locations.
+
+### 1.5 Whitespace and Statement Separators
+
+- Spaces and tabs are ignored between tokens.
+- Newlines separate statements outside parentheses and brackets.
+- Semicolons (`;`) also separate statements.
+- Blank lines are ignored.
+- Multiple consecutive statement separators are equivalent to one.
+- Newlines inside parentheses and brackets are treated as whitespace.
+- A final newline is implicitly supplied at EOF when necessary
+  to terminate the last source line.
+
+### 1.6 Literals
+
+Integer:
+- One or more decimal digits (`0-9`).
+- Leading zeros are allowed.
+- No sign is included in the literal.
+
+Real:
+- One or more digits, followed by a decimal point,
+  followed by one or more digits.
+- Decimal separator is always `.`.
+- Scientific notation is not supported in v0.1.
+
+Boolean:
+- `Vrai` and `Faux`, case-insensitive and accent-insensitive.
+
+Character:
+- Single-quoted.
+- Must contain exactly one Unicode code point after escape decoding.
+
+String:
+- Double-quoted.
+- May contain zero or more Unicode code points.
+
+Supported escape sequences:
+- `\n`: newline
+- `\t`: tab
+- `\r`: carriage return
+- `\\`: backslash
+- `\'`: single quote
+- `\"`: double quote
+
+Literal contents are decoded by the lexer.
+
+### 1.7 Operators and Punctuation
+
+Operators:
+- Arithmetic: `+`, `-`, `*`, `/`, `^`, `div`, `mod`
+- Comparison: `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`
+- Logical: `et`, `ou`, `non`
+- Assignment: `<-`
+
+Punctuation:
+- `(`, `)`
+- `[`, `]`
+- `,`
+- `:`
+- `.`
+- `..`
+- `;`
+
+The lexer uses longest-match recognition for operators.
+For example, `<=` is recognized as one token,
+and `..` is recognized as one range token.
+
+### 1.8 Source Locations
+
+Every token contains:
+- Its token type.
+- Its original source lexeme.
+- Its starting source position.
+- Its ending source position.
+- Its decoded literal value when applicable.
+
+Positions are used for meaningful lexical, syntax,
+semantic, and runtime error messages.
+
+### 1.9 End of File
+
+The lexer produces an explicit EOF token after the last source token.
+
+## 2. Program Structure & Scoping
+
+A file contains optional helper `fonction` and `procedure` definitions followed by the main `Algorithme` block (or `Algorithme` declares global `type` / `const` / `var` used across the file).
+
+```algo
+fonction nom(p1: type1, var p2: type2): typeRetour
+const ...
+var ...
+debut
+    ...
+fin
+
+procedure nom(var T: tab, x, n: entier)
+const ...
+var ...
+debut
+    ...
+fin
+
+Algorithme exemple
+type
+    ...
+const
+    ...
+var
+    ...
+debut
+    ...
+fin
+```
+
+- **Global `type` visibility:** Types declared in the main `Algorithme`'s `type` section are visible globally to `fonction` and `procedure` declarations anywhere in the file.
+- **Section order:** `type` -> `const` -> `var` -> `debut ... fin` (each declaration section optional).
+- **Local variables & shadowing:** Functions and procedures have their own local `const`/`var` scope; parameters are local to the function/procedure.
+
+---
+
+## 3. Type System (Static)
+
+### Primitive Types
+- `entier` (integer)
+- `reel` (real / floating-point; `entier` automatically promotes to `reel` in mixed arithmetic like `5 + 2.5` or `5 / 2`)
+- `booleen` (`Vrai` / `Faux`)
+- `caractere` (single character, single-quoted: `'a'`)
+- `chaine` (string, double-quoted: `"hello"`; **1-based** indexing: `ch[1]` returns `caractere`)
+
+
+## 3.1 Numeric Semantics
+
+### Integer (`entier`)
+- Signed arbitrary-precision integers.
+- No fixed-width overflow.
+- Practical memory and execution limits still apply.
+
+### Real (`reel`)
+- IEEE 754 double-precision floating-point.
+- Non-finite values (NaN and Infinity) are not valid Algo values.
+- Operations producing non-finite results raise runtime arithmetic errors.
+- Floating-point rounding follows IEEE 754.
+
+### Arithmetic
+- `+`, `-`, `*`: numeric operands.
+- Two integer operands produce an integer.
+- If either operand is real, integer operands are promoted to real.
+- `/`: accepts numeric operands and always returns a real.
+- `div`, `mod`: require two integer operands.
+- Division, integer division and modulo by zero raise runtime errors.
+- `^`: right-associative exponentiation.
+- Two integer operands with a nonnegative integer exponent
+  produce an integer.
+- Otherwise, exponentiation produces a real.
+- `0^0` is defined as 1.
+- Zero raised to a negative exponent raises a runtime error.
+- A negative base with a non-integer real exponent raises
+  a runtime domain error.
+
+### Euclidean Division
+For integers a and b, b != 0:
+
+a = b * q + r
+
+where q = a div b and r = a mod b.
+
+The remainder always satisfies:
+
+0 <= r < abs(b)
+
+### Numeric Comparisons
+- Comparisons between integer and real values are supported.
+- Mixed comparisons compare mathematical values without
+  lossy integer-to-real conversion.
+- Comparisons return booleen.
+
+## 3.2 Type Compatibility
+
+### Implicit Conversion
+The only implicit conversion in v0.1 is:
+
+entier -> reel
+
+Real-to-integer conversion is not implicit.
+Conversions between unrelated types are not implicit.
+
+### Assignment
+A value can be assigned when:
+- Source and destination types are identical.
+- Source is entier and destination is reel.
+
+### Operators
+- Arithmetic operators require numeric operands.
+- Logical operators require booleen operands.
+- Conditions require booleen.
+- String/character concatenation uses +.
+- All concatenations produce chaine.
+- Comparison rules follow the primitive type categories.
+
+### Function Arguments and Return Values
+- By-value arguments follow assignment compatibility.
+- Function return expressions follow assignment compatibility.
+- Reference arguments require an assignable target
+  with an exactly matching declared type.
+- Reference parameters cannot bind to temporary expressions.
+
+
+
+
+### Composite Types
+
+#### 3.3 Arrays (`tableau`)
+
+- Arrays contain elements of a single declared type.
+- Algo v0.1 supports one-dimensional and two-dimensional arrays.
+- Array bounds are integer literals, not expressions or constants.
+- Bounds are inclusive.
+- Lower bounds may be negative, zero, or positive.
+- Upper bounds must be greater than or equal to lower bounds.
+
+Syntax:
+
+`tableau [low..high] de <Type>`
+
+`tableau [low1..high1, low2..high2] de <Type>`
+
+Examples:
+
+```algo
+tableau [1..50] de entier
+tableau [0..9] de reel
+tableau [-5..5] de entier
+tableau [1..10, 1..10] de reel
+```
+
+Array element types may be primitive types or named record types.
+
+Array declarations cannot contain other array types as their element type.
+Arrays can, however, be declared as record fields.
+
+##### Indexing
+
+- Array indices must be expressions of type `entier`.
+- The number of indices must match the array dimensions.
+- Indexing uses the declared inclusive bounds.
+- Out-of-bounds access raises a runtime error.
+- Array bounds are checked at runtime.
+
+Examples:
+
+```algo
+T[1] <- 10
+M[2, 3] <- 20
+```
+
+##### Initialization
+
+- Array elements are individually uninitialized when declared.
+- Reading an uninitialized element raises a runtime error.
+- Assigning an element initializes that element.
+- Assigning an entire array copies all elements and their initialization states.
+
+##### Compatibility
+
+Array types use structural compatibility.
+
+Two arrays are compatible if they have:
+- The same number of dimensions.
+- Identical lower and upper bounds for every dimension.
+- Compatible element types.
+
+Element types must match exactly, including nominal record identity.
+There is no implicit conversion between array element types.
+
+##### Assignment and Parameters
+
+- Array assignment uses value semantics.
+- Assigning an array creates an independent copy.
+- Passing an array by value creates an independent copy.
+- Passing an array with `var` provides access to the caller's original array.
+
+#### 3.4 Records (`enregistrement` / `structure`)
+
+- `enregistrement` and `structure` are equivalent keywords.
+- Records are named composite types.
+- Fields have individual names and declared types.
+- Field names follow the identifier comparison rules.
+- Duplicate fields within the same record are forbidden.
+- Fields may use primitive types, named record types, or arrays.
+
+Example:
+
+```algo
+type
+    Date: enregistrement
+        jour: entier
+        mois: entier
+        annee: entier
+    fin enregistrement
+
+    Etudiant: enregistrement
+        nom: chaine
+        naissance: Date
+        notes: tableau [1..5] de reel
+    fin enregistrement
+```
+
+##### Field Access
+
+Fields are accessed using the dot operator.
+
+```algo
+e.nom
+e.naissance.annee
+```
+
+Field access can be used for reading and assignment.
+
+Accessing a nonexistent field raises a semantic error.
+
+##### Type Compatibility
+
+Records use nominal typing.
+
+- Two separately declared record types are incompatible,
+  even if their fields have identical names and types.
+- Type aliases preserve the identity of their original type.
+- Different record types cannot be assigned to each other.
+- Field types are checked individually.
+
+##### Initialization
+
+- Record fields are individually uninitialized when a record is declared.
+- Reading an uninitialized field raises a runtime error.
+- Assigning a field initializes that field.
+- Assigning an entire record copies all fields and their initialization states.
+
+##### Assignment and Parameters
+
+- Record assignment uses value semantics.
+- Assigning a record creates an independent copy.
+- Passing a record by value creates an independent copy.
+- Passing a record with `var` provides access to the caller's original record.
+
+##### Recursive Records
+
+Recursive record definitions are forbidden in v0.1,
+including indirect recursive definitions.
+
+Records may contain other previously declared record types,
+arrays of records, and primitive fields.
+
+
+### Constants
+- Declared in `const` before `var`:
+  ```algo
+  const
+      N: entier = 50
+      PI: reel = 3.14
+  ```
+
+---
+
+## 4. Operators & Precedence (Highest to Lowest)
+
+| Precedence | Operators | Associativity | Notes |
+| :---: | :--- | :--- | :--- |
+| 1 | `(...)`, `f(...)`, `T[...]`, `r.champ` | Left | Grouping, calls, indexing, field access |
+| 2 | `^` | Right | Exponentiation (`2^3^2 = 512`) |
+| 3 | `-` (unary), `non` | Right | Unary negation, logical NOT |
+| 4 | `*`, `/`, `div`, `mod` | Left | `/` returns `reel`; `div` & `mod` require `entier` |
+| 5 | `+`, `-` | Left | Addition, subtraction, and string concatenation (`+` on `chaine` / `caractere`) |
+| 6 | `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=` | Non-assoc / Left | Equality & relational |
+| 7 | `et` | Left | Logical AND (short-circuiting) |
+| 8 | `ou` | Left | Logical OR (short-circuiting) |
+
+- **Assignment:** `target <- expr` (where `target` is a variable, `T[i]`, `M[i, j]`, `ch[i]`, or `r.champ`).
+
+---
+
+## 5. Control Flow
+
+1. **Conditional (`si` / `sinon si` / `sinon`):**
+   ```algo
+   si (cond1) alors
+       ...
+   sinon si (cond2) alors
+       ...
+   sinon
+       ...
+   fin si
+   ```
+2. **Switch (`selon`):**
+   - Each branch can contain multiple statements (until the next case label, `sinon:`, or `fin selon`), and supports value lists (`1, 2:`) and inclusive ranges (`1..5:`, `'a'..'z':`).
+   ```algo
+   selon variable faire
+       1, 2:
+           ...
+       3..5:
+           ...
+       sinon:
+           ...
+   fin selon
+   ```
+3. **Pre-test Loop (`tant que`):**
+   ```algo
+   tant que (cond) faire
+       ...
+   fin tant que
+   ```
+4. **Post-test Loop (`repeter ... jusqu'a`):**
+   - Executes at least once; stops when `cond` becomes `Vrai`.
+   ```algo
+   repeter
+       ...
+   jusqu'a (cond)
+   ```
+5. **Counted Loop (`pour`):**
+   - Inclusive bounds `[start..end]`, optional `pas <step>` (default `1`).
+   ```algo
+   pour i de 1 a n faire
+       ...
+   fin pour
+
+   pour i de n a 1 pas -1 faire
+       ...
+   fin pour
+   ```
+
+---
+
+## 6. Functions, Procedures & Built-in I/O
+
+- **Parameters:** Comma-separated groups (`var T: tab, x, n: entier`).
+  - Default: pass-by-value.
+  - `var`: pass-by-reference (mutates caller's variable/element).
+- **Returning from a `fonction`:**
+  - Both `nomFonction <- expr` and `retourner expr` are supported.
+  - **Both immediately exit the function** and return `expr`. (Use a local `var` if you need an accumulator before returning.)
+  - `procedure` does not return a value (calling it as a statement only; optional `retourner` with no value?).
+- **I/O:**
+  - `ecrire(arg1, arg2, ...)`: writes comma-separated values and automatically appends a newline.
+  - `lire(v1, v2, ...)`: reads values into assignable targets (`v1`, `T[i]`, `r.champ`); **all arguments in a single `lire(...)` call must share the same type**.
+

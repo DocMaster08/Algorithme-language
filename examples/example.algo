@@ -1,0 +1,63 @@
+
+fonction max(x,y:entier):entier
+debut
+    si (x > y) alors
+        max <- x
+    sinon
+        max <- y
+    fin si
+fin
+
+procedure add_x(var T:tab, x,n:entier)
+var
+    i:entier
+debut
+    pour i de 1 a n faire
+        T[i] <- T[i] + x
+    fin pour
+fin
+
+Algorithm example
+type
+    tab: tableau [0..50] de entier
+var
+    n, i: entier
+    ch: chaine
+    c: caractere
+    b: boolean
+    T: tab
+    r: reel
+    x:entier
+    T2: tableau [0..30] de caractere
+debut
+    b <- Vrai
+    ecrire("hello world")
+    b <- Faux
+
+    repeter
+        ecrire("donner n:")
+        lire(n)
+    jusqu'a (n > 0)
+
+    pour i de 1 a n faire
+        lire(T[i])
+    fin pour
+
+    i <- 1
+    tant que (i < n) faire
+        si (T[i] > 0) alors
+            ecrire("positive")
+        sinon
+            ecrire("negative or null")
+        fin si
+    fin tant que
+
+    ch <- "test"
+    x <- max(n, 10)
+
+    add_x(T, x, n)
+
+    x <- x * 2 - n + 2^3 / 4
+    x <- x div 2
+    x <- x mod 2
+

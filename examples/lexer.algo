@@ -1,0 +1,13 @@
+Algorithme Moyenne
+var
+    note1, note2: reel
+debut
+    note1 <- 15.5
+    note2 <- 17.0
+
+    si (note1 + note2) / 2 >= 10 alors
+        ecrire("Admis")
+    sinon
+        ecrire("Non admis")
+    fin si
+fin 
