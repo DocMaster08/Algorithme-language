@@ -1,6 +1,10 @@
-
 import { LexicalError } from "../diagnostics/lexical-error.js";
-import type { Token, TokenKind, TokenLiteral, SourcePosition } from "./token.js";
+import type {
+  Token,
+  TokenKind,
+  TokenLiteral,
+  SourcePosition,
+} from "./token.js";
 
 function isDigit(char: string): boolean {
   return /^[0-9]$/.test(char);
@@ -93,7 +97,6 @@ const KEYWORDS = new Map<string, TokenKind>([
   ["faux", "FALSE"],
 ]);
 
-
 export class Lexer {
   private readonly source: string;
   private readonly tokens: Token[] = [];
@@ -131,16 +134,12 @@ export class Lexer {
     if (
       this.delimiterDepth === 0 &&
       lastToken !== undefined &&
-      lastToken.kind === "FIN"
+      lastToken.kind !== "NEWLINE" &&
+      lastToken.kind !== "SEMICOLON"
     ) {
       const position = this.currentPosition();
 
-      this.addTokenAt(
-        "NEWLINE",
-        "",
-        position,
-        position,
-      );
+      this.addTokenAt("NEWLINE", "", position, position);
     }
 
     const position = this.currentPosition();
@@ -358,9 +357,7 @@ export class Lexer {
       this.column = 1;
     } else if (char === "\n") {
       // CRLF represents one newline, not two.
-      const previousCodeUnit = this.source.charCodeAt(
-        this.current - 2,
-      );
+      const previousCodeUnit = this.source.charCodeAt(this.current - 2);
 
       if (previousCodeUnit !== 13) {
         this.line++;
@@ -441,10 +438,7 @@ export class Lexer {
       this.advance();
     }
 
-    const identifier = this.source.slice(
-      this.start,
-      this.current,
-    );
+    const identifier = this.source.slice(this.start, this.current);
 
     // Special handling for the keyword "jusqu'à".
     if (normalizeKeyword(identifier) === "jusqu") {
@@ -456,10 +450,7 @@ export class Lexer {
       }
     }
 
-    const lexeme = this.source.slice(
-      this.start,
-      this.current,
-    );
+    const lexeme = this.source.slice(this.start, this.current);
 
     const normalizedKeyword = normalizeKeyword(lexeme);
     const keywordKind = KEYWORDS.get(normalizedKeyword);
@@ -479,13 +470,8 @@ export class Lexer {
       return;
     }
 
-    this.addToken(
-      "IDENTIFIER",
-      null,
-      normalizeIdentifier(lexeme),
-    );
+    this.addToken("IDENTIFIER", null, normalizeIdentifier(lexeme));
   }
-
 
   private scanNumber(): void {
     // Consume the remaining integer digits.
@@ -506,10 +492,7 @@ export class Lexer {
         this.advance();
       }
 
-      const lexeme = this.source.slice(
-        this.start,
-        this.current,
-      );
+      const lexeme = this.source.slice(this.start, this.current);
 
       const value = Number(lexeme);
 
@@ -522,10 +505,7 @@ export class Lexer {
     }
 
     // Otherwise, this is an integer literal.
-    const lexeme = this.source.slice(
-      this.start,
-      this.current,
-    );
+    const lexeme = this.source.slice(this.start, this.current);
 
     this.addToken("INTEGER_LITERAL", BigInt(lexeme));
   }
@@ -534,7 +514,9 @@ export class Lexer {
     const value = this.scanQuotedValue("'");
 
     if (Array.from(value).length !== 1) {
-      this.fail("A character literal must contain exactly one Unicode code point.");
+      this.fail(
+        "A character literal must contain exactly one Unicode code point.",
+      );
     }
 
     this.addToken("CHARACTER_LITERAL", value);
@@ -586,15 +568,10 @@ export class Lexer {
   }
 
   private scanLineComment(): void {
-    while (
-      !this.isAtEnd() &&
-      this.peek() !== "\n" &&
-      this.peek() !== "\r"
-    ) {
+    while (!this.isAtEnd() && this.peek() !== "\n" && this.peek() !== "\r") {
       this.advance();
     }
   }
-
 
   private scanBlockComment(): void {
     while (!this.isAtEnd()) {
@@ -614,7 +591,6 @@ export class Lexer {
 
     this.fail("Unterminated block comment.");
   }
-
 
   private scanCommentNewline(): void {
     const startOffset = this.current;
@@ -643,7 +619,6 @@ export class Lexer {
       );
     }
   }
-
 
   private fail(message: string): never {
     const start: SourcePosition = {

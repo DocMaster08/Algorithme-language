@@ -1,4 +1,3 @@
-
 // All possible token categories in Algo.
 export type TokenKind =
   // Identifiers and literals
@@ -95,11 +94,7 @@ export type TokenKind =
   | "EOF";
 
 // Possible values attached to literal tokens.
-export type TokenLiteral =
-  | bigint
-  | number
-  | string
-  | boolean;
+export type TokenLiteral = bigint | number | string | boolean;
 
 // Position inside the original source code.
 export interface SourcePosition {

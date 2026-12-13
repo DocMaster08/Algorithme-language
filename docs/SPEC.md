@@ -4,7 +4,6 @@ A French-keyword, procedural algorithmic programming language (no OOP/classes), 
 
 ---
 
-
 ## 1. Lexical Rules
 
 ### 1.1 Character Encoding
@@ -23,6 +22,7 @@ A French-keyword, procedural algorithmic programming language (no OOP/classes), 
 - Keywords are reserved and cannot be used as identifiers.
 
 Examples:
+
 - `DEBUT`, `debut`, `Début` are equivalent.
 - `ÉCRIRE`, `ecrire` are equivalent.
 - `JUSQU'À`, `jusqu'à`, `jusqu'a` are equivalent.
@@ -36,11 +36,13 @@ Examples:
 - Identifiers cannot use reserved keywords.
 
 Identifier format:
+
 - First character: Unicode letter or underscore.
 - Subsequent characters: Unicode letters, Unicode digits,
   combining marks, or underscores.
 
 Examples:
+
 - `moyenne`, `Moyenne`, `MOYENNE` represent the same identifier.
 - `élève` and `ÉLÈVE` represent the same identifier.
 - `eleve` and `élève` are different identifiers.
@@ -72,28 +74,34 @@ Multiline comments:
 ### 1.6 Literals
 
 Integer:
+
 - One or more decimal digits (`0-9`).
 - Leading zeros are allowed.
 - No sign is included in the literal.
 
 Real:
+
 - One or more digits, followed by a decimal point,
   followed by one or more digits.
 - Decimal separator is always `.`.
 - Scientific notation is not supported in v0.1.
 
 Boolean:
+
 - `Vrai` and `Faux`, case-insensitive and accent-insensitive.
 
 Character:
+
 - Single-quoted.
 - Must contain exactly one Unicode code point after escape decoding.
 
 String:
+
 - Double-quoted.
 - May contain zero or more Unicode code points.
 
 Supported escape sequences:
+
 - `\n`: newline
 - `\t`: tab
 - `\r`: carriage return
@@ -106,12 +114,14 @@ Literal contents are decoded by the lexer.
 ### 1.7 Operators and Punctuation
 
 Operators:
+
 - Arithmetic: `+`, `-`, `*`, `/`, `^`, `div`, `mod`
 - Comparison: `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`
 - Logical: `et`, `ou`, `non`
 - Assignment: `<-`
 
 Punctuation:
+
 - `(`, `)`
 - `[`, `]`
 - `,`
@@ -127,6 +137,7 @@ and `..` is recognized as one range token.
 ### 1.8 Source Locations
 
 Every token contains:
+
 - Its token type.
 - Its original source lexeme.
 - Its starting source position.
@@ -180,27 +191,30 @@ fin
 ## 3. Type System (Static)
 
 ### Primitive Types
+
 - `entier` (integer)
 - `reel` (real / floating-point; `entier` automatically promotes to `reel` in mixed arithmetic like `5 + 2.5` or `5 / 2`)
 - `booleen` (`Vrai` / `Faux`)
 - `caractere` (single character, single-quoted: `'a'`)
 - `chaine` (string, double-quoted: `"hello"`; **1-based** indexing: `ch[1]` returns `caractere`)
 
-
 ## 3.1 Numeric Semantics
 
 ### Integer (`entier`)
+
 - Signed arbitrary-precision integers.
 - No fixed-width overflow.
 - Practical memory and execution limits still apply.
 
 ### Real (`reel`)
+
 - IEEE 754 double-precision floating-point.
 - Non-finite values (NaN and Infinity) are not valid Algo values.
 - Operations producing non-finite results raise runtime arithmetic errors.
 - Floating-point rounding follows IEEE 754.
 
 ### Arithmetic
+
 - `+`, `-`, `*`: numeric operands.
 - Two integer operands produce an integer.
 - If either operand is real, integer operands are promoted to real.
@@ -217,6 +231,7 @@ fin
   a runtime domain error.
 
 ### Euclidean Division
+
 For integers a and b, b != 0:
 
 a = b * q + r
@@ -228,6 +243,7 @@ The remainder always satisfies:
 0 <= r < abs(b)
 
 ### Numeric Comparisons
+
 - Comparisons between integer and real values are supported.
 - Mixed comparisons compare mathematical values without
   lossy integer-to-real conversion.
@@ -236,6 +252,7 @@ The remainder always satisfies:
 ## 3.2 Type Compatibility
 
 ### Implicit Conversion
+
 The only implicit conversion in v0.1 is:
 
 entier -> reel
@@ -244,11 +261,14 @@ Real-to-integer conversion is not implicit.
 Conversions between unrelated types are not implicit.
 
 ### Assignment
+
 A value can be assigned when:
+
 - Source and destination types are identical.
 - Source is entier and destination is reel.
 
 ### Operators
+
 - Arithmetic operators require numeric operands.
 - Logical operators require booleen operands.
 - Conditions require booleen.
@@ -257,14 +277,12 @@ A value can be assigned when:
 - Comparison rules follow the primitive type categories.
 
 ### Function Arguments and Return Values
+
 - By-value arguments follow assignment compatibility.
 - Function return expressions follow assignment compatibility.
 - Reference arguments require an assignable target
   with an exactly matching declared type.
 - Reference parameters cannot bind to temporary expressions.
-
-
-
 
 ### Composite Types
 
@@ -324,6 +342,7 @@ M[2, 3] <- 20
 Array types use structural compatibility.
 
 Two arrays are compatible if they have:
+
 - The same number of dimensions.
 - Identical lower and upper bounds for every dimension.
 - Compatible element types.
@@ -409,8 +428,8 @@ including indirect recursive definitions.
 Records may contain other previously declared record types,
 arrays of records, and primitive fields.
 
-
 ### Constants
+
 - Declared in `const` before `var`:
   ```algo
   const
@@ -422,16 +441,16 @@ arrays of records, and primitive fields.
 
 ## 4. Operators & Precedence (Highest to Lowest)
 
-| Precedence | Operators | Associativity | Notes |
-| :---: | :--- | :--- | :--- |
-| 1 | `(...)`, `f(...)`, `T[...]`, `r.champ` | Left | Grouping, calls, indexing, field access |
-| 2 | `^` | Right | Exponentiation (`2^3^2 = 512`) |
-| 3 | `-` (unary), `non` | Right | Unary negation, logical NOT |
-| 4 | `*`, `/`, `div`, `mod` | Left | `/` returns `reel`; `div` & `mod` require `entier` |
-| 5 | `+`, `-` | Left | Addition, subtraction, and string concatenation (`+` on `chaine` / `caractere`) |
-| 6 | `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=` | Non-assoc / Left | Equality & relational |
-| 7 | `et` | Left | Logical AND (short-circuiting) |
-| 8 | `ou` | Left | Logical OR (short-circuiting) |
+| Precedence | Operators                              | Associativity    | Notes                                                                           |
+| :--------: | :------------------------------------- | :--------------- | :------------------------------------------------------------------------------ |
+|     1      | `(...)`, `f(...)`, `T[...]`, `r.champ` | Left             | Grouping, calls, indexing, field access                                         |
+|     2      | `^`                                    | Right            | Exponentiation (`2^3^2 = 512`)                                                  |
+|     3      | `-` (unary), `non`                     | Right            | Unary negation, logical NOT                                                     |
+|     4      | `*`, `/`, `div`, `mod`                 | Left             | `/` returns `reel`; `div` & `mod` require `entier`                              |
+|     5      | `+`, `-`                               | Left             | Addition, subtraction, and string concatenation (`+` on `chaine` / `caractere`) |
+|     6      | `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`  | Non-assoc / Left | Equality & relational                                                           |
+|     7      | `et`                                   | Left             | Logical AND (short-circuiting)                                                  |
+|     8      | `ou`                                   | Left             | Logical OR (short-circuiting)                                                   |
 
 - **Assignment:** `target <- expr` (where `target` is a variable, `T[i]`, `M[i, j]`, `ch[i]`, or `r.champ`).
 
@@ -500,4 +519,3 @@ arrays of records, and primitive fields.
 - **I/O:**
   - `ecrire(arg1, arg2, ...)`: writes comma-separated values and automatically appends a newline.
   - `lire(v1, v2, ...)`: reads values into assignable targets (`v1`, `T[i]`, `r.champ`); **all arguments in a single `lire(...)` call must share the same type**.
-

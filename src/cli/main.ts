@@ -1,4 +1,3 @@
-
 import { readFile } from "node:fs/promises";
 
 import { Lexer } from "../frontend/lexer.js";
@@ -9,14 +8,10 @@ async function main(): Promise<void> {
 
   const showTokens = args.includes("--tokens");
 
-  const filePath = args.find(
-    (arg) => arg !== "--tokens",
-  );
+  const filePath = args.find((arg) => arg !== "--tokens");
 
   if (filePath === undefined) {
-    console.error(
-      "Usage: npm run dev -- [--tokens] <file.algo>",
-    );
+    console.error("Usage: npm run dev -- [--tokens] <file.algo>");
 
     process.exitCode = 1;
     return;
@@ -38,8 +33,7 @@ async function main(): Promise<void> {
 
     if (showTokens) {
       for (const token of tokens) {
-        const location =
-          `${token.span.start.line}:${token.span.start.column}`;
+        const location = `${token.span.start.line}:${token.span.start.column}`;
 
         const literal =
           token.literal === null
@@ -50,23 +44,21 @@ async function main(): Promise<void> {
 
         console.log(
           `${location.padEnd(8)} ${token.kind.padEnd(20)} ` +
-          `${JSON.stringify(token.lexeme)}${literal}`,
+            `${JSON.stringify(token.lexeme)}${literal}`,
         );
       }
 
       return;
     }
 
-    console.log(
-      `Lexical analysis successful: ${tokens.length - 1} tokens.`,
-    );
+    console.log(`Lexical analysis successful: ${tokens.length - 1} tokens.`);
   } catch (error) {
     if (error instanceof LexicalError) {
       const { start } = error.span;
 
       console.error(
         `Lexical Error [Line ${start.line}, Column ${start.column}]\n` +
-        error.message,
+          error.message,
       );
     } else {
       console.error("Unexpected error:", error);

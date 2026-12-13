@@ -1,7 +1,7 @@
 # Algo Language Grammar (`GRAMMAR.md`)
 
 Informal EBNF for the Algo language.
-*(Note: keywords below are matched case-insensitively and accent-insensitively.)*
+_(Note: keywords below are matched case-insensitively and accent-insensitively.)_
 
 ```ebnf
 program        = { subprogram } main_algo ;
@@ -61,7 +61,7 @@ stmt           = assign_stmt
                | while_stmt
                | repeat_stmt
                | for_stmt
-               | return_stmt 
+               | return_stmt
                | io_stmt ;
 
 assign_stmt    = lvalue "<-" expr STMT_END ;
