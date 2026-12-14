@@ -106,3 +106,153 @@ describe("Parser - expressions", () => {
     });
   });
 });
+
+describe("Parser - comparisons and logical operators", () => {
+  it("parses comparison operators", () => {
+    const operators = [
+      "=", "<>", "!=", "<", "<=", ">", ">=",
+    ];
+
+    for (const operator of operators) {
+      expect(() => parse(`a ${operator} b`)).not.toThrow();
+    }
+  });
+
+  it("parses logical AND", () => {
+    expect(parse("a et b")).toMatchObject({
+      kind: "BinaryExpression",
+      operator: "ET",
+    });
+  });
+
+  it("parses logical OR", () => {
+    expect(parse("a ou b")).toMatchObject({
+      kind: "BinaryExpression",
+      operator: "OU",
+    });
+  });
+
+  it("respects comparison and logical precedence", () => {
+    expect(parse("a < b et c ou d")).toMatchObject({
+      kind: "BinaryExpression",
+      operator: "OU",
+      left: {
+        kind: "BinaryExpression",
+        operator: "ET",
+        left: {
+          kind: "BinaryExpression",
+          operator: "LESS",
+        },
+      },
+    });
+  });
+
+  it("rejects chained comparisons", () => {
+    expect(() => parse("a < b < c")).toThrow(
+      /Comparison operators cannot be chained/,
+    );
+  });
+
+  it("supports logical negation", () => {
+    expect(parse("non Vrai")).toMatchObject({
+      kind: "UnaryExpression",
+      operator: "NON",
+    });
+  });
+});
+
+describe("Parser - function calls", () => {
+  it("parses a function call", () => {
+    expect(parse("calculer(10, 20)")).toMatchObject({
+      kind: "CallExpression",
+      arguments: [
+        { kind: "IntegerLiteral", value: 10n },
+        { kind: "IntegerLiteral", value: 20n },
+      ],
+    });
+  });
+
+  it("supports empty argument lists", () => {
+    expect(parse("calculer()")).toMatchObject({
+      kind: "CallExpression",
+      arguments: [],
+    });
+  });
+
+  it("supports expressions as arguments", () => {
+    expect(parse("calculer(a + 2, b * 3)")).toMatchObject({
+      kind: "CallExpression",
+      arguments: [
+        { kind: "BinaryExpression", operator: "PLUS" },
+        { kind: "BinaryExpression", operator: "STAR" },
+      ],
+    });
+  });
+
+  it("supports nested function calls", () => {
+    expect(parse("calculer(max(a, b), c)")).toMatchObject({
+      kind: "CallExpression",
+      arguments: [
+        { kind: "CallExpression" },
+        { kind: "Identifier", name: "c" },
+      ],
+    });
+  });
+});
+
+describe("Parser - indexing and field access", () => {
+  it("parses one-dimensional indexing", () => {
+    expect(parse("notes[i]")).toMatchObject({
+      kind: "IndexExpression",
+      target: {
+        kind: "Identifier",
+        name: "notes",
+      },
+      indices: [
+        { kind: "Identifier", name: "i" },
+      ],
+    });
+  });
+
+  it("parses two-dimensional indexing", () => {
+    expect(parse("M[i, j]")).toMatchObject({
+      kind: "IndexExpression",
+      indices: [
+        { kind: "Identifier", name: "i" },
+        { kind: "Identifier", name: "j" },
+      ],
+    });
+  });
+
+  it("parses record field access", () => {
+    expect(parse("etudiant.nom")).toMatchObject({
+      kind: "FieldAccessExpression",
+      fieldName: "nom",
+      target: { kind: "Identifier" },
+    });
+  });
+
+  it("parses chained postfix expressions", () => {
+    expect(
+      parse("etudiants[i].notes[j]"),
+    ).toMatchObject({
+      kind: "IndexExpression",
+      target: {
+        kind: "FieldAccessExpression",
+        target: {
+          kind: "IndexExpression",
+        },
+      },
+    });
+  });
+
+  it("parses string indexing", () => {
+    expect(parse('nom[1]')).toMatchObject({
+      kind: "IndexExpression",
+    });
+  });
+
+  it("rejects empty indexing", () => {
+    expect(() => parse("notes[]")).toThrow();
+  });
+});

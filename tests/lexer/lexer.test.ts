@@ -391,3 +391,31 @@ describe("Lexer - final behavior", () => {
     }
   });
 });
+
+it("recognizes a as an identifier", () => {
+  const tokens = new Lexer("a A").scanTokens();
+
+  expect(tokens[0]?.kind).toBe("IDENTIFIER");
+  expect(tokens[1]?.kind).toBe("IDENTIFIER");
+
+  expect(tokens[0]?.normalizedIdentifier).toBe("a");
+  expect(tokens[1]?.normalizedIdentifier).toBe("a");
+});
+
+it("preserves accent sensitivity for a identifiers", () => {
+  const tokens = new Lexer("a à").scanTokens();
+
+  expect(tokens[0]?.normalizedIdentifier).toBe("a");
+  expect(tokens[1]?.normalizedIdentifier).toBe("à");
+});
+
+it("still recognizes the actual keyword vocabulary", () => {
+  const tokens = new Lexer("debut fin pour de").scanTokens();
+
+  expect(tokens.slice(0, 4).map((token) => token.kind)).toEqual([
+    "DEBUT",
+    "FIN",
+    "POUR",
+    "DE",
+  ]);
+});

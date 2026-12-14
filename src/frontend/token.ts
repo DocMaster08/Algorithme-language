@@ -44,7 +44,6 @@ export type TokenKind =
   | "FAIRE"
   | "POUR"
   | "DE"
-  | "A"
   | "PAS"
   | "TANT"
   | "QUE"

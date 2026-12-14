@@ -1,4 +1,5 @@
 import { LexicalError } from "../diagnostics/lexical-error.js";
+import { normalizeIdentifier, normalizeKeyword } from "./normalization.js";
 import type {
   Token,
   TokenKind,
@@ -16,18 +17,6 @@ function isIdentifierStart(char: string): boolean {
 
 function isIdentifierContinue(char: string): boolean {
   return char === "_" || /^\p{ID_Continue}$/u.test(char);
-}
-
-function normalizeIdentifier(name: string): string {
-  return name.normalize("NFC").toLowerCase().normalize("NFC");
-}
-
-function normalizeKeyword(keyword: string): string {
-  return keyword
-    .normalize("NFD")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
 }
 
 const ESCAPE_SEQUENCES: Readonly<Record<string, string>> = {
@@ -73,7 +62,6 @@ const KEYWORDS = new Map<string, TokenKind>([
   ["faire", "FAIRE"],
   ["pour", "POUR"],
   ["de", "DE"],
-  ["a", "A"],
   ["pas", "PAS"],
   ["tant", "TANT"],
   ["que", "QUE"],

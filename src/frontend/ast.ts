@@ -63,6 +63,25 @@ export interface BinaryExpression extends AstNode {
   readonly right: Expression;
 }
 
+export interface CallExpression extends AstNode {
+  readonly kind: "CallExpression";
+  readonly callee: Expression;
+  readonly arguments: readonly Expression[];
+}
+
+export interface IndexExpression extends AstNode {
+  readonly kind: "IndexExpression";
+  readonly target: Expression;
+  readonly indices: readonly Expression[];
+}
+
+export interface FieldAccessExpression extends AstNode {
+  readonly kind: "FieldAccessExpression";
+  readonly target: Expression;
+  readonly fieldName: string;
+  readonly normalizedFieldName: string;
+}
+
 // All supported expression node types.
 export type Expression =
   | IntegerLiteralExpression
@@ -73,4 +92,7 @@ export type Expression =
   | IdentifierExpression
   | GroupingExpression
   | UnaryExpression
-  | BinaryExpression;
+  | BinaryExpression
+  | CallExpression
+  | IndexExpression
+  | FieldAccessExpression;

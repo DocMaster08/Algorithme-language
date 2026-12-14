@@ -1,21 +1,47 @@
-
 import type { Token, TokenKind } from "./token.js";
 import type { Expression } from "./ast.js";
 
 import { ParseError } from "../diagnostics/parse-error.js";
+import { normalizeKeyword } from "./normalization.js";
 
 // Precedence of our binary operators.
 const BINARY_PRECEDENCE: Partial<Record<TokenKind, number>> = {
+  // Logical OR
+  OU: 1,
+
+  // Logical AND
+  ET: 2,
+
+  // Comparisons
+  EQUAL: 3,
+  NOT_EQUAL: 3,
+  LESS: 3,
+  LESS_EQUAL: 3,
+  GREATER: 3,
+  GREATER_EQUAL: 3,
+
+  // Addition and subtraction
   PLUS: 4,
   MINUS: 4,
 
+  // Multiplication and division
   STAR: 5,
   SLASH: 5,
   DIV: 5,
   MOD: 5,
 
+  // Exponentiation
   CARET: 7,
 };
+
+const COMPARISON_OPERATORS = new Set<TokenKind>([
+  "EQUAL",
+  "NOT_EQUAL",
+  "LESS",
+  "LESS_EQUAL",
+  "GREATER",
+  "GREATER_EQUAL",
+]);
 
 export class Parser {
   private current = 0;
@@ -34,7 +60,7 @@ export class Parser {
 
   // Parses an expression according to minimum precedence.
   private parsePrecedence(minPrecedence: number): Expression {
-    let left = this.parsePrefix();
+    let left = this.parsePostfix(this.parsePrefix());
 
     while (true) {
       const operator = this.peek();
@@ -42,10 +68,7 @@ export class Parser {
 
       // Stop when the next token isn't an operator
       // or its precedence is too low.
-      if (
-        precedence === undefined ||
-        precedence < minPrecedence
-      ) {
+      if (precedence === undefined || precedence < minPrecedence) {
         break;
       }
 
@@ -54,9 +77,7 @@ export class Parser {
       // Exponentiation is right-associative.
       // Other operators are left-associative.
       const nextMinPrecedence =
-        operator.kind === "CARET"
-          ? precedence
-          : precedence + 1;
+        operator.kind === "CARET" ? precedence : precedence + 1;
 
       const right = this.parsePrecedence(nextMinPrecedence);
 
@@ -70,6 +91,16 @@ export class Parser {
           end: right.span.end,
         },
       };
+
+      if (
+        COMPARISON_OPERATORS.has(operator.kind) &&
+        COMPARISON_OPERATORS.has(this.peek().kind)
+      ) {
+        throw new ParseError(
+          "Comparison operators cannot be chained.",
+          this.peek().span,
+        );
+      }
     }
 
     return left;
@@ -82,10 +113,7 @@ export class Parser {
     switch (token.kind) {
       case "INTEGER_LITERAL":
         if (typeof token.literal !== "bigint") {
-          throw new ParseError(
-            "Invalid integer literal.",
-            token.span,
-          );
+          throw new ParseError("Invalid integer literal.", token.span);
         }
 
         return {
@@ -96,10 +124,7 @@ export class Parser {
 
       case "REAL_LITERAL":
         if (typeof token.literal !== "number") {
-          throw new ParseError(
-            "Invalid real literal.",
-            token.span,
-          );
+          throw new ParseError("Invalid real literal.", token.span);
         }
 
         return {
@@ -110,10 +135,7 @@ export class Parser {
 
       case "STRING_LITERAL":
         if (typeof token.literal !== "string") {
-          throw new ParseError(
-            "Invalid string literal.",
-            token.span,
-          );
+          throw new ParseError("Invalid string literal.", token.span);
         }
 
         return {
@@ -124,10 +146,7 @@ export class Parser {
 
       case "CHARACTER_LITERAL":
         if (typeof token.literal !== "string") {
-          throw new ParseError(
-            "Invalid character literal.",
-            token.span,
-          );
+          throw new ParseError("Invalid character literal.", token.span);
         }
 
         return {
@@ -139,10 +158,7 @@ export class Parser {
       case "TRUE":
       case "FALSE":
         if (typeof token.literal !== "boolean") {
-          throw new ParseError(
-            "Invalid boolean literal.",
-            token.span,
-          );
+          throw new ParseError("Invalid boolean literal.", token.span);
         }
 
         return {
@@ -153,10 +169,7 @@ export class Parser {
 
       case "IDENTIFIER":
         if (token.normalizedIdentifier === null) {
-          throw new ParseError(
-            "Invalid identifier.",
-            token.span,
-          );
+          throw new ParseError("Invalid identifier.", token.span);
         }
 
         return {
@@ -206,6 +219,122 @@ export class Parser {
     }
   }
 
+  private parsePostfix(expression: Expression): Expression {
+    while (true) {
+      // Function call: expression(...)
+      if (this.match("LEFT_PAREN")) {
+        const { expressions, closing } = this.parseDelimitedExpressions(
+          "RIGHT_PAREN",
+          true,
+        );
+
+        expression = {
+          kind: "CallExpression",
+          callee: expression,
+          arguments: expressions,
+          span: {
+            start: expression.span.start,
+            end: closing.span.end,
+          },
+        };
+
+        continue;
+      }
+
+      // Array or string indexing: expression[...]
+      if (this.match("LEFT_BRACKET")) {
+        const { expressions, closing } = this.parseDelimitedExpressions(
+          "RIGHT_BRACKET",
+          false,
+        );
+
+        expression = {
+          kind: "IndexExpression",
+          target: expression,
+          indices: expressions,
+          span: {
+            start: expression.span.start,
+            end: closing.span.end,
+          },
+        };
+
+        continue;
+      }
+
+      // Record field access: expression.field
+      if (this.match("DOT")) {
+        const field = this.consume(
+          "IDENTIFIER",
+          "Expected a field name after '.'.",
+        );
+
+        if (field.normalizedIdentifier === null) {
+          throw new ParseError("Invalid field identifier.", field.span);
+        }
+
+        expression = {
+          kind: "FieldAccessExpression",
+          target: expression,
+          fieldName: field.lexeme,
+          normalizedFieldName: field.normalizedIdentifier,
+          span: {
+            start: expression.span.start,
+            end: field.span.end,
+          },
+        };
+
+        continue;
+      }
+
+      break;
+    }
+
+    return expression;
+  }
+
+  private parseDelimitedExpressions(
+    closingKind: "RIGHT_PAREN" | "RIGHT_BRACKET",
+    allowEmpty: boolean,
+  ): { expressions: Expression[]; closing: Token } {
+    const expressions: Expression[] = [];
+
+    // Check whether the list is empty.
+    if (this.check(closingKind)) {
+      if (!allowEmpty) {
+        throw new ParseError(
+          "Expected at least one expression.",
+          this.peek().span,
+        );
+      }
+
+      return {
+        expressions,
+        closing: this.advance(),
+      };
+    }
+
+    // Parse the first expression.
+    expressions.push(this.parsePrecedence(1));
+
+    // Parse additional comma-separated expressions.
+    while (this.check("COMMA")) {
+      this.advance();
+
+      expressions.push(this.parsePrecedence(1));
+    }
+
+    // Require the closing delimiter.
+    const closing = this.consume(
+      closingKind,
+      `Expected closing delimiter '${closingKind}'.`,
+    );
+
+    return {
+      expressions,
+      closing,
+    };
+  }
+
   private peek(): Token {
     const token = this.tokens[this.current];
 
@@ -230,14 +359,33 @@ export class Parser {
     return this.peek().kind === kind;
   }
 
-  private consume(
-    kind: TokenKind,
-    message: string,
-  ): Token {
+  private match(kind: TokenKind): boolean {
+    if (!this.check(kind)) {
+      return false;
+    }
+
+    this.advance();
+    return true;
+  }
+
+  private consume(kind: TokenKind, message: string): Token {
     if (this.check(kind)) {
       return this.advance();
     }
 
     throw new ParseError(message, this.peek().span);
+  }
+
+  private consumeContextualKeyword(keyword: string, message: string): Token {
+    const token = this.peek();
+
+    if (
+      token.kind === "IDENTIFIER" &&
+      normalizeKeyword(token.lexeme) === keyword
+    ) {
+      return this.advance();
+    }
+
+    throw new ParseError(message, token.span);
   }
 }
