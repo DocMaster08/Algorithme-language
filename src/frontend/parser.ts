@@ -1,8 +1,18 @@
 import type { Token, TokenKind } from "./token.js";
-import type { Expression } from "./ast.js";
+import type { AssignableExpression, Expression, Statement } from "./ast.js";
 
 import { ParseError } from "../diagnostics/parse-error.js";
 import { normalizeKeyword } from "./normalization.js";
+
+function isAssignable(
+  expression: Expression,
+): expression is AssignableExpression {
+  return (
+    expression.kind === "Identifier" ||
+    expression.kind === "IndexExpression" ||
+    expression.kind === "FieldAccessExpression"
+  );
+}
 
 // Precedence of our binary operators.
 const BINARY_PRECEDENCE: Partial<Record<TokenKind, number>> = {
@@ -56,6 +66,28 @@ export class Parser {
   // Public entry point for expression parsing.
   parseExpression(): Expression {
     return this.parsePrecedence(1);
+  }
+
+  parseStatement(): Statement {
+    switch (this.peek().kind) {
+      case "ECRIRE":
+        return this.parseWriteStatement();
+
+      case "LIRE":
+        return this.parseReadStatement();
+
+      case "RETOURNER":
+        return this.parseReturnStatement();
+
+      case "IDENTIFIER":
+        return this.parseIdentifierLedStatement();
+
+      default:
+        throw new ParseError(
+          `Expected a statement, found '${this.peek().lexeme}'.`,
+          this.peek().span,
+        );
+    }
   }
 
   // Parses an expression according to minimum precedence.
@@ -333,6 +365,149 @@ export class Parser {
       expressions,
       closing,
     };
+  }
+
+  private parseIdentifierLedStatement(): Statement {
+    // Parse an identifier and any postfix operations.
+    const expression = this.parsePostfix(this.parsePrefix());
+
+    // Case 1: Assignment.
+    if (this.match("ASSIGN")) {
+      if (!isAssignable(expression)) {
+        throw new ParseError("Invalid assignment target.", expression.span);
+      }
+
+      const value = this.parsePrecedence(1);
+
+      this.consumeStatementEnd();
+
+      return {
+        kind: "AssignmentStatement",
+        target: expression,
+        value,
+        span: {
+          start: expression.span.start,
+          end: value.span.end,
+        },
+      };
+    }
+
+    // Case 2: Procedure call.
+    if (
+      expression.kind === "CallExpression" &&
+      expression.callee.kind === "Identifier"
+    ) {
+      this.consumeStatementEnd();
+
+      return {
+        kind: "CallStatement",
+        call: expression,
+        span: expression.span,
+      };
+    }
+
+    throw new ParseError(
+      "Expected an assignment or procedure call.",
+      expression.span,
+    );
+  }
+
+  private parseWriteStatement(): Statement {
+    const keyword = this.advance();
+
+    this.consume("LEFT_PAREN", "Expected '(' after 'ecrire'.");
+
+    const { expressions, closing } = this.parseDelimitedExpressions(
+      "RIGHT_PAREN",
+      true,
+    );
+
+    this.consumeStatementEnd();
+
+    return {
+      kind: "WriteStatement",
+      arguments: expressions,
+      span: {
+        start: keyword.span.start,
+        end: closing.span.end,
+      },
+    };
+  }
+
+  private parseReadStatement(): Statement {
+    const keyword = this.advance();
+
+    this.consume("LEFT_PAREN", "Expected '(' after 'lire'.");
+
+    const { expressions, closing } = this.parseDelimitedExpressions(
+      "RIGHT_PAREN",
+      false,
+    );
+
+    const targets: AssignableExpression[] = [];
+
+    for (const expression of expressions) {
+      if (!isAssignable(expression)) {
+        throw new ParseError(
+          "Expected an assignable target in 'lire'.",
+          expression.span,
+        );
+      }
+
+      targets.push(expression);
+    }
+
+    this.consumeStatementEnd();
+
+    return {
+      kind: "ReadStatement",
+      targets,
+      span: {
+        start: keyword.span.start,
+        end: closing.span.end,
+      },
+    };
+  }
+
+  private parseReturnStatement(): Statement {
+    const keyword = this.advance();
+
+    let value: Expression | null = null;
+
+    if (
+      !this.check("NEWLINE") &&
+      !this.check("SEMICOLON") &&
+      !this.check("EOF")
+    ) {
+      value = this.parsePrecedence(1);
+    }
+
+    this.consumeStatementEnd();
+
+    return {
+      kind: "ReturnStatement",
+      value,
+      span: {
+        start: keyword.span.start,
+        end: value?.span.end ?? keyword.span.end,
+      },
+    };
+  }
+
+  private consumeStatementEnd(): void {
+    if (this.match("SEMICOLON")) {
+      this.match("NEWLINE");
+      return;
+    }
+
+    if (this.match("NEWLINE")) {
+      return;
+    }
+
+    throw new ParseError(
+      "Expected a newline or semicolon after statement.",
+      this.peek().span,
+    );
   }
 
   private peek(): Token {

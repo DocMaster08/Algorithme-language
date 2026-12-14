@@ -96,3 +96,49 @@ export type Expression =
   | CallExpression
   | IndexExpression
   | FieldAccessExpression;
+
+
+// Expressions that can represent assignable locations.
+export type AssignableExpression =
+  | IdentifierExpression
+  | IndexExpression
+  | FieldAccessExpression;
+
+// Variable or element assignment.
+export interface AssignmentStatement extends AstNode {
+  readonly kind: "AssignmentStatement";
+  readonly target: AssignableExpression;
+  readonly value: Expression;
+}
+
+// Procedure invocation as a statement.
+export interface CallStatement extends AstNode {
+  readonly kind: "CallStatement";
+  readonly call: CallExpression;
+}
+
+// ecrire(...)
+export interface WriteStatement extends AstNode {
+  readonly kind: "WriteStatement";
+  readonly arguments: readonly Expression[];
+}
+
+// lire(...)
+export interface ReadStatement extends AstNode {
+  readonly kind: "ReadStatement";
+  readonly targets: readonly AssignableExpression[];
+}
+
+// retourner [expression]
+export interface ReturnStatement extends AstNode {
+  readonly kind: "ReturnStatement";
+  readonly value: Expression | null;
+}
+
+// All supported statement types.
+export type Statement =
+  | AssignmentStatement
+  | CallStatement
+  | WriteStatement
+  | ReadStatement
+  | ReturnStatement;

@@ -519,3 +519,22 @@ arrays of records, and primitive fields.
 - **I/O:**
   - `ecrire(arg1, arg2, ...)`: writes comma-separated values and automatically appends a newline.
   - `lire(v1, v2, ...)`: reads values into assignable targets (`v1`, `T[i]`, `r.champ`); **all arguments in a single `lire(...)` call must share the same type**.
+
+
+
+
+### Contextual Keywords
+
+- Most keywords are reserved and cannot be used as identifiers.
+- Some language words may be contextual keywords.
+- A contextual keyword is recognized as a keyword only in
+  a specific grammatical position.
+- Outside that position, it is treated as an ordinary identifier.
+- Contextual keyword matching is case-insensitive
+  and accent-insensitive.
+
+In v0.1:
+
+- `a` is a contextual keyword used between the starting
+  and ending expressions of a `pour` loop.
+- Outside a `pour` loop header, `a` is a valid identifier.
