@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 
 import { Lexer } from "../../src/frontend/lexer.js";
@@ -109,9 +108,7 @@ describe("Parser - expressions", () => {
 
 describe("Parser - comparisons and logical operators", () => {
   it("parses comparison operators", () => {
-    const operators = [
-      "=", "<>", "!=", "<", "<=", ">", ">=",
-    ];
+    const operators = ["=", "<>", "!=", "<", "<=", ">", ">="];
 
     for (const operator of operators) {
       expect(() => parse(`a ${operator} b`)).not.toThrow();
@@ -208,9 +205,7 @@ describe("Parser - indexing and field access", () => {
         kind: "Identifier",
         name: "notes",
       },
-      indices: [
-        { kind: "Identifier", name: "i" },
-      ],
+      indices: [{ kind: "Identifier", name: "i" }],
     });
   });
 
@@ -233,9 +228,7 @@ describe("Parser - indexing and field access", () => {
   });
 
   it("parses chained postfix expressions", () => {
-    expect(
-      parse("etudiants[i].notes[j]"),
-    ).toMatchObject({
+    expect(parse("etudiants[i].notes[j]")).toMatchObject({
       kind: "IndexExpression",
       target: {
         kind: "FieldAccessExpression",
@@ -247,7 +240,7 @@ describe("Parser - indexing and field access", () => {
   });
 
   it("parses string indexing", () => {
-    expect(parse('nom[1]')).toMatchObject({
+    expect(parse("nom[1]")).toMatchObject({
       kind: "IndexExpression",
     });
   });

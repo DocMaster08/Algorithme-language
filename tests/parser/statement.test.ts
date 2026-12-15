@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 
 import { Lexer } from "../../src/frontend/lexer.js";
@@ -51,10 +50,7 @@ describe("Parser - assignments", () => {
       kind: "AssignmentStatement",
       target: {
         kind: "IndexExpression",
-        indices: [
-          { kind: "Identifier" },
-          { kind: "Identifier" },
-        ],
+        indices: [{ kind: "Identifier" }, { kind: "Identifier" }],
       },
     });
   });
@@ -103,10 +99,7 @@ describe("Parser - input and output", () => {
   it("parses ecrire", () => {
     expect(parseStatement('ecrire("Bonjour", x)')).toMatchObject({
       kind: "WriteStatement",
-      arguments: [
-        { kind: "StringLiteral" },
-        { kind: "Identifier" },
-      ],
+      arguments: [{ kind: "StringLiteral" }, { kind: "Identifier" }],
     });
   });
 
@@ -120,33 +113,23 @@ describe("Parser - input and output", () => {
   it("parses lire", () => {
     expect(parseStatement("lire(a, b)")).toMatchObject({
       kind: "ReadStatement",
-      targets: [
-        { kind: "Identifier" },
-        { kind: "Identifier" },
-      ],
+      targets: [{ kind: "Identifier" }, { kind: "Identifier" }],
     });
   });
 
   it("supports indexed and field input targets", () => {
-    expect(
-      parseStatement("lire(T[i], etudiant.age)"),
-    ).toMatchObject({
+    expect(parseStatement("lire(T[i], etudiant.age)")).toMatchObject({
       kind: "ReadStatement",
-      targets: [
-        { kind: "IndexExpression" },
-        { kind: "FieldAccessExpression" },
-      ],
+      targets: [{ kind: "IndexExpression" }, { kind: "FieldAccessExpression" }],
     });
   });
 
   it("rejects non-assignable lire arguments", () => {
-    expect(() => parseStatement("lire(a + 5)"))
-      .toThrow(ParseError);
+    expect(() => parseStatement("lire(a + 5)")).toThrow(ParseError);
   });
 
   it("rejects empty lire", () => {
-    expect(() => parseStatement("lire()"))
-      .toThrow(ParseError);
+    expect(() => parseStatement("lire()")).toThrow(ParseError);
   });
 });
 

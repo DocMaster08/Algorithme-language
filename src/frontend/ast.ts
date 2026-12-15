@@ -97,12 +97,9 @@ export type Expression =
   | IndexExpression
   | FieldAccessExpression;
 
-
 // Expressions that can represent assignable locations.
 export type AssignableExpression =
-  | IdentifierExpression
-  | IndexExpression
-  | FieldAccessExpression;
+  IdentifierExpression | IndexExpression | FieldAccessExpression;
 
 // Variable or element assignment.
 export interface AssignmentStatement extends AstNode {
@@ -135,10 +132,163 @@ export interface ReturnStatement extends AstNode {
   readonly value: Expression | null;
 }
 
-// All supported statement types.
+export interface IfBranch {
+  readonly condition: Expression;
+  readonly body: readonly Statement[];
+}
+
+export interface IfStatement extends AstNode {
+  readonly kind: "IfStatement";
+  readonly branches: readonly IfBranch[];
+  readonly elseBranch: readonly Statement[] | null;
+}
+
+export interface WhileStatement extends AstNode {
+  readonly kind: "WhileStatement";
+  readonly condition: Expression;
+  readonly body: readonly Statement[];
+}
+
+export interface RepeatStatement extends AstNode {
+  readonly kind: "RepeatStatement";
+  readonly body: readonly Statement[];
+  readonly condition: Expression;
+}
+
+export interface ForStatement extends AstNode {
+  readonly kind: "ForStatement";
+  readonly variableName: string;
+  readonly normalizedVariableName: string;
+  readonly start: Expression;
+  readonly end: Expression;
+  readonly step: Expression | null;
+  readonly body: readonly Statement[];
+}
+
+// A selection label can be a single value or an inclusive range.
+export interface SelectionLabel extends AstNode {
+  readonly start: Expression;
+  readonly end: Expression | null;
+}
+
+export interface SelectionCase {
+  readonly labels: readonly SelectionLabel[];
+  readonly body: readonly Statement[];
+}
+
+export interface SelonStatement extends AstNode {
+  readonly kind: "SelonStatement";
+  readonly expression: Expression;
+  readonly cases: readonly SelectionCase[];
+  readonly elseBranch: readonly Statement[] | null;
+}
+
 export type Statement =
   | AssignmentStatement
   | CallStatement
   | WriteStatement
   | ReadStatement
-  | ReturnStatement;
+  | ReturnStatement
+  | IfStatement
+  | WhileStatement
+  | RepeatStatement
+  | ForStatement
+  | SelonStatement;
+
+export interface DeclaredName extends AstNode {
+  readonly name: string;
+  readonly normalizedName: string;
+}
+
+export type PrimitiveTypeName =
+  "ENTIER" | "REEL" | "BOOLEEN" | "CARACTERE" | "CHAINE";
+
+export interface PrimitiveTypeReference extends AstNode {
+  readonly kind: "PrimitiveType";
+  readonly name: PrimitiveTypeName;
+}
+
+export interface NamedTypeReference extends AstNode {
+  readonly kind: "NamedType";
+  readonly name: string;
+  readonly normalizedName: string;
+}
+
+export interface ArrayBound extends AstNode {
+  readonly lower: bigint;
+  readonly upper: bigint;
+}
+
+export interface ArrayTypeReference extends AstNode {
+  readonly kind: "ArrayType";
+  readonly bounds: readonly ArrayBound[];
+  readonly elementType: TypeReference;
+}
+
+export type TypeReference =
+  PrimitiveTypeReference | NamedTypeReference | ArrayTypeReference;
+
+export interface RecordTypeDefinition extends AstNode {
+  readonly kind: "RecordTypeDefinition";
+  readonly fields: readonly VariableDeclaration[];
+}
+
+export type TypeDefinition = TypeReference | RecordTypeDefinition;
+
+export interface TypeDeclaration extends AstNode {
+  readonly name: DeclaredName;
+  readonly definition: TypeDefinition;
+}
+
+export interface VariableDeclaration extends AstNode {
+  readonly names: readonly DeclaredName[];
+  readonly type: TypeReference;
+}
+
+export interface ConstantDeclaration extends AstNode {
+  readonly name: DeclaredName;
+  readonly type: TypeReference;
+  readonly initializer: Expression;
+}
+
+export interface ParameterGroup extends AstNode {
+  readonly names: readonly DeclaredName[];
+  readonly type: TypeReference;
+  readonly byReference: boolean;
+}
+
+export interface FunctionDeclaration extends AstNode {
+  readonly kind: "FunctionDeclaration";
+  readonly name: DeclaredName;
+  readonly parameters: readonly ParameterGroup[];
+  readonly returnType: TypeReference;
+  readonly constants: readonly ConstantDeclaration[];
+  readonly variables: readonly VariableDeclaration[];
+  readonly body: readonly Statement[];
+}
+
+export interface ProcedureDeclaration extends AstNode {
+  readonly kind: "ProcedureDeclaration";
+  readonly name: DeclaredName;
+  readonly parameters: readonly ParameterGroup[];
+  readonly constants: readonly ConstantDeclaration[];
+  readonly variables: readonly VariableDeclaration[];
+  readonly body: readonly Statement[];
+}
+
+export type SubprogramDeclaration = FunctionDeclaration | ProcedureDeclaration;
+
+export interface MainAlgorithm extends AstNode {
+  readonly kind: "MainAlgorithm";
+  readonly name: DeclaredName;
+  readonly types: readonly TypeDeclaration[];
+  readonly constants: readonly ConstantDeclaration[];
+  readonly variables: readonly VariableDeclaration[];
+  readonly body: readonly Statement[];
+}
+
+export interface Program extends AstNode {
+  readonly kind: "Program";
+  readonly subprograms: readonly SubprogramDeclaration[];
+  readonly main: MainAlgorithm;
+}

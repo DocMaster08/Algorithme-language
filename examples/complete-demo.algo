@@ -1,0 +1,39 @@
+fonction estPair(n: entier): booleen
+debut
+    retourner n mod 2 = 0
+fin
+
+procedure afficherResultat(var resultat: entier)
+debut
+    si resultat > 0 alors
+        ecrire("Resultat positif:", resultat)
+    sinon
+        ecrire("Resultat non positif:", resultat)
+    fin si
+fin
+
+Algorithme Demo
+type
+    Etudiant: enregistrement
+        nom: chaine
+        age: entier
+    fin enregistrement
+const
+    N: entier = 5
+var
+    i, somme: entier
+    e: Etudiant
+debut
+    somme <- 0
+    e.nom <- "Ahmed"
+    e.age <- 20
+
+    pour i de 1 a N faire
+        si estPair(i) alors
+            somme <- somme + i
+        fin si
+    fin pour
+
+    afficherResultat(somme)
+    ecrire(e.nom, e.age)
+fin

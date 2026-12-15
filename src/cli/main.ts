@@ -2,16 +2,26 @@ import { readFile } from "node:fs/promises";
 
 import { Lexer } from "../frontend/lexer.js";
 import { LexicalError } from "../diagnostics/lexical-error.js";
+import { Parser } from "../frontend/parser.js";
+import { ParseError } from "../diagnostics/parse-error.js";
+import { formatProgramAst } from "./ast-printer.js";
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
 
   const showTokens = args.includes("--tokens");
+  const showAst = args.includes("--ast");
 
-  const filePath = args.find((arg) => arg !== "--tokens");
+  const unknownFlag = args.find(
+    (arg) => arg.startsWith("--") && arg !== "--tokens" && arg !== "--ast",
+  );
+  const filePath = args.find((arg) => !arg.startsWith("--"));
 
-  if (filePath === undefined) {
-    console.error("Usage: npm run dev -- [--tokens] <file.algo>");
+  if (unknownFlag !== undefined || filePath === undefined) {
+    if (unknownFlag !== undefined) {
+      console.error(`Unknown option: ${unknownFlag}`);
+    }
+    console.error("Usage: npm run dev -- [--tokens] [--ast] <file.algo>");
 
     process.exitCode = 1;
     return;
@@ -48,16 +58,39 @@ async function main(): Promise<void> {
         );
       }
 
+      if (!showAst) {
+        return;
+      }
+
+      console.log("");
+    }
+
+    const parser = new Parser(tokens);
+    const program = parser.parseProgram();
+
+    if (showAst) {
+      console.log(formatProgramAst(program));
       return;
     }
 
     console.log(`Lexical analysis successful: ${tokens.length - 1} tokens.`);
+    console.log(`Parsing successful: ${filePath}`);
+    console.log(`Subprograms: ${program.subprograms.length}`);
+    console.log(`Main algorithm: ${program.main.name.name}`);
+    console.log(`Statements: ${program.main.body.length}`);
   } catch (error) {
     if (error instanceof LexicalError) {
       const { start } = error.span;
 
       console.error(
         `Lexical Error [Line ${start.line}, Column ${start.column}]\n` +
+          error.message,
+      );
+    } else if (error instanceof ParseError) {
+      const { start } = error.span;
+
+      console.error(
+        `Syntax Error [Line ${start.line}, Column ${start.column}]\n` +
           error.message,
       );
     } else {

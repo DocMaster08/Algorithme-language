@@ -520,9 +520,6 @@ arrays of records, and primitive fields.
   - `ecrire(arg1, arg2, ...)`: writes comma-separated values and automatically appends a newline.
   - `lire(v1, v2, ...)`: reads values into assignable targets (`v1`, `T[i]`, `r.champ`); **all arguments in a single `lire(...)` call must share the same type**.
 
-
-
-
 ### Contextual Keywords
 
 - Most keywords are reserved and cannot be used as identifiers.

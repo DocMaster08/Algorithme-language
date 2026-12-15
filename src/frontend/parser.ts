@@ -1,5 +1,27 @@
-import type { Token, TokenKind } from "./token.js";
-import type { AssignableExpression, Expression, Statement } from "./ast.js";
+import type { SourceSpan, Token, TokenKind } from "./token.js";
+import type {
+  ArrayBound,
+  ArrayTypeReference,
+  AssignableExpression,
+  ConstantDeclaration,
+  DeclaredName,
+  Expression,
+  FunctionDeclaration,
+  IfBranch,
+  MainAlgorithm,
+  ParameterGroup,
+  ProcedureDeclaration,
+  Program,
+  RecordTypeDefinition,
+  SelectionCase,
+  SelectionLabel,
+  Statement,
+  SubprogramDeclaration,
+  TypeDeclaration,
+  TypeDefinition,
+  TypeReference,
+  VariableDeclaration,
+} from "./ast.js";
 
 import { ParseError } from "../diagnostics/parse-error.js";
 import { normalizeKeyword } from "./normalization.js";
@@ -63,12 +85,220 @@ export class Parser {
     }
   }
 
+  parseProgram(): Program {
+    this.skipSeparators();
+
+    const subprograms: SubprogramDeclaration[] = [];
+
+    // Parse all functions and procedures first.
+    while (this.check("FONCTION") || this.check("PROCEDURE")) {
+      if (this.check("FONCTION")) {
+        subprograms.push(this.parseFunctionDeclaration());
+      } else {
+        subprograms.push(this.parseProcedureDeclaration());
+      }
+
+      this.skipSeparators();
+    }
+
+    // Exactly one main algorithm is required.
+    const main = this.parseMainAlgorithm();
+
+    this.skipSeparators();
+
+    this.consume("EOF", "Unexpected content after the main algorithm.");
+
+    const firstNode = subprograms[0] ?? main;
+
+    return {
+      kind: "Program",
+      subprograms,
+      main,
+      span: {
+        start: firstNode.span.start,
+        end: main.span.end,
+      },
+    };
+  }
+
+  private parseFunctionDeclaration(): FunctionDeclaration {
+    const start = this.consume("FONCTION", "Expected 'fonction'.");
+
+    const name = this.parseDeclaredName();
+
+    this.consume("LEFT_PAREN", "Expected '(' after function name.");
+
+    const parameters = this.parseParameterGroups();
+
+    this.consume("RIGHT_PAREN", "Expected ')' after parameters.");
+
+    this.consume("COLON", "Expected ':' before the function return type.");
+
+    const returnType = this.parseTypeReference();
+
+    this.consumeHeaderNewline();
+
+    const { constants, variables } = this.parseLocalDeclarations();
+
+    const block = this.parseBlock();
+
+    return {
+      kind: "FunctionDeclaration",
+      name,
+      parameters,
+      returnType,
+      constants,
+      variables,
+      body: block.body,
+      span: {
+        start: start.span.start,
+        end: block.span.end,
+      },
+    };
+  }
+
+  private parseProcedureDeclaration(): ProcedureDeclaration {
+    const start = this.consume("PROCEDURE", "Expected 'procedure'.");
+
+    const name = this.parseDeclaredName();
+
+    this.consume("LEFT_PAREN", "Expected '(' after procedure name.");
+
+    const parameters = this.parseParameterGroups();
+
+    this.consume("RIGHT_PAREN", "Expected ')' after parameters.");
+
+    this.consumeHeaderNewline();
+
+    const { constants, variables } = this.parseLocalDeclarations();
+
+    const block = this.parseBlock();
+
+    return {
+      kind: "ProcedureDeclaration",
+      name,
+      parameters,
+      constants,
+      variables,
+      body: block.body,
+      span: {
+        start: start.span.start,
+        end: block.span.end,
+      },
+    };
+  }
+
+  private parseMainAlgorithm(): MainAlgorithm {
+    const start = this.consume("ALGORITHME", "Expected 'Algorithme'.");
+
+    const name = this.parseDeclaredName();
+
+    this.consumeHeaderNewline();
+
+    const types = this.parseTypeSection();
+    const constants = this.parseConstantSection();
+    const variables = this.parseVariableSection();
+
+    const block = this.parseBlock();
+
+    return {
+      kind: "MainAlgorithm",
+      name,
+      types,
+      constants,
+      variables,
+      body: block.body,
+      span: {
+        start: start.span.start,
+        end: block.span.end,
+      },
+    };
+  }
+
+  private parseTypeSection(): TypeDeclaration[] {
+    if (!this.match("TYPE")) {
+      return [];
+    }
+
+    this.consumeHeaderNewline();
+
+    const declarations: TypeDeclaration[] = [];
+
+    while (
+      !this.check("CONST") &&
+      !this.check("VAR") &&
+      !this.check("DEBUT") &&
+      !this.check("EOF")
+    ) {
+      declarations.push(this.parseTypeDeclaration());
+    }
+
+    return declarations;
+  }
+
+  private parseConstantSection(): ConstantDeclaration[] {
+    if (!this.match("CONST")) {
+      return [];
+    }
+
+    this.consumeHeaderNewline();
+
+    const declarations: ConstantDeclaration[] = [];
+
+    while (!this.check("VAR") && !this.check("DEBUT") && !this.check("EOF")) {
+      declarations.push(this.parseConstantDeclaration());
+    }
+
+    return declarations;
+  }
+
+  private parseVariableSection(): VariableDeclaration[] {
+    if (!this.match("VAR")) {
+      return [];
+    }
+
+    this.consumeHeaderNewline();
+
+    const declarations: VariableDeclaration[] = [];
+
+    while (!this.check("DEBUT") && !this.check("EOF")) {
+      declarations.push(this.parseVariableDeclaration());
+    }
+
+    return declarations;
+  }
+
+  private parseBlock(): {
+    body: Statement[];
+    span: SourceSpan;
+  } {
+    const start = this.consume("DEBUT", "Expected 'debut' to begin a block.");
+
+    this.consumeHeaderNewline();
+
+    const body = this.parseStatementsUntil(["FIN"]);
+
+    const end = this.consume("FIN", "Expected 'fin' to close the block.");
+
+    this.consumeStatementEnd();
+
+    return {
+      body,
+      span: {
+        start: start.span.start,
+        end: end.span.end,
+      },
+    };
+  }
+
   // Public entry point for expression parsing.
   parseExpression(): Expression {
     return this.parsePrecedence(1);
   }
 
   parseStatement(): Statement {
+    this.skipSeparators();
+
     switch (this.peek().kind) {
       case "ECRIRE":
         return this.parseWriteStatement();
@@ -81,6 +311,21 @@ export class Parser {
 
       case "IDENTIFIER":
         return this.parseIdentifierLedStatement();
+
+      case "SI":
+        return this.parseIfStatement();
+
+      case "SELON":
+        return this.parseSelonStatement();
+
+      case "TANT":
+        return this.parseWhileStatement();
+
+      case "REPETER":
+        return this.parseRepeatStatement();
+
+      case "POUR":
+        return this.parseForStatement();
 
       default:
         throw new ParseError(
@@ -494,20 +739,619 @@ export class Parser {
     };
   }
 
-  private consumeStatementEnd(): void {
-    if (this.match("SEMICOLON")) {
-      this.match("NEWLINE");
-      return;
+  private parseIfStatement(): Statement {
+    const start = this.consume("SI", "Expected 'si'.");
+
+    const branches: IfBranch[] = [];
+
+    // Parse the initial condition.
+    let condition = this.parsePrecedence(1);
+
+    this.consume("ALORS", "Expected 'alors' after the condition.");
+
+    this.consumeHeaderNewline();
+
+    let body = this.parseStatementsUntil(["SINON", "FIN"]);
+
+    branches.push({ condition, body });
+
+    // Parse any "sinon si" branches.
+    while (
+      this.check("SINON") &&
+      this.tokens[this.current + 1]?.kind === "SI"
+    ) {
+      this.advance(); // Consume SINON.
+      this.advance(); // Consume SI.
+
+      condition = this.parsePrecedence(1);
+
+      this.consume("ALORS", "Expected 'alors' after the condition.");
+
+      this.consumeHeaderNewline();
+
+      body = this.parseStatementsUntil(["SINON", "FIN"]);
+
+      branches.push({ condition, body });
     }
 
-    if (this.match("NEWLINE")) {
-      return;
+    // Optional final "sinon".
+    let elseBranch: readonly Statement[] | null = null;
+
+    if (this.match("SINON")) {
+      this.consumeHeaderNewline();
+
+      elseBranch = this.parseStatementsUntil(["FIN"]);
     }
 
-    throw new ParseError(
-      "Expected a newline or semicolon after statement.",
-      this.peek().span,
+    this.consume("FIN", "Expected 'fin' to close the conditional.");
+
+    const closing = this.consume("SI", "Expected 'si' after 'fin'.");
+
+    this.consumeStatementEnd();
+
+    return {
+      kind: "IfStatement",
+      branches,
+      elseBranch,
+      span: {
+        start: start.span.start,
+        end: closing.span.end,
+      },
+    };
+  }
+
+  private parseWhileStatement(): Statement {
+    const start = this.consume("TANT", "Expected 'tant'.");
+
+    this.consume("QUE", "Expected 'que' after 'tant'.");
+
+    const condition = this.parsePrecedence(1);
+
+    this.consume("FAIRE", "Expected 'faire' after the condition.");
+
+    this.consumeHeaderNewline();
+
+    const body = this.parseStatementsUntil(["FIN"]);
+
+    this.consume("FIN", "Expected 'fin' to close the loop.");
+
+    this.consume("TANT", "Expected 'tant' after 'fin'.");
+
+    const closing = this.consume("QUE", "Expected 'que' after 'fin tant'.");
+
+    this.consumeStatementEnd();
+
+    return {
+      kind: "WhileStatement",
+      condition,
+      body,
+      span: {
+        start: start.span.start,
+        end: closing.span.end,
+      },
+    };
+  }
+
+  private parseStatementsUntil(stopKinds: readonly TokenKind[]): Statement[] {
+    const statements: Statement[] = [];
+
+    const shouldStop = () => stopKinds.includes(this.peek().kind);
+
+    this.skipSeparators();
+
+    while (!shouldStop() && !this.check("EOF")) {
+      statements.push(this.parseStatement());
+      this.skipSeparators();
+    }
+
+    return statements;
+  }
+
+  private parseRepeatStatement(): Statement {
+    const start = this.consume("REPETER", "Expected 'repeter'.");
+
+    this.consumeHeaderNewline();
+
+    const body = this.parseStatementsUntil(["JUSQUA"]);
+
+    this.consume("JUSQUA", "Expected 'jusqu\\'a' after the loop body.");
+
+    const condition = this.parsePrecedence(1);
+
+    this.consumeStatementEnd();
+
+    const lastStatement = body.at(-1);
+
+    return {
+      kind: "RepeatStatement",
+      body,
+      condition,
+      span: {
+        start: start.span.start,
+        end: lastStatement ? lastStatement.span.end : condition.span.end,
+      },
+    };
+  }
+
+  private parseForStatement(): Statement {
+    const start = this.consume("POUR", "Expected 'pour'.");
+
+    const variable = this.consume(
+      "IDENTIFIER",
+      "Expected a loop variable after 'pour'.",
     );
+
+    if (variable.normalizedIdentifier === null) {
+      throw new ParseError("Invalid loop variable.", variable.span);
+    }
+
+    this.consume("DE", "Expected 'de' after the loop variable.");
+
+    const startExpression = this.parsePrecedence(1);
+
+    this.consumeContextualKeyword("a", "Expected 'a' between the loop bounds.");
+
+    const endExpression = this.parsePrecedence(1);
+
+    let step: Expression | null = null;
+
+    if (this.match("PAS")) {
+      step = this.parsePrecedence(1);
+    }
+
+    this.consume("FAIRE", "Expected 'faire' after the loop header.");
+
+    this.consumeHeaderNewline();
+
+    const body = this.parseStatementsUntil(["FIN"]);
+
+    this.consume("FIN", "Expected 'fin' to close the loop.");
+
+    const closing = this.consume("POUR", "Expected 'pour' after 'fin'.");
+
+    this.consumeStatementEnd();
+
+    return {
+      kind: "ForStatement",
+      variableName: variable.lexeme,
+      normalizedVariableName: variable.normalizedIdentifier,
+      start: startExpression,
+      end: endExpression,
+      step,
+      body,
+      span: {
+        start: start.span.start,
+        end: closing.span.end,
+      },
+    };
+  }
+
+  private parseSelonStatement(): Statement {
+    const start = this.consume("SELON", "Expected 'selon'.");
+
+    const expression = this.parsePrecedence(1);
+
+    this.consume("FAIRE", "Expected 'faire' after the selection expression.");
+
+    this.consumeHeaderNewline();
+
+    const cases: SelectionCase[] = [];
+
+    let elseBranch: readonly Statement[] | null = null;
+
+    while (!this.check("FIN") && !this.check("EOF")) {
+      // Parse the optional default branch.
+      if (this.match("SINON")) {
+        this.consume("COLON", "Expected ':' after 'sinon'.");
+
+        this.consumeHeaderNewline();
+
+        elseBranch = this.parseStatementsUntil(["FIN"]);
+
+        break;
+      }
+
+      // Parse a normal case.
+      const labels = this.parseSelectionLabels();
+
+      this.consumeHeaderNewline();
+
+      const body = this.parseSelectionBody();
+
+      cases.push({
+        labels,
+        body,
+      });
+
+      this.skipSeparators();
+    }
+
+    this.consume("FIN", "Expected 'fin' to close 'selon'.");
+
+    const closing = this.consume("SELON", "Expected 'selon' after 'fin'.");
+
+    this.consumeStatementEnd();
+
+    return {
+      kind: "SelonStatement",
+      expression,
+      cases,
+      elseBranch,
+      span: {
+        start: start.span.start,
+        end: closing.span.end,
+      },
+    };
+  }
+
+  private parseSelectionLabels(): SelectionLabel[] {
+    const labels: SelectionLabel[] = [];
+
+    while (true) {
+      const start = this.parsePrecedence(1);
+
+      let end: Expression | null = null;
+
+      if (this.match("RANGE")) {
+        end = this.parsePrecedence(1);
+      }
+
+      labels.push({
+        start,
+        end,
+        span: {
+          start: start.span.start,
+          end: end?.span.end ?? start.span.end,
+        },
+      });
+
+      if (!this.match("COMMA")) {
+        break;
+      }
+    }
+
+    this.consume("COLON", "Expected ':' after selection labels.");
+
+    return labels;
+  }
+
+  private parseSelectionBody(): Statement[] {
+    const body: Statement[] = [];
+
+    this.skipSeparators();
+
+    while (
+      !this.check("FIN") &&
+      !this.check("SINON") &&
+      !this.check("EOF") &&
+      !this.isSelectionLabelAhead()
+    ) {
+      body.push(this.parseStatement());
+      this.skipSeparators();
+    }
+
+    return body;
+  }
+
+  private isSelectionLabelAhead(): boolean {
+    const savedPosition = this.current;
+
+    try {
+      this.parseSelectionLabels();
+      return true;
+    } catch (error) {
+      if (error instanceof ParseError) {
+        return false;
+      }
+
+      throw error;
+    } finally {
+      // Always restore the original position.
+      this.current = savedPosition;
+    }
+  }
+
+  private parseLocalDeclarations(): {
+    constants: ConstantDeclaration[];
+    variables: VariableDeclaration[];
+  } {
+    const constants = this.parseConstantSection();
+    const variables = this.parseVariableSection();
+
+    return {
+      constants,
+      variables,
+    };
+  }
+
+  private parseParameterGroups(): ParameterGroup[] {
+    const groups: ParameterGroup[] = [];
+
+    if (this.check("RIGHT_PAREN")) {
+      return groups;
+    }
+
+    while (true) {
+      const start = this.peek();
+      const byReference = this.match("VAR");
+
+      const names: DeclaredName[] = [this.parseDeclaredName()];
+
+      // Multiple names may share the same type.
+      while (this.match("COMMA")) {
+        names.push(this.parseDeclaredName());
+      }
+
+      this.consume("COLON", "Expected ':' after parameter names.");
+
+      const type = this.parseTypeReference();
+
+      groups.push({
+        names,
+        type,
+        byReference,
+        span: {
+          start: start.span.start,
+          end: type.span.end,
+        },
+      });
+
+      // Another comma starts another parameter group.
+      if (!this.match("COMMA")) {
+        break;
+      }
+
+      if (this.check("RIGHT_PAREN")) {
+        throw new ParseError(
+          "Expected a parameter after ','.",
+          this.peek().span,
+        );
+      }
+    }
+
+    return groups;
+  }
+
+  private parseVariableDeclaration(): VariableDeclaration {
+    const start = this.peek();
+
+    const names: DeclaredName[] = [this.parseDeclaredName()];
+
+    while (this.match("COMMA")) {
+      names.push(this.parseDeclaredName());
+    }
+
+    this.consume("COLON", "Expected ':' after variable names.");
+
+    const type = this.parseTypeReference();
+
+    this.consumeDeclarationEnd();
+
+    return {
+      names,
+      type,
+      span: {
+        start: start.span.start,
+        end: type.span.end,
+      },
+    };
+  }
+
+  private parseConstantDeclaration(): ConstantDeclaration {
+    const name = this.parseDeclaredName();
+
+    this.consume("COLON", "Expected ':' after constant name.");
+
+    const type = this.parseTypeReference();
+
+    this.consume("EQUAL", "Expected '=' before constant initializer.");
+
+    const initializer = this.parsePrecedence(1);
+
+    this.consumeDeclarationEnd();
+
+    return {
+      name,
+      type,
+      initializer,
+      span: {
+        start: name.span.start,
+        end: initializer.span.end,
+      },
+    };
+  }
+
+  private parseRecordTypeDefinition(): RecordTypeDefinition {
+    const start = this.advance(); // ENREGISTREMENT or STRUCTURE
+
+    this.consumeHeaderNewline();
+
+    const fields: VariableDeclaration[] = [];
+
+    while (!this.check("FIN") && !this.check("EOF")) {
+      fields.push(this.parseVariableDeclaration());
+    }
+
+    this.consume("FIN", "Expected 'fin' to close the record declaration.");
+
+    let end: Token = this.tokens[this.current - 1]!;
+
+    if (this.match("ENREGISTREMENT") || this.match("STRUCTURE")) {
+      end = this.tokens[this.current - 1]!;
+    }
+
+    this.consumeDeclarationEnd();
+
+    return {
+      kind: "RecordTypeDefinition",
+      fields,
+      span: {
+        start: start.span.start,
+        end: end.span.end,
+      },
+    };
+  }
+
+  private parseTypeDefinition(): TypeDefinition {
+    if (this.check("ENREGISTREMENT") || this.check("STRUCTURE")) {
+      return this.parseRecordTypeDefinition();
+    }
+
+    const type = this.parseTypeReference();
+
+    this.consumeDeclarationEnd();
+
+    return type;
+  }
+
+  private parseTypeDeclaration(): TypeDeclaration {
+    const name = this.parseDeclaredName();
+
+    if (!this.match("COLON") && !this.match("EQUAL")) {
+      throw new ParseError(
+        "Expected ':' or '=' after type name.",
+        this.peek().span,
+      );
+    }
+
+    const definition = this.parseTypeDefinition();
+
+    return {
+      name,
+      definition,
+      span: {
+        start: name.span.start,
+        end: definition.span.end,
+      },
+    };
+  }
+
+  private parseDeclaredName(): DeclaredName {
+    const token = this.consume("IDENTIFIER", "Expected an identifier.");
+
+    if (token.normalizedIdentifier === null) {
+      throw new ParseError("Invalid identifier.", token.span);
+    }
+
+    return {
+      name: token.lexeme,
+      normalizedName: token.normalizedIdentifier,
+      span: token.span,
+    };
+  }
+
+  private parseArrayTypeReference(start: Token): ArrayTypeReference {
+    this.consume("LEFT_BRACKET", "Expected '[' after 'tableau'.");
+
+    const bounds: ArrayBound[] = [];
+
+    while (true) {
+      const lower = this.parseSignedInteger();
+
+      this.consume("RANGE", "Expected '..' between array bounds.");
+
+      const upper = this.parseSignedInteger();
+
+      bounds.push({
+        lower: lower.value,
+        upper: upper.value,
+        span: {
+          start: lower.span.start,
+          end: upper.span.end,
+        },
+      });
+
+      if (!this.match("COMMA")) {
+        break;
+      }
+
+      if (bounds.length >= 2) {
+        throw new ParseError(
+          "Algo v0.1 supports at most two array dimensions.",
+          this.peek().span,
+        );
+      }
+    }
+
+    this.consume("RIGHT_BRACKET", "Expected ']' after array bounds.");
+
+    this.consume("DE", "Expected 'de' after array bounds.");
+
+    const elementType = this.parseTypeReference();
+
+    return {
+      kind: "ArrayType",
+      bounds,
+      elementType,
+      span: {
+        start: start.span.start,
+        end: elementType.span.end,
+      },
+    };
+  }
+
+  private parseTypeReference(): TypeReference {
+    const token = this.advance();
+
+    switch (token.kind) {
+      case "ENTIER":
+      case "REEL":
+      case "BOOLEEN":
+      case "CARACTERE":
+      case "CHAINE":
+        return {
+          kind: "PrimitiveType",
+          name: token.kind,
+          span: token.span,
+        };
+
+      case "IDENTIFIER":
+        if (token.normalizedIdentifier === null) {
+          throw new ParseError("Invalid type identifier.", token.span);
+        }
+
+        return {
+          kind: "NamedType",
+          name: token.lexeme,
+          normalizedName: token.normalizedIdentifier,
+          span: token.span,
+        };
+
+      case "TABLEAU":
+        return this.parseArrayTypeReference(token);
+
+      default:
+        throw new ParseError(
+          `Expected a type, found '${token.lexeme}'.`,
+          token.span,
+        );
+    }
+  }
+
+  private parseSignedInteger(): {
+    value: bigint;
+    span: SourceSpan;
+  } {
+    const sign = this.match("MINUS")
+      ? this.tokens[this.current - 1]
+      : undefined;
+
+    const token = this.consume(
+      "INTEGER_LITERAL",
+      "Expected an integer literal.",
+    );
+
+    if (typeof token.literal !== "bigint") {
+      throw new ParseError("Expected an integer literal.", token.span);
+    }
+
+    return {
+      value: sign ? -token.literal : token.literal,
+      span: {
+        start: sign?.span.start ?? token.span.start,
+        end: token.span.end,
+      },
+    };
   }
 
   private peek(): Token {
@@ -562,5 +1406,42 @@ export class Parser {
     }
 
     throw new ParseError(message, token.span);
+  }
+
+  private consumeDeclarationEnd(): void {
+    this.consume("NEWLINE", "Expected a newline after declaration.");
+
+    this.skipSeparators();
+  }
+
+  private consumeStatementEnd(): void {
+    if (this.match("SEMICOLON")) {
+      this.match("NEWLINE");
+      return;
+    }
+
+    if (this.match("NEWLINE")) {
+      return;
+    }
+
+    throw new ParseError(
+      "Expected a newline or semicolon after statement.",
+      this.peek().span,
+    );
+  }
+
+  private skipSeparators(): void {
+    while (this.check("NEWLINE") || this.check("SEMICOLON")) {
+      this.advance();
+    }
+  }
+
+  private consumeHeaderNewline(): void {
+    this.consume(
+      "NEWLINE",
+      "Expected a newline after the control-flow header.",
+    );
+
+    this.skipSeparators();
   }
 }
