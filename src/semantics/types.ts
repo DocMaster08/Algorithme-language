@@ -1,0 +1,118 @@
+export type PrimitiveTypeName =
+  "ENTIER" | "REEL" | "BOOLEEN" | "CARACTERE" | "CHAINE";
+
+export interface PrimitiveAlgoType {
+  readonly kind: "primitive";
+  readonly name: PrimitiveTypeName;
+}
+
+export const INTEGER_TYPE: PrimitiveAlgoType = {
+  kind: "primitive",
+  name: "ENTIER",
+};
+
+export const REAL_TYPE: PrimitiveAlgoType = {
+  kind: "primitive",
+  name: "REEL",
+};
+
+export const BOOLEAN_TYPE: PrimitiveAlgoType = {
+  kind: "primitive",
+  name: "BOOLEEN",
+};
+
+export const CHARACTER_TYPE: PrimitiveAlgoType = {
+  kind: "primitive",
+  name: "CARACTERE",
+};
+
+export const STRING_TYPE: PrimitiveAlgoType = {
+  kind: "primitive",
+  name: "CHAINE",
+};
+
+export interface ArrayDimension {
+  readonly lower: bigint;
+  readonly upper: bigint;
+}
+
+export type ArrayElementType = PrimitiveAlgoType | RecordAlgoType;
+
+export interface ArrayAlgoType {
+  readonly kind: "array";
+  readonly bounds: readonly ArrayDimension[];
+  readonly elementType: ArrayElementType;
+}
+
+export interface RecordField {
+  readonly name: string;
+  readonly normalizedName: string;
+  readonly type: AlgoType;
+}
+
+export interface RecordAlgoType {
+  readonly kind: "record";
+
+  // Identifies the original record declaration.
+  readonly declarationId: string;
+
+  readonly name: string;
+
+  readonly fields: ReadonlyMap<string, RecordField>;
+}
+
+export type AlgoType = PrimitiveAlgoType | ArrayAlgoType | RecordAlgoType;
+
+export function areEquivalentTypes(left: AlgoType, right: AlgoType): boolean {
+  if (left.kind !== right.kind) {
+    return false;
+  }
+
+  switch (left.kind) {
+    case "primitive":
+      return right.kind === "primitive" && left.name === right.name;
+
+    case "record":
+      return (
+        right.kind === "record" && left.declarationId === right.declarationId
+      );
+
+    case "array":
+      if (right.kind !== "array") {
+        return false;
+      }
+
+      if (left.bounds.length !== right.bounds.length) {
+        return false;
+      }
+
+      const sameBounds = left.bounds.every((dimension, index) => {
+        const other = right.bounds[index];
+
+        return (
+          other !== undefined &&
+          dimension.lower === other.lower &&
+          dimension.upper === other.upper
+        );
+      });
+
+      return (
+        sameBounds && areEquivalentTypes(left.elementType, right.elementType)
+      );
+  }
+}
+
+export function isAssignable(source: AlgoType, target: AlgoType): boolean {
+  if (areEquivalentTypes(source, target)) {
+    return true;
+  }
+
+  // The only implicit conversion in Algo v0.1:
+  // entier -> reel.
+  return (
+    source.kind === "primitive" &&
+    source.name === "ENTIER" &&
+    target.kind === "primitive" &&
+    target.name === "REEL"
+  );
+}
