@@ -1,0 +1,302 @@
+import type {
+  AssignableExpression,
+  Expression,
+  Statement,
+} from "../frontend/ast.js";
+
+import { SemanticError } from "../diagnostics/semantic-error.js";
+
+import type { SymbolTable } from "./symbols/symbol-table.js";
+import { TypeChecker } from "./type-checker.js";
+
+import { areEquivalentTypes, isAssignable, type AlgoType } from "./types.js";
+
+type ReturnContext =
+  | { kind: "main" }
+  | { kind: "procedure" }
+  | {
+      kind: "function";
+      returnType: AlgoType;
+    };
+
+export class StatementChecker {
+  constructor(
+    private readonly symbols: SymbolTable,
+    private readonly typeChecker: TypeChecker,
+  ) {}
+
+  checkStatements(
+    statements: readonly Statement[],
+    scopeName: string,
+    context: ReturnContext,
+  ): void {
+    for (const statement of statements) {
+      this.checkStatement(statement, scopeName, context);
+    }
+  }
+
+  private checkStatement(
+    statement: Statement,
+    scopeName: string,
+    context: ReturnContext,
+  ): void {
+    switch (statement.kind) {
+      case "AssignmentStatement":
+        this.typeChecker.checkAssignment(
+          statement.target,
+          statement.value,
+          scopeName,
+        );
+        return;
+
+      case "WriteStatement":
+        for (const argument of statement.arguments) {
+          this.typeChecker.inferExpression(argument, scopeName);
+        }
+        return;
+
+      case "ReadStatement": {
+        let expectedType: AlgoType | undefined;
+
+        for (const target of statement.targets) {
+          const targetType = this.typeChecker.checkMutableTarget(
+            target,
+            scopeName,
+          );
+
+          if (
+            expectedType !== undefined &&
+            !areEquivalentTypes(expectedType, targetType)
+          ) {
+            throw new SemanticError(
+              "All targets in a 'lire' call must have the same type.",
+              target.span,
+            );
+          }
+
+          expectedType ??= targetType;
+        }
+
+        return;
+      }
+
+      case "ReturnStatement": {
+        if (context.kind === "main") {
+          throw new SemanticError(
+            "'retourner' cannot be used in the main algorithm.",
+            statement.span,
+          );
+        }
+
+        if (context.kind === "procedure") {
+          if (statement.value !== null) {
+            throw new SemanticError(
+              "A procedure cannot return a value.",
+              statement.span,
+            );
+          }
+
+          return;
+        }
+
+        if (statement.value === null) {
+          throw new SemanticError(
+            "A function must return a value.",
+            statement.span,
+          );
+        }
+
+        const valueType = this.typeChecker.inferExpression(
+          statement.value,
+          scopeName,
+        );
+
+        if (!isAssignable(valueType, context.returnType)) {
+          throw new SemanticError(
+            "The returned value has an incompatible type.",
+            statement.value.span,
+          );
+        }
+
+        return;
+      }
+
+      case "CallStatement":
+        this.typeChecker.checkProcedureCall(statement.call, scopeName);
+        return;
+
+      case "IfStatement":
+        for (const branch of statement.branches) {
+          this.checkCondition(branch.condition, scopeName);
+
+          this.checkStatements(branch.body, scopeName, context);
+        }
+
+        if (statement.elseBranch !== null) {
+          this.checkStatements(statement.elseBranch, scopeName, context);
+        }
+
+        return;
+
+      case "WhileStatement":
+        this.checkCondition(statement.condition, scopeName);
+
+        this.checkStatements(statement.body, scopeName, context);
+
+        return;
+
+      case "RepeatStatement":
+        this.checkStatements(statement.body, scopeName, context);
+
+        this.checkCondition(statement.condition, scopeName);
+
+        return;
+
+      case "ForStatement": {
+        const loopVariable = this.symbols.lookup(
+          scopeName,
+          statement.normalizedVariableName,
+        );
+
+        if (!loopVariable) {
+          throw new SemanticError(
+            `Loop variable '${statement.variableName}' is not declared.`,
+            statement.span,
+          );
+        }
+
+        if (!loopVariable.mutable) {
+          throw new SemanticError(
+            `Loop variable '${statement.variableName}' must be mutable.`,
+            statement.span,
+          );
+        }
+
+        if (
+          loopVariable.type.kind !== "primitive" ||
+          loopVariable.type.name !== "ENTIER"
+        ) {
+          throw new SemanticError(
+            "A counted loop variable must have type ENTIER.",
+            statement.span,
+          );
+        }
+
+        const expressions = [
+          statement.start,
+          statement.end,
+          ...(statement.step === null ? [] : [statement.step]),
+        ];
+
+        for (const expression of expressions) {
+          const type = this.typeChecker.inferExpression(expression, scopeName);
+
+          if (type.kind !== "primitive" || type.name !== "ENTIER") {
+            throw new SemanticError(
+              "Loop bounds and step must have type ENTIER.",
+              expression.span,
+            );
+          }
+        }
+
+        this.checkStatements(statement.body, scopeName, context);
+
+        return;
+      }
+
+      case "SelonStatement":
+        this.checkSelonStatement(statement, scopeName, context);
+        return;
+    }
+  }
+
+  private checkCondition(expression: Expression, scopeName: string): void {
+    const type = this.typeChecker.inferExpression(expression, scopeName);
+
+    if (type.kind !== "primitive" || type.name !== "BOOLEEN") {
+      throw new SemanticError(
+        "A condition must have type BOOLEEN.",
+        expression.span,
+      );
+    }
+  }
+
+  private checkSelonStatement(
+    statement: Extract<Statement, { kind: "SelonStatement" }>,
+    scopeName: string,
+    context: ReturnContext,
+  ): void {
+    const selectorType = this.typeChecker.inferExpression(
+      statement.expression,
+      scopeName,
+    );
+
+    for (const selectionCase of statement.cases) {
+      for (const label of selectionCase.labels) {
+        const startType = this.typeChecker.inferExpression(
+          label.start,
+          scopeName,
+        );
+
+        if (!this.areEqualityCompatible(selectorType, startType)) {
+          throw new SemanticError(
+            "Selection label has an incompatible type.",
+            label.start.span,
+          );
+        }
+
+        if (label.end !== null) {
+          const endType = this.typeChecker.inferExpression(
+            label.end,
+            scopeName,
+          );
+
+          if (
+            !this.areEqualityCompatible(selectorType, endType) ||
+            !this.areOrderedCompatible(startType, endType)
+          ) {
+            throw new SemanticError("Invalid selection range.", label.span);
+          }
+        }
+      }
+
+      this.checkStatements(selectionCase.body, scopeName, context);
+    }
+
+    if (statement.elseBranch !== null) {
+      this.checkStatements(statement.elseBranch, scopeName, context);
+    }
+  }
+
+  private isNumeric(type: AlgoType): boolean {
+    return (
+      type.kind === "primitive" &&
+      (type.name === "ENTIER" || type.name === "REEL")
+    );
+  }
+
+  private areEqualityCompatible(left: AlgoType, right: AlgoType): boolean {
+    if (this.isNumeric(left) && this.isNumeric(right)) {
+      return true;
+    }
+
+    return (
+      left.kind === "primitive" &&
+      right.kind === "primitive" &&
+      areEquivalentTypes(left, right)
+    );
+  }     
+
+  private areOrderedCompatible(left: AlgoType, right: AlgoType): boolean {
+    if (this.isNumeric(left) && this.isNumeric(right)) {
+      return true;
+    }
+
+    return (
+      left.kind === "primitive" &&
+      right.kind === "primitive" &&
+      left.name === "CARACTERE" &&
+      right.name === "CARACTERE"
+    );
+  }
+}

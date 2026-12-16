@@ -425,7 +425,7 @@ Records use nominal typing.
 Recursive record definitions are forbidden in v0.1,
 including indirect recursive definitions.
 
-Records may contain other previously declared record types,
+Records may contain other declared record types,
 arrays of records, and primitive fields.
 
 ### Constants
