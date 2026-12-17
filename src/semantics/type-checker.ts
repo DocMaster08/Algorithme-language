@@ -4,6 +4,7 @@ import type {
   Expression,
   ParameterGroup,
 } from "../frontend/ast.js";
+import { isAssignableExpression } from "../frontend/ast.js";
 
 import { SemanticError } from "../diagnostics/semantic-error.js";
 
@@ -14,6 +15,7 @@ import {
   BOOLEAN_TYPE,
   CHARACTER_TYPE,
   INTEGER_TYPE,
+  NIL_TYPE,
   REAL_TYPE,
   STRING_TYPE,
   areEqualityComparable,
@@ -67,6 +69,9 @@ export class TypeChecker {
       case "BooleanLiteral":
         return BOOLEAN_TYPE;
 
+      case "NilLiteral":
+        return NIL_TYPE;
+
       case "Identifier": {
         const symbol = this.symbols.lookup(
           scopeName,
@@ -100,6 +105,17 @@ export class TypeChecker {
 
       case "FieldAccessExpression":
         return this.inferFieldAccessExpression(expression, scopeName);
+
+      case "DereferenceExpression": {
+        const pointer = this.inferExpression(expression.pointer, scopeName);
+        if (pointer.kind !== "pointer") {
+          throw new SemanticError(
+            "Dereference requires a pointer.",
+            expression.span,
+          );
+        }
+        return pointer.target;
+      }
     }
   }
 
@@ -208,7 +224,7 @@ export class TypeChecker {
     const targetType = this.inferExpression(expression.target, scopeName);
 
     if (targetType.kind === "array") {
-      if (expression.indices.length !== targetType.bounds.length) {
+      if (expression.indices.length !== (targetType.bounds?.length ?? 1)) {
         throw new SemanticError(
           "Incorrect number of array indices.",
           expression.span,
@@ -385,7 +401,7 @@ export class TypeChecker {
       const argumentType = this.inferExpression(argument, scopeName);
 
       if (parameter.byReference) {
-        if (!this.isAssignableExpression(argument)) {
+        if (!isAssignableExpression(argument)) {
           throw new SemanticError(
             `Argument '${parameter.name}' must be assignable.`,
             argument.span,
@@ -440,16 +456,6 @@ export class TypeChecker {
     );
   }
 
-  private isAssignableExpression(
-    expression: Expression,
-  ): expression is AssignableExpression {
-    return (
-      expression.kind === "Identifier" ||
-      expression.kind === "IndexExpression" ||
-      expression.kind === "FieldAccessExpression"
-    );
-  }
-
   private assertMutableTarget(
     target: AssignableExpression,
     scopeName: string,
@@ -474,19 +480,17 @@ export class TypeChecker {
       return;
     }
 
-    if (
-      target.kind === "IndexExpression" ||
-      target.kind === "FieldAccessExpression"
-    ) {
-      if (!this.isAssignableExpression(target.target)) {
-        throw new SemanticError(
-          "This expression is not an assignable target.",
-          target.target.span,
-        );
-      }
+    // The pointer slot and the allocation have separate mutability.
+    if (target.kind === "DereferenceExpression") return;
 
-      this.assertMutableTarget(target.target, scopeName);
+    if (!isAssignableExpression(target.target)) {
+      throw new SemanticError(
+        "This expression is not an assignable target.",
+        target.target.span,
+      );
     }
+
+    this.assertMutableTarget(target.target, scopeName);
   }
 
   checkMutableTarget(

@@ -90,6 +90,8 @@ Boolean:
 
 - `Vrai` and `Faux`, case-insensitive and accent-insensitive.
 
+The reserved literal `nil` represents an empty pointer.
+
 Character:
 
 - Single-quoted.
@@ -266,6 +268,7 @@ A value can be assigned when:
 
 - Source and destination types are identical.
 - Source is entier and destination is reel.
+- Source is `nil` and destination is a pointer.
 
 ### Operators
 
@@ -289,6 +292,8 @@ A value can be assigned when:
 - Equality operators (`=`, `<>`, `!=`) accept:
   - Values of the same primitive type.
   - Mixed `entier` and `reel` values.
+  - Compatible pointers, by allocation identity, and pointer comparisons with `nil`.
+  - Two `nil` values are equal.
 - Ordered comparison operators (`<`, `<=`, `>`, `>=`) accept:
   - Numeric values, including mixed `entier` and `reel`.
   - Two `caractere` values.
@@ -303,7 +308,7 @@ A value can be assigned when:
 
 - Arrays contain elements of a single declared type.
 - Algo v0.1 supports one-dimensional and two-dimensional arrays.
-- Array bounds are integer literals, not expressions or constants.
+- Fixed array bounds are integer literals. Open arrays obtain their bounds at allocation.
 - Bounds are inclusive.
 - Lower bounds may be negative, zero, or positive.
 - Upper bounds must be greater than or equal to lower bounds.
@@ -323,7 +328,7 @@ tableau [-5..5] de entier
 tableau [1..10, 1..10] de reel
 ```
 
-Array element types may be primitive types or named record types.
+Array elements may be primitive values, pointers, or named records.
 
 Array declarations cannot contain other array types as their element type.
 Arrays can, however, be declared as record fields.
@@ -345,7 +350,7 @@ M[2, 3] <- 20
 
 ##### Initialization
 
-- Array elements are individually uninitialized when declared.
+- Array elements are individually uninitialized when declared. Pointer elements default to `nil`.
 - Reading an uninitialized element raises a runtime error.
 - Assigning an element initializes that element.
 - Assigning an entire array copies all elements and their initialization states.
@@ -421,7 +426,7 @@ Records use nominal typing.
 
 ##### Initialization
 
-- Record fields are individually uninitialized when a record is declared.
+- Record fields are individually uninitialized when a record is declared. Pointer fields default to `nil`.
 - Reading an uninitialized field raises a runtime error.
 - Assigning a field initializes that field.
 - Assigning an entire record copies all fields and their initialization states.
@@ -441,8 +446,48 @@ when resolving type definitions.
 A record may reference another declared record type even when
 that type appears later in the type section.
 
-Recursive record definitions are forbidden, including
-indirect recursive definitions.
+A recursive record must use a pointer somewhere along every cycle in its
+definition. A record cannot contain itself by value, directly or through other
+records or arrays. A cycle through pointers and type aliases also needs a named
+record in the cycle.
+
+#### 3.5 Pointers (`^Type`)
+
+- Declare a pointer as `p: ^Type`. New pointer variables start at `nil`.
+  Multiple levels of indirection use repeated carets, as in `pp: ^^entier`.
+- `allouer(p)` creates a fresh allocation of the pointed-to type. The target
+  must be a writable pointer slot. It can be a variable, field, array element,
+  or a dereference of a pointer to a pointer.
+- `p^` reads or writes the allocation. Dereferencing `nil` raises a runtime
+  error. A newly allocated primitive must be assigned before it is read.
+- Pointer assignment and by-value arguments copy the reference. Aliases share
+  the same allocation. A `var` pointer parameter can also rebind the caller's
+  pointer slot. Constant pointer bindings cannot be rebound, while their
+  pointees remain writable.
+- An array or record copy copies its contents by value, with pointer fields and
+  elements retaining their references. Two pointers have matching types when
+  their pointee types match exactly. Numeric promotion does not apply to
+  pointer types.
+- Reassigning a pointer, including with another call to `allouer`, leaves other
+  references to the original allocation valid. Allocations are reclaimed when
+  they are no longer reachable.
+
+##### Runtime-sized arrays
+
+- `p: ^tableau de Type` declares a pointer to an open one-dimensional array.
+  `allouer(p, n)` evaluates the `entier` length once and creates an array with
+  bounds `1..n`. Zero creates an empty array. A negative length raises a
+  runtime error.
+- Use `p^[i]` to access an element. Elements follow the same bounds and
+  initialization rules as fixed arrays. Open and fixed array types are
+  distinct. Two open arrays have matching types when their element types
+  match exactly, regardless of allocated length.
+- Whole-array assignment such as `p^ <- q^` between open arrays copies the
+  contents and bounds into the destination allocation. Its existing aliases
+  see the new contents. Reallocating with `allouer(p, n)` instead gives `p`
+  a fresh allocation.
+- A pointer to a fixed array, such as `p: ^tableau [-2..2] de entier`, takes
+  no length argument in `allouer`.
 
 ### Constants
 
@@ -459,7 +504,7 @@ indirect recursive definitions.
 
 | Precedence | Operators                              | Associativity    | Notes                                                                           |
 | :--------: | :------------------------------------- | :--------------- | :------------------------------------------------------------------------------ |
-|     1      | `(...)`, `f(...)`, `T[...]`, `r.champ` | Left             | Grouping, calls, indexing, field access                                         |
+|     1      | `(...)`, `f(...)`, `T[...]`, `r.champ`, `p^` | Left     | Grouping, calls, indexing, field access, dereference                              |
 |     2      | `^`                                    | Right            | Exponentiation (`2^3^2 = 512`)                                                  |
 |     3      | `-` (unary), `non`                     | Right            | Unary negation, logical NOT                                                     |
 |     4      | `*`, `/`, `div`, `mod`                 | Left             | `/` returns `reel`; `div` & `mod` require `entier`                              |
@@ -468,7 +513,11 @@ indirect recursive definitions.
 |     7      | `et`                                   | Left             | Logical AND (short-circuiting)                                                  |
 |     8      | `ou`                                   | Left             | Logical OR (short-circuiting)                                                   |
 
-- **Assignment:** `target <- expr` (where `target` is a variable, `T[i]`, `M[i, j]`, `ch[i]`, or `r.champ`).
+- Assignment `target <- expr` accepts writable variables, elements, fields,
+  and dereferences.
+- A caret followed by an expression operand is exponentiation, even when
+  that operand begins with unary minus. Use `(p^) - 1` to subtract from a
+  dereferenced value, or `(p^) a n` before the contextual `a` in a `pour` header.
 
 ---
 

@@ -79,10 +79,12 @@ const KEYWORDS = new Map<string, TokenKind>([
   // Input and output
   ["ecrire", "ECRIRE"],
   ["lire", "LIRE"],
+  ["allouer", "ALLOUER"],
 
   // Boolean literals
   ["vrai", "TRUE"],
   ["faux", "FALSE"],
+  ["nil", "NIL"],
 ]);
 
 export class Lexer {

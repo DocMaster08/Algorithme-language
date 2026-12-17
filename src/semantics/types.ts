@@ -36,11 +36,24 @@ export interface ArrayDimension {
   readonly upper: bigint;
 }
 
-export type ArrayElementType = PrimitiveAlgoType | RecordAlgoType;
+export interface PointerAlgoType {
+  readonly kind: "pointer";
+  readonly target: DeclaredAlgoType;
+}
+
+interface NilAlgoType {
+  readonly kind: "nil";
+}
+
+export const NIL_TYPE: NilAlgoType = { kind: "nil" };
+
+export type ArrayElementType =
+  PrimitiveAlgoType | RecordAlgoType | PointerAlgoType;
 
 export interface ArrayAlgoType {
   readonly kind: "array";
-  readonly bounds: readonly ArrayDimension[];
+  // Open arrays carry their bounds in the allocated value.
+  readonly bounds: readonly ArrayDimension[] | null;
   readonly elementType: ArrayElementType;
 }
 
@@ -61,7 +74,10 @@ export interface RecordAlgoType {
   readonly fields: ReadonlyMap<string, RecordField>;
 }
 
-export type AlgoType = PrimitiveAlgoType | ArrayAlgoType | RecordAlgoType;
+export type DeclaredAlgoType =
+  PrimitiveAlgoType | ArrayAlgoType | RecordAlgoType | PointerAlgoType;
+
+export type AlgoType = DeclaredAlgoType | NilAlgoType;
 
 export function areEquivalentTypes(left: AlgoType, right: AlgoType): boolean {
   if (left.kind !== right.kind) {
@@ -69,6 +85,15 @@ export function areEquivalentTypes(left: AlgoType, right: AlgoType): boolean {
   }
 
   switch (left.kind) {
+    case "nil":
+      return true;
+
+    case "pointer":
+      return (
+        right.kind === "pointer" &&
+        areEquivalentTypes(left.target, right.target)
+      );
+
     case "primitive":
       return right.kind === "primitive" && left.name === right.name;
 
@@ -82,12 +107,21 @@ export function areEquivalentTypes(left: AlgoType, right: AlgoType): boolean {
         return false;
       }
 
-      if (left.bounds.length !== right.bounds.length) {
+      const { bounds: leftBounds } = left;
+      const { bounds: rightBounds } = right;
+      if (leftBounds === null || rightBounds === null) {
+        return (
+          leftBounds === rightBounds &&
+          areEquivalentTypes(left.elementType, right.elementType)
+        );
+      }
+
+      if (leftBounds.length !== rightBounds.length) {
         return false;
       }
 
-      const sameBounds = left.bounds.every((dimension, index) => {
-        const other = right.bounds[index];
+      const sameBounds = leftBounds.every((dimension, index) => {
+        const other = rightBounds[index];
 
         return (
           other !== undefined &&
@@ -103,6 +137,10 @@ export function areEquivalentTypes(left: AlgoType, right: AlgoType): boolean {
 }
 
 export function isAssignable(source: AlgoType, target: AlgoType): boolean {
+  if (source.kind === "nil" && target.kind === "pointer") {
+    return true;
+  }
+
   if (areEquivalentTypes(source, target)) {
     return true;
   }
@@ -127,6 +165,13 @@ export function areEqualityComparable(
   left: AlgoType,
   right: AlgoType,
 ): boolean {
+  if (left.kind === "nil")
+    return right.kind === "pointer" || right.kind === "nil";
+  if (right.kind === "nil") return left.kind === "pointer";
+  if (left.kind === "pointer" || right.kind === "pointer") {
+    return areEquivalentTypes(left, right);
+  }
+
   if (left.kind !== "primitive" || right.kind !== "primitive") {
     return false;
   }

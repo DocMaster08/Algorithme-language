@@ -35,6 +35,10 @@ export interface BooleanLiteralExpression extends AstNode {
   readonly value: boolean;
 }
 
+export interface NilLiteralExpression extends AstNode {
+  readonly kind: "NilLiteral";
+}
+
 // Variable reference: age
 export interface IdentifierExpression extends AstNode {
   readonly kind: "Identifier";
@@ -82,6 +86,11 @@ export interface FieldAccessExpression extends AstNode {
   readonly normalizedFieldName: string;
 }
 
+export interface DereferenceExpression extends AstNode {
+  readonly kind: "DereferenceExpression";
+  readonly pointer: Expression;
+}
+
 // All supported expression node types.
 export type Expression =
   | IntegerLiteralExpression
@@ -89,17 +98,33 @@ export type Expression =
   | StringLiteralExpression
   | CharacterLiteralExpression
   | BooleanLiteralExpression
+  | NilLiteralExpression
   | IdentifierExpression
   | GroupingExpression
   | UnaryExpression
   | BinaryExpression
   | CallExpression
   | IndexExpression
-  | FieldAccessExpression;
+  | FieldAccessExpression
+  | DereferenceExpression;
 
 // Expressions that can represent assignable locations.
 export type AssignableExpression =
-  IdentifierExpression | IndexExpression | FieldAccessExpression;
+  | IdentifierExpression
+  | IndexExpression
+  | FieldAccessExpression
+  | DereferenceExpression;
+
+export function isAssignableExpression(
+  expression: Expression,
+): expression is AssignableExpression {
+  return (
+    expression.kind === "Identifier" ||
+    expression.kind === "IndexExpression" ||
+    expression.kind === "FieldAccessExpression" ||
+    expression.kind === "DereferenceExpression"
+  );
+}
 
 // Variable or element assignment.
 export interface AssignmentStatement extends AstNode {
@@ -124,6 +149,12 @@ export interface WriteStatement extends AstNode {
 export interface ReadStatement extends AstNode {
   readonly kind: "ReadStatement";
   readonly targets: readonly AssignableExpression[];
+}
+
+export interface AllocationStatement extends AstNode {
+  readonly kind: "AllocationStatement";
+  readonly target: AssignableExpression;
+  readonly length: Expression | null;
 }
 
 // retourner [expression]
@@ -188,6 +219,7 @@ export type Statement =
   | CallStatement
   | WriteStatement
   | ReadStatement
+  | AllocationStatement
   | ReturnStatement
   | IfStatement
   | WhileStatement
@@ -221,12 +253,20 @@ export interface ArrayBound extends AstNode {
 
 export interface ArrayTypeReference extends AstNode {
   readonly kind: "ArrayType";
-  readonly bounds: readonly ArrayBound[];
+  readonly bounds: readonly ArrayBound[] | null;
   readonly elementType: TypeReference;
 }
 
+export interface PointerTypeReference extends AstNode {
+  readonly kind: "PointerType";
+  readonly target: TypeReference;
+}
+
 export type TypeReference =
-  PrimitiveTypeReference | NamedTypeReference | ArrayTypeReference;
+  | PrimitiveTypeReference
+  | NamedTypeReference
+  | ArrayTypeReference
+  | PointerTypeReference;
 
 export interface RecordTypeDefinition extends AstNode {
   readonly kind: "RecordTypeDefinition";

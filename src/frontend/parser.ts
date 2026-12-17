@@ -1,4 +1,5 @@
 import type { SourceSpan, Token, TokenKind } from "./token.js";
+import { isAssignableExpression } from "./ast.js";
 import type {
   ArrayBound,
   ArrayTypeReference,
@@ -26,15 +27,19 @@ import type {
 import { ParseError } from "../diagnostics/parse-error.js";
 import { normalizeKeyword } from "./normalization.js";
 
-function isAssignable(
-  expression: Expression,
-): expression is AssignableExpression {
-  return (
-    expression.kind === "Identifier" ||
-    expression.kind === "IndexExpression" ||
-    expression.kind === "FieldAccessExpression"
-  );
-}
+const PREFIX_TOKENS = new Set<TokenKind>([
+  "INTEGER_LITERAL",
+  "REAL_LITERAL",
+  "STRING_LITERAL",
+  "CHARACTER_LITERAL",
+  "TRUE",
+  "FALSE",
+  "NIL",
+  "IDENTIFIER",
+  "LEFT_PAREN",
+  "MINUS",
+  "NON",
+]);
 
 // Precedence of our binary operators.
 const BINARY_PRECEDENCE: Partial<Record<TokenKind, number>> = {
@@ -306,6 +311,9 @@ export class Parser {
       case "LIRE":
         return this.parseReadStatement();
 
+      case "ALLOUER":
+        return this.parseAllocationStatement();
+
       case "RETOURNER":
         return this.parseReturnStatement();
 
@@ -444,6 +452,9 @@ export class Parser {
           span: token.span,
         };
 
+      case "NIL":
+        return { kind: "NilLiteral", span: token.span };
+
       case "IDENTIFIER":
         if (token.normalizedIdentifier === null) {
           throw new ParseError("Invalid identifier.", token.span);
@@ -498,6 +509,20 @@ export class Parser {
 
   private parsePostfix(expression: Expression): Expression {
     while (true) {
+      // A caret followed by an expression operand belongs to exponentiation.
+      if (
+        this.check("CARET") &&
+        !PREFIX_TOKENS.has(this.tokens[this.current + 1]!.kind)
+      ) {
+        const caret = this.advance();
+        expression = {
+          kind: "DereferenceExpression",
+          pointer: expression,
+          span: { start: expression.span.start, end: caret.span.end },
+        };
+        continue;
+      }
+
       // Function call: expression(...)
       if (this.match("LEFT_PAREN")) {
         const { expressions, closing } = this.parseDelimitedExpressions(
@@ -618,7 +643,7 @@ export class Parser {
 
     // Case 1: Assignment.
     if (this.match("ASSIGN")) {
-      if (!isAssignable(expression)) {
+      if (!isAssignableExpression(expression)) {
         throw new ParseError("Invalid assignment target.", expression.span);
       }
 
@@ -692,7 +717,7 @@ export class Parser {
     const targets: AssignableExpression[] = [];
 
     for (const expression of expressions) {
-      if (!isAssignable(expression)) {
+      if (!isAssignableExpression(expression)) {
         throw new ParseError(
           "Expected an assignable target in 'lire'.",
           expression.span,
@@ -711,6 +736,33 @@ export class Parser {
         start: keyword.span.start,
         end: closing.span.end,
       },
+    };
+  }
+
+  private parseAllocationStatement(): Statement {
+    const keyword = this.advance();
+    this.consume("LEFT_PAREN", "Expected '(' after 'allouer'.");
+
+    const target = this.parsePrecedence(1);
+    if (!isAssignableExpression(target)) {
+      throw new ParseError(
+        "Expected an assignable target in 'allouer'.",
+        target.span,
+      );
+    }
+
+    const length = this.match("COMMA") ? this.parsePrecedence(1) : null;
+    const closing = this.consume(
+      "RIGHT_PAREN",
+      "Expected ')' after 'allouer' arguments.",
+    );
+    this.consumeStatementEnd();
+
+    return {
+      kind: "AllocationStatement",
+      target,
+      length,
+      span: { start: keyword.span.start, end: closing.span.end },
     };
   }
 
@@ -1240,7 +1292,25 @@ export class Parser {
     };
   }
 
-  private parseArrayTypeReference(start: Token): ArrayTypeReference {
+  private parseArrayTypeReference(
+    start: Token,
+    allowOpenArray: boolean,
+  ): ArrayTypeReference {
+    const bounds =
+      allowOpenArray && this.check("DE") ? null : this.parseArrayBounds();
+    this.consume("DE", "Expected 'de' after array bounds.");
+
+    const elementType = this.parseTypeReference();
+
+    return {
+      kind: "ArrayType",
+      bounds,
+      elementType,
+      span: { start: start.span.start, end: elementType.span.end },
+    };
+  }
+
+  private parseArrayBounds(): ArrayBound[] {
     this.consume("LEFT_BRACKET", "Expected '[' after 'tableau'.");
 
     const bounds: ArrayBound[] = [];
@@ -1274,23 +1344,10 @@ export class Parser {
     }
 
     this.consume("RIGHT_BRACKET", "Expected ']' after array bounds.");
-
-    this.consume("DE", "Expected 'de' after array bounds.");
-
-    const elementType = this.parseTypeReference();
-
-    return {
-      kind: "ArrayType",
-      bounds,
-      elementType,
-      span: {
-        start: start.span.start,
-        end: elementType.span.end,
-      },
-    };
+    return bounds;
   }
 
-  private parseTypeReference(): TypeReference {
+  private parseTypeReference(allowOpenArray = false): TypeReference {
     const token = this.advance();
 
     switch (token.kind) {
@@ -1318,7 +1375,16 @@ export class Parser {
         };
 
       case "TABLEAU":
-        return this.parseArrayTypeReference(token);
+        return this.parseArrayTypeReference(token, allowOpenArray);
+
+      case "CARET": {
+        const target = this.parseTypeReference(true);
+        return {
+          kind: "PointerType",
+          target,
+          span: { start: token.span.start, end: target.span.end },
+        };
+      }
 
       default:
         throw new ParseError(
