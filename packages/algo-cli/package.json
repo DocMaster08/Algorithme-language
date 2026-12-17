@@ -1,0 +1,15 @@
+{
+  "name": "@algo/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@algo/core": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11"
+  }
+}
