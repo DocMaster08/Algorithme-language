@@ -13,6 +13,8 @@ npm run playground
 
 The CLI checks a program by default. Use `--run` to execute it, `--tokens` to inspect its tokens, or `--ast` to inspect its syntax tree. The playground can open a local `.algo` file and takes one input value per line for `lire`.
 
+Choose **Learn** in the playground for the first beginner stop. The lessons and challenge are available in English and French. The browser saves lesson progress, draft code, and the selected language.
+
 ```sh
 npm test
 npm run build

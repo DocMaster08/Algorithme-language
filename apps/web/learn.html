@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f4ef" />
+    <title>Learn · Algorithme</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./">
+          <span class="brand-icon" aria-hidden="true">&gt;_</span>
+          <span>Algorithme</span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a id="nav-playground" href="./">Playground</a>
+          <a id="nav-learn" href="./learn.html" aria-current="page">Learn</a>
+        </nav>
+        <div class="language-switch" role="group" aria-label="Lesson language">
+          <button
+            type="button"
+            lang="en"
+            aria-label="English"
+            data-language="en"
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            lang="fr"
+            aria-label="Français"
+            data-language="fr"
+          >
+            FR
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="learn-app"></main>
+    <script type="module" src="/src/features/learn/main.ts"></script>
+  </body>
+</html>
