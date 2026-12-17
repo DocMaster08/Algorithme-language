@@ -68,6 +68,7 @@ async function main(): Promise<void> {
 
     if (showAst) {
       console.log(formatProgramAst(program));
+      return;
     }
 
     new SemanticAnalyzer().analyze(program);

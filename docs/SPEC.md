@@ -284,6 +284,19 @@ A value can be assigned when:
   with an exactly matching declared type.
 - Reference parameters cannot bind to temporary expressions.
 
+### Comparisons
+
+- Equality operators (`=`, `<>`, `!=`) accept:
+  - Values of the same primitive type.
+  - Mixed `entier` and `reel` values.
+- Ordered comparison operators (`<`, `<=`, `>`, `>=`) accept:
+  - Numeric values, including mixed `entier` and `reel`.
+  - Two `caractere` values.
+- Character ordering follows Unicode code-point order.
+- Strings and booleans support equality comparisons only.
+- Records and arrays cannot be compared directly.
+- All comparison expressions return `booleen`.
+
 ### Composite Types
 
 #### 3.3 Arrays (`tableau`)
@@ -422,11 +435,14 @@ Records use nominal typing.
 
 ##### Recursive Records
 
-Recursive record definitions are forbidden in v0.1,
-including indirect recursive definitions.
+All declared types in the global type section are available
+when resolving type definitions.
 
-Records may contain other declared record types,
-arrays of records, and primitive fields.
+A record may reference another declared record type even when
+that type appears later in the type section.
+
+Recursive record definitions are forbidden, including
+indirect recursive definitions.
 
 ### Constants
 
@@ -495,6 +511,7 @@ arrays of records, and primitive fields.
    ```
 5. **Counted Loop (`pour`):**
    - Inclusive bounds `[start..end]`, optional `pas <step>` (default `1`).
+
    ```algo
    pour i de 1 a n faire
        ...
@@ -504,6 +521,19 @@ arrays of records, and primitive fields.
        ...
    fin pour
    ```
+
+   - The loop variable must be a previously declared,
+     mutable variable of type `entier` in the current scope.
+   - Starting value, ending value, and step must have type `entier`.
+   - Bounds are inclusive.
+   - The default step is `1`.
+   - A positive step increments the loop variable.
+   - A negative step decrements the loop variable.
+   - A step of zero raises a runtime error.
+   - If the step direction cannot reach the ending bound,
+     the loop executes zero times.
+   - Starting value, ending value, and step are evaluated once
+     before the loop begins.
 
 ---
 
@@ -519,6 +549,15 @@ arrays of records, and primitive fields.
 - **I/O:**
   - `ecrire(arg1, arg2, ...)`: writes comma-separated values and automatically appends a newline.
   - `lire(v1, v2, ...)`: reads values into assignable targets (`v1`, `T[i]`, `r.champ`); **all arguments in a single `lire(...)` call must share the same type**.
+
+- Every function must return a compatible value on every
+  possible execution path.
+- Assigning to the function's own name immediately exits
+  the function and returns the assigned value.
+- A function must not reach its end without returning.
+- A procedure may use `retourner` without an expression
+  to exit early.
+- A procedure cannot return a value.
 
 ### Contextual Keywords
 

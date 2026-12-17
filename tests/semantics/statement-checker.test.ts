@@ -259,3 +259,18 @@ it("does not consider a while loop a guaranteed return", () => {
     `),
   ).toThrow(SemanticError);
 });
+
+it("rejects non-integer counted-loop steps", () => {
+  expect(() =>
+    analyzeSource(`
+      Algorithme Test
+      var
+        i: entier
+      debut
+        pour i de 1 a 10 pas 1.5 faire
+          ecrire(i)
+        fin pour
+      fin
+    `),
+  ).toThrow(SemanticError);
+});

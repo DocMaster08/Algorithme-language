@@ -16,7 +16,9 @@ import {
   INTEGER_TYPE,
   REAL_TYPE,
   STRING_TYPE,
+  areEqualityComparable,
   areEquivalentTypes,
+  areOrderedComparable,
   isAssignable,
   type AlgoType,
   type PrimitiveAlgoType,
@@ -176,16 +178,7 @@ export class TypeChecker {
 
       case "EQUAL":
       case "NOT_EQUAL":
-        if (
-          leftType.kind === "primitive" &&
-          rightType.kind === "primitive" &&
-          areEquivalentTypes(leftType, rightType)
-        ) {
-          return BOOLEAN_TYPE;
-        }
-
-        // Mixed ENTIER / REEL equality is also supported.
-        if (this.isNumeric(leftType) && this.isNumeric(rightType)) {
+        if (areEqualityComparable(leftType, rightType)) {
           return BOOLEAN_TYPE;
         }
 
@@ -195,7 +188,7 @@ export class TypeChecker {
       case "LESS_EQUAL":
       case "GREATER":
       case "GREATER_EQUAL":
-        if (this.isNumeric(leftType) && this.isNumeric(rightType)) {
+        if (areOrderedComparable(leftType, rightType)) {
           return BOOLEAN_TYPE;
         }
 

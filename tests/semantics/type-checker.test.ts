@@ -9,6 +9,7 @@ import { TypeChecker } from "../../src/semantics/type-checker.js";
 import { TypeResolver } from "../../src/semantics/type-resolver.js";
 
 import {
+  BOOLEAN_TYPE,
   INTEGER_TYPE,
   REAL_TYPE,
   STRING_TYPE,
@@ -200,3 +201,42 @@ describe("TypeChecker - assignments", () => {
     ).toThrow(SemanticError);
   });
 });
+
+it("accepts ordered comparisons between characters", () => {
+  const { checker } = prepare(`
+    Algorithme Test
+    debut
+    fin
+  `);
+
+  const expression = parseExpression("'a' < 'z'");
+
+  expect(checker.inferExpression(expression, "main")).toBe(BOOLEAN_TYPE);
+});
+
+it("rejects ordered comparisons between strings", () => {
+  const { checker } = prepare(`
+    Algorithme Test
+    debut
+    fin
+  `);
+
+  const expression = parseExpression('"abc" < "xyz"');
+
+  expect(() => checker.inferExpression(expression, "main")).toThrow(
+    SemanticError,
+  );
+});
+
+it("accepts equality comparisons between strings", () => {
+  const { checker } = prepare(`
+    Algorithme Test
+    debut
+    fin
+  `);
+
+  const expression = parseExpression('"abc" = "xyz"');
+
+  expect(checker.inferExpression(expression, "main")).toBe(BOOLEAN_TYPE);
+});
+

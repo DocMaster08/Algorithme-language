@@ -1,15 +1,17 @@
-import type {
-  AssignableExpression,
-  Expression,
-  Statement,
-} from "../frontend/ast.js";
+import type { Expression, Statement } from "../frontend/ast.js";
 
 import { SemanticError } from "../diagnostics/semantic-error.js";
 
 import type { SymbolTable } from "./symbols/symbol-table.js";
 import { TypeChecker } from "./type-checker.js";
 
-import { areEquivalentTypes, isAssignable, type AlgoType } from "./types.js";
+import {
+  areEqualityComparable,
+  areEquivalentTypes,
+  areOrderedComparable,
+  isAssignable,
+  type AlgoType,
+} from "./types.js";
 
 type ReturnContext =
   | { kind: "main" }
@@ -269,7 +271,7 @@ export class StatementChecker {
           scopeName,
         );
 
-        if (!this.areEqualityCompatible(selectorType, startType)) {
+        if (!areEqualityComparable(selectorType, startType)) {
           throw new SemanticError(
             "Selection label has an incompatible type.",
             label.start.span,
@@ -283,8 +285,8 @@ export class StatementChecker {
           );
 
           if (
-            !this.areEqualityCompatible(selectorType, endType) ||
-            !this.areOrderedCompatible(startType, endType)
+            !areEqualityComparable(selectorType, endType) ||
+            !areOrderedComparable(startType, endType)
           ) {
             throw new SemanticError("Invalid selection range.", label.span);
           }
@@ -305,37 +307,5 @@ export class StatementChecker {
       this.checkStatements(statement.elseBranch, scopeName, context);
 
     return allCasesReturn && elseReturns;
-  }
-
-  private isNumeric(type: AlgoType): boolean {
-    return (
-      type.kind === "primitive" &&
-      (type.name === "ENTIER" || type.name === "REEL")
-    );
-  }
-
-  private areEqualityCompatible(left: AlgoType, right: AlgoType): boolean {
-    if (this.isNumeric(left) && this.isNumeric(right)) {
-      return true;
-    }
-
-    return (
-      left.kind === "primitive" &&
-      right.kind === "primitive" &&
-      areEquivalentTypes(left, right)
-    );
-  }
-
-  private areOrderedCompatible(left: AlgoType, right: AlgoType): boolean {
-    if (this.isNumeric(left) && this.isNumeric(right)) {
-      return true;
-    }
-
-    return (
-      left.kind === "primitive" &&
-      right.kind === "primitive" &&
-      left.name === "CARACTERE" &&
-      right.name === "CARACTERE"
-    );
   }
 }

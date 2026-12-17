@@ -116,3 +116,37 @@ export function isAssignable(source: AlgoType, target: AlgoType): boolean {
     target.name === "REEL"
   );
 }
+function isNumericPrimitive(type: AlgoType): boolean {
+  return (
+    type.kind === "primitive" &&
+    (type.name === "ENTIER" || type.name === "REEL")
+  );
+}
+
+export function areEqualityComparable(
+  left: AlgoType,
+  right: AlgoType,
+): boolean {
+  if (left.kind !== "primitive" || right.kind !== "primitive") {
+    return false;
+  }
+
+  if (isNumericPrimitive(left) && isNumericPrimitive(right)) {
+    return true;
+  }
+
+  return left.name === right.name;
+}
+
+export function areOrderedComparable(left: AlgoType, right: AlgoType): boolean {
+  if (isNumericPrimitive(left) && isNumericPrimitive(right)) {
+    return true;
+  }
+
+  return (
+    left.kind === "primitive" &&
+    right.kind === "primitive" &&
+    left.name === "CARACTERE" &&
+    right.name === "CARACTERE"
+  );
+}
