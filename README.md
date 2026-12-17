@@ -1,0 +1,35 @@
+# Algorithme
+
+Algorithme is a French-keyword programming language with a command-line runner and a browser playground.
+
+## Run locally
+
+Install dependencies from the repository root with `npm ci`.
+
+```sh
+npm run dev -- --run examples/linked-list.algo
+npm run playground
+```
+
+The CLI checks a program by default. Use `--run` to execute it, `--tokens` to inspect its tokens, or `--ast` to inspect its syntax tree. The playground can open a local `.algo` file and takes one input value per line for `lire`.
+
+```sh
+npm test
+npm run build
+npm start -- --run examples/linked-list.algo
+npm run playground:preview
+```
+
+`npm run build` builds all three workspaces. The static playground build is in `apps/web/dist`. To build only the playground and its engine dependency, use `npm run playground:build`.
+
+## Workspaces
+
+| Workspace            | Responsibility                                                    |
+| -------------------- | ----------------------------------------------------------------- |
+| `packages/algo-core` | Lexer, parser, semantic analysis, interpreter, and language tests |
+| `packages/algo-cli`  | File handling, command flags, terminal input and output           |
+| `apps/web`           | Browser editor and execution in a Web Worker                      |
+
+Both clients use the public `@algo/core` entry point. `compile(source)` returns a prepared program or a diagnostic. `run(program, io)` executes a prepared program with client-supplied input and output. `inspectTokens` and `inspectAst` support CLI inspection.
+
+The language spec and grammar are in [docs](docs/), and example programs are in [examples](examples/).

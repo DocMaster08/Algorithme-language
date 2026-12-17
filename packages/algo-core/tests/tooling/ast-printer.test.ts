@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatProgramAst } from "../../src/cli/ast-printer.js";
+import { formatProgramAst } from "../../src/tooling/ast-printer.js";
 import { Lexer } from "../../src/frontend/lexer.js";
 import { Parser } from "../../src/frontend/parser.js";
 

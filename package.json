@@ -3,15 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "tsx src/cli/main.ts",
-    "build": "tsc -p tsconfig.json",
-    "start": "node dist/cli/main.js",
+    "dev": "tsx --conditions=development packages/algo-cli/src/main.ts",
+    "build": "npm run build -w @algo/core && npm run build -w @algo/cli && npm run build -w @algo/web",
+    "start": "node packages/algo-cli/dist/main.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "playground": "npm run dev -w @algo/web --",
+    "playground:build": "npm run build -w @algo/core && npm run build -w @algo/web",
+    "playground:preview": "npm run preview -w @algo/web --"
   },
-  "main": "index.js",
   "directories": {
     "doc": "docs",
     "example": "examples",
@@ -22,10 +24,13 @@
   "license": "ISC",
   "type": "module",
   "devDependencies": {
-    "@types/node": "^26.6.11",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ]
 }

@@ -1,0 +1,119 @@
+import { LexicalError } from "./diagnostics/lexical-error.js";
+import { ParseError } from "./diagnostics/parse-error.js";
+import { RuntimeError } from "./diagnostics/runtime-error.js";
+import { SemanticError } from "./diagnostics/semantic-error.js";
+import { Lexer } from "./frontend/lexer.js";
+import { Parser } from "./frontend/parser.js";
+import type { SourceSpan, Token } from "./frontend/token.js";
+import { Interpreter } from "./runtime/interpreter.js";
+import type { InterpreterIO } from "./runtime/io.js";
+import { SemanticAnalyzer } from "./semantics/semantic-analyzer.js";
+import { formatProgramAst } from "./tooling/ast-printer.js";
+
+export { normalizeKeyword } from "./frontend/normalization.js";
+export type { SourcePosition, SourceSpan } from "./frontend/token.js";
+export type { InterpreterIO } from "./runtime/io.js";
+
+export interface Diagnostic {
+  readonly phase: "lexical" | "syntax" | "semantic" | "runtime";
+  readonly message: string;
+  readonly span: SourceSpan;
+}
+
+export type Result<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly diagnostic: Diagnostic };
+
+const execute = Symbol("execute Algo program");
+
+export interface PreparedProgram {
+  readonly [execute]: (io: InterpreterIO) => Promise<void>;
+}
+
+export interface Compilation {
+  readonly program: PreparedProgram;
+  readonly tokenCount: number;
+}
+
+export function compile(source: string): Result<Compilation> {
+  return checked(() => {
+    const tokens = new Lexer(source).scanTokens();
+    const ast = new Parser(tokens).parseProgram();
+    const symbols = new SemanticAnalyzer().analyze(ast);
+    return {
+      program: { [execute]: (io) => new Interpreter(symbols, io).run(ast) },
+      tokenCount: tokens.length - 1,
+    };
+  });
+}
+
+export async function run(
+  program: PreparedProgram,
+  io: InterpreterIO,
+): Promise<Result<void>> {
+  try {
+    await program[execute](io);
+    return { ok: true, value: undefined };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export function inspectTokens(source: string): Result<readonly string[]> {
+  return checked(() => new Lexer(source).scanTokens().map(formatToken));
+}
+
+export function inspectAst(source: string): Result<string> {
+  return checked(() => {
+    const tokens = new Lexer(source).scanTokens();
+    return formatProgramAst(new Parser(tokens).parseProgram());
+  });
+}
+
+function formatToken(token: Token): string {
+  const { line, column } = token.span.start;
+  const location = `${line}:${column}`;
+  const literal =
+    token.literal === null
+      ? ""
+      : typeof token.literal === "bigint"
+        ? ` => ${token.literal}n`
+        : ` => ${JSON.stringify(token.literal)}`;
+
+  return (
+    `${location.padEnd(8)} ${token.kind.padEnd(20)} ` +
+    `${JSON.stringify(token.lexeme)}${literal}`
+  );
+}
+
+function checked<T>(action: () => T): Result<T> {
+  try {
+    return { ok: true, value: action() };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+function failure(error: unknown): { ok: false; diagnostic: Diagnostic } {
+  if (
+    error instanceof LexicalError ||
+    error instanceof ParseError ||
+    error instanceof SemanticError ||
+    error instanceof RuntimeError
+  ) {
+    const phase =
+      error instanceof LexicalError
+        ? "lexical"
+        : error instanceof ParseError
+          ? "syntax"
+          : error instanceof SemanticError
+            ? "semantic"
+            : "runtime";
+    return {
+      ok: false,
+      diagnostic: { phase, message: error.message, span: error.span },
+    };
+  }
+
+  throw error;
+}
