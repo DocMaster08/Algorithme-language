@@ -13,6 +13,10 @@
           <span class="brand-icon" aria-hidden="true">&gt;_</span>
           <span>Algorithme</span>
         </div>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="./" aria-current="page">Playground</a>
+          <a href="./learn.html">Learn</a>
+        </nav>
         <div class="actions">
           <button type="button" class="button button-open" id="open-file">
             <span class="folder-icon" aria-hidden="true"></span>
@@ -26,7 +30,7 @@
             aria-keyshortcuts="Control+Enter Meta+Enter"
           >
             <span class="run-icon" aria-hidden="true"></span>
-            <span id="run-label">Run code</span>
+            <span id="run-label" data-run-label>Run code</span>
             <kbd id="shortcut" aria-hidden="true">Ctrl ↵</kbd>
           </button>
         </div>
@@ -50,91 +54,7 @@
         </div>
       </div>
 
-      <div class="workspace">
-        <section class="editor-panel" aria-label="Source editor">
-          <div class="editor-bar">
-            <div class="file-tab">
-              <span class="file-icon" aria-hidden="true"></span>
-              <span id="filename">bonjour.algo</span>
-            </div>
-          </div>
-          <div class="editor">
-            <div class="gutter" aria-hidden="true">
-              <pre id="line-numbers"></pre>
-            </div>
-            <pre id="highlight" aria-hidden="true"></pre>
-            <textarea
-              id="source"
-              aria-label="Algo source code"
-              spellcheck="false"
-              autocomplete="off"
-              autocapitalize="off"
-              wrap="off"
-            ></textarea>
-          </div>
-          <div class="editor-footer">
-            <span>Algorithme</span>
-            <span id="position">Ln 1, Col 1</span>
-          </div>
-        </section>
-
-        <div class="side-panels">
-          <section class="panel output-panel" aria-labelledby="output-title">
-            <div class="panel-bar">
-              <h2 id="output-title">
-                <span class="terminal-icon" aria-hidden="true">&gt;_</span>
-                Output
-              </h2>
-              <button
-                type="button"
-                id="clear"
-                class="button button-clear"
-                disabled
-              >
-                Clear
-              </button>
-            </div>
-            <div
-              class="output-body"
-              id="output-body"
-              tabindex="0"
-              aria-label="Program output"
-            >
-              <p id="empty-output">Run your code to see output.</p>
-              <pre id="output"></pre>
-              <pre id="diagnostic" hidden></pre>
-            </div>
-            <div
-              class="output-footer"
-              id="status"
-              role="status"
-              data-state="ready"
-            >
-              <span class="status-dot" aria-hidden="true"></span>
-              <span id="status-text">Ready</span>
-            </div>
-          </section>
-
-          <section class="panel input-panel" aria-labelledby="input-title">
-            <div class="panel-bar">
-              <h2 id="input-title">
-                <span class="input-icon" aria-hidden="true">↳</span> Input
-              </h2>
-              <code class="input-command">lire(...)</code>
-            </div>
-            <label class="sr-only" for="stdin">Program input</label>
-            <textarea
-              id="stdin"
-              placeholder="Type input here…"
-              aria-describedby="input-help"
-              spellcheck="false"
-            ></textarea>
-            <p class="input-help" id="input-help">
-              One value per line, in the order your code reads them.
-            </p>
-          </section>
-        </div>
-      </div>
+      <div id="playground-workspace"></div>
     </main>
     <script type="module" src="/src/features/playground/main.ts"></script>
   </body>
