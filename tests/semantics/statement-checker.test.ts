@@ -172,3 +172,90 @@ it("rejects incompatible constant initializers", () => {
     `),
   ).toThrow(SemanticError);
 });
+
+it("rejects functions without a return value", () => {
+  expect(() =>
+    analyzeSource(`
+      fonction calculer(): entier
+      debut
+        ecrire(10)
+      fin
+
+      Algorithme Test
+      debut
+      fin
+    `),
+  ).toThrow(SemanticError);
+});
+
+it("rejects functions that do not return on every conditional path", () => {
+  expect(() =>
+    analyzeSource(`
+      fonction choisir(condition: booleen): entier
+      debut
+        si condition alors
+          retourner 1
+        fin si
+      fin
+
+      Algorithme Test
+      debut
+      fin
+    `),
+  ).toThrow(SemanticError);
+});
+
+it("accepts functions that return in every conditional branch", () => {
+  expect(() =>
+    analyzeSource(`
+      fonction choisir(condition: booleen): entier
+      debut
+        si condition alors
+          retourner 1
+        sinon
+          retourner 2
+        fin si
+      fin
+
+      Algorithme Test
+      debut
+      fin
+    `),
+  ).not.toThrow();
+});
+
+it("recognizes assignment to the function name as a return", () => {
+  expect(() =>
+    analyzeSource(`
+      fonction choisir(condition: booleen): entier
+      debut
+        si condition alors
+          choisir <- 1
+        sinon
+          choisir <- 2
+        fin si
+      fin
+
+      Algorithme Test
+      debut
+      fin
+    `),
+  ).not.toThrow();
+});
+
+it("does not consider a while loop a guaranteed return", () => {
+  expect(() =>
+    analyzeSource(`
+      fonction calculer(condition: booleen): entier
+      debut
+        tant que condition faire
+          retourner 1
+        fin tant que
+      fin
+
+      Algorithme Test
+      debut
+      fin
+    `),
+  ).toThrow(SemanticError);
+});

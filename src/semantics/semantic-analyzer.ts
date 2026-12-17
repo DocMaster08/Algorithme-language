@@ -138,10 +138,22 @@ export class SemanticAnalyzer {
       if (isFunction) {
         const returnType = typeResolver.resolve(subprogram.returnType);
 
-        statementChecker.checkStatements(subprogram.body, scopeName, {
-          kind: "function",
-          returnType,
-        });
+        const alwaysReturns = statementChecker.checkStatements(
+          subprogram.body,
+          scopeName,
+          {
+            kind: "function",
+            returnType,
+            functionName: subprogram.name.normalizedName,
+          },
+        );
+
+        if (!alwaysReturns) {
+          throw new SemanticError(
+            `Function '${subprogram.name.name}' does not return a value on every execution path.`,
+            subprogram.span,
+          );
+        }
       } else {
         statementChecker.checkStatements(subprogram.body, scopeName, {
           kind: "procedure",

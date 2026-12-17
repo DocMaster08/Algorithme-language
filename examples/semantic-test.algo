@@ -1,6 +1,6 @@
-fonction test(a:entier):booleen
+procedure test(a:entier)
 debut
-    test <- faux
+    retourner 
 fin
 
 Algorithme Calcul
@@ -9,5 +9,5 @@ var
   b: booleen
 debut
   moyenne <- 10
-  b <- test(20)
+  test(20)
 fin

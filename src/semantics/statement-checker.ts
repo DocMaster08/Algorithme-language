@@ -17,6 +17,7 @@ type ReturnContext =
   | {
       kind: "function";
       returnType: AlgoType;
+      functionName: string;
     };
 
 export class StatementChecker {
@@ -29,17 +30,27 @@ export class StatementChecker {
     statements: readonly Statement[],
     scopeName: string,
     context: ReturnContext,
-  ): void {
+  ): boolean {
+    let alwaysReturns = false;
+
     for (const statement of statements) {
-      this.checkStatement(statement, scopeName, context);
+      const statementAlwaysReturns = this.checkStatement(
+        statement,
+        scopeName,
+        context,
+      );
+
+      alwaysReturns ||= statementAlwaysReturns;
     }
+
+    return alwaysReturns;
   }
 
   private checkStatement(
     statement: Statement,
     scopeName: string,
     context: ReturnContext,
-  ): void {
+  ): boolean {
     switch (statement.kind) {
       case "AssignmentStatement":
         this.typeChecker.checkAssignment(
@@ -47,13 +58,18 @@ export class StatementChecker {
           statement.value,
           scopeName,
         );
-        return;
+
+        return (
+          context.kind === "function" &&
+          statement.target.kind === "Identifier" &&
+          statement.target.normalizedName === context.functionName
+        );
 
       case "WriteStatement":
         for (const argument of statement.arguments) {
           this.typeChecker.inferExpression(argument, scopeName);
         }
-        return;
+        return false;
 
       case "ReadStatement": {
         let expectedType: AlgoType | undefined;
@@ -77,7 +93,7 @@ export class StatementChecker {
           expectedType ??= targetType;
         }
 
-        return;
+        return false;
       }
 
       case "ReturnStatement": {
@@ -96,7 +112,7 @@ export class StatementChecker {
             );
           }
 
-          return;
+          return true;
         }
 
         if (statement.value === null) {
@@ -118,39 +134,34 @@ export class StatementChecker {
           );
         }
 
-        return;
+        return true;
       }
 
       case "CallStatement":
         this.typeChecker.checkProcedureCall(statement.call, scopeName);
-        return;
+        return false;
 
-      case "IfStatement":
+      case "IfStatement": {
+        let allBranchesReturn = true;
+
         for (const branch of statement.branches) {
           this.checkCondition(branch.condition, scopeName);
 
-          this.checkStatements(branch.body, scopeName, context);
+          const branchReturns = this.checkStatements(
+            branch.body,
+            scopeName,
+            context,
+          );
+
+          allBranchesReturn = allBranchesReturn && branchReturns;
         }
 
-        if (statement.elseBranch !== null) {
+        const elseReturns =
+          statement.elseBranch !== null &&
           this.checkStatements(statement.elseBranch, scopeName, context);
-        }
 
-        return;
-
-      case "WhileStatement":
-        this.checkCondition(statement.condition, scopeName);
-
-        this.checkStatements(statement.body, scopeName, context);
-
-        return;
-
-      case "RepeatStatement":
-        this.checkStatements(statement.body, scopeName, context);
-
-        this.checkCondition(statement.condition, scopeName);
-
-        return;
+        return allBranchesReturn && elseReturns;
+      }
 
       case "ForStatement": {
         const loopVariable = this.symbols.lookup(
@@ -201,12 +212,30 @@ export class StatementChecker {
 
         this.checkStatements(statement.body, scopeName, context);
 
-        return;
+        return false;
       }
 
       case "SelonStatement":
-        this.checkSelonStatement(statement, scopeName, context);
-        return;
+        return this.checkSelonStatement(statement, scopeName, context);
+
+      case "WhileStatement":
+        this.checkCondition(statement.condition, scopeName);
+
+        this.checkStatements(statement.body, scopeName, context);
+
+        return false;
+
+      case "RepeatStatement": {
+        const bodyAlwaysReturns = this.checkStatements(
+          statement.body,
+          scopeName,
+          context,
+        );
+
+        this.checkCondition(statement.condition, scopeName);
+
+        return bodyAlwaysReturns;
+      }
     }
   }
 
@@ -225,11 +254,13 @@ export class StatementChecker {
     statement: Extract<Statement, { kind: "SelonStatement" }>,
     scopeName: string,
     context: ReturnContext,
-  ): void {
+  ): boolean {
     const selectorType = this.typeChecker.inferExpression(
       statement.expression,
       scopeName,
     );
+
+    let allCasesReturn = statement.cases.length > 0;
 
     for (const selectionCase of statement.cases) {
       for (const label of selectionCase.labels) {
@@ -260,12 +291,20 @@ export class StatementChecker {
         }
       }
 
-      this.checkStatements(selectionCase.body, scopeName, context);
+      const caseReturns = this.checkStatements(
+        selectionCase.body,
+        scopeName,
+        context,
+      );
+
+      allCasesReturn = allCasesReturn && caseReturns;
     }
 
-    if (statement.elseBranch !== null) {
+    const elseReturns =
+      statement.elseBranch !== null &&
       this.checkStatements(statement.elseBranch, scopeName, context);
-    }
+
+    return allCasesReturn && elseReturns;
   }
 
   private isNumeric(type: AlgoType): boolean {
@@ -285,7 +324,7 @@ export class StatementChecker {
       right.kind === "primitive" &&
       areEquivalentTypes(left, right)
     );
-  }     
+  }
 
   private areOrderedCompatible(left: AlgoType, right: AlgoType): boolean {
     if (this.isNumeric(left) && this.isNumeric(right)) {
