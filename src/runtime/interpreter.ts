@@ -1,0 +1,466 @@
+import { RuntimeError } from "../diagnostics/runtime-error.js";
+import type {
+  CallExpression,
+  ConstantDeclaration,
+  DeclaredName,
+  Expression,
+  Program,
+  Statement,
+  VariableDeclaration,
+} from "../frontend/ast.js";
+import type { SourceSpan } from "../frontend/token.js";
+import type { SymbolTable } from "../semantics/symbols/symbol-table.js";
+import {
+  CHARACTER_TYPE,
+  STRING_TYPE,
+  type AlgoType,
+} from "../semantics/types.js";
+import { formatOutput, readInput, type InterpreterIO } from "./io.js";
+import {
+  applyBinary,
+  compareOrdered,
+  negate,
+  valuesEqual,
+} from "./operators.js";
+import { finiteReal, initialValue, storeValue, type Value } from "./values.js";
+
+interface Location {
+  readonly type: AlgoType;
+  read(span: SourceSpan): Promise<Value | undefined>;
+  write(value: Value, span: SourceSpan): Promise<void>;
+}
+
+interface Frame {
+  readonly scopeName: string;
+  readonly locals: Map<string, Location>;
+  readonly functionName?: string;
+}
+
+interface Return {
+  readonly value: Value | undefined;
+}
+
+function local(
+  type: AlgoType,
+  value: Value | undefined = initialValue(type),
+): Location {
+  return {
+    type,
+    read: async () => value,
+    write: async (next) => {
+      value = next;
+    },
+  };
+}
+
+async function readValue(location: Location, span: SourceSpan): Promise<Value> {
+  const value = await location.read(span);
+  if (value === undefined) {
+    throw new RuntimeError("Cannot read an uninitialized value.", span);
+  }
+  return value;
+}
+
+function stringCharacters(
+  value: Value,
+  index: bigint,
+  span: SourceSpan,
+): string[] {
+  if (typeof value !== "string") {
+    throw new RuntimeError("Expected a string.", span);
+  }
+  const characters = [...value];
+  if (index < 1n || index > BigInt(characters.length)) {
+    throw new RuntimeError(`String index ${index} is out of bounds.`, span);
+  }
+  return characters;
+}
+
+export class Interpreter {
+  constructor(
+    private readonly symbols: SymbolTable,
+    private readonly io: InterpreterIO,
+  ) {}
+
+  /** Execute a program with the symbol table returned by its semantic analysis. */
+  async run(program: Program): Promise<void> {
+    const frame: Frame = { scopeName: "main", locals: new Map() };
+    await this.initialize(
+      frame,
+      program.main.variables,
+      program.main.constants,
+    );
+    await this.executeBlock(program.main.body, frame);
+  }
+
+  private declaredType(frame: Frame, name: DeclaredName): AlgoType {
+    // All declarations have been checked before execution.
+    return this.symbols.lookup(frame.scopeName, name.normalizedName)!.type;
+  }
+
+  private async initialize(
+    frame: Frame,
+    variables: readonly VariableDeclaration[],
+    constants: readonly ConstantDeclaration[],
+  ): Promise<void> {
+    for (const declaration of variables) {
+      for (const name of declaration.names) {
+        frame.locals.set(
+          name.normalizedName,
+          local(this.declaredType(frame, name)),
+        );
+      }
+    }
+
+    for (const { name, initializer } of constants) {
+      const type = this.declaredType(frame, name);
+      let value: Value | undefined;
+      let initializing = false;
+      frame.locals.set(name.normalizedName, {
+        type,
+        read: async (span) => {
+          if (initializing) {
+            throw new RuntimeError(
+              `Circular initializer for constant '${name.name}'.`,
+              span,
+            );
+          }
+          if (value === undefined) {
+            initializing = true;
+            value = storeValue(
+              await this.evaluate(initializer, frame),
+              type,
+              initializer.span,
+            );
+            initializing = false;
+          }
+          return value;
+        },
+        write: async (_, span) => {
+          throw new RuntimeError(
+            `Cannot modify constant '${name.name}'.`,
+            span,
+          );
+        },
+      });
+    }
+
+    for (const { name } of constants) {
+      await frame.locals.get(name.normalizedName)!.read(name.span);
+    }
+  }
+
+  private async executeBlock(
+    statements: readonly Statement[],
+    frame: Frame,
+  ): Promise<Return | undefined> {
+    for (const statement of statements) {
+      const result = await this.execute(statement, frame);
+      if (result !== undefined) return result;
+    }
+  }
+
+  private async execute(
+    statement: Statement,
+    frame: Frame,
+  ): Promise<Return | undefined> {
+    switch (statement.kind) {
+      case "AssignmentStatement": {
+        const { target } = statement;
+        if (
+          target.kind === "Identifier" &&
+          target.normalizedName === frame.functionName
+        ) {
+          return { value: await this.evaluate(statement.value, frame) };
+        }
+        const location = await this.locate(target, frame);
+        const value = storeValue(
+          await this.evaluate(statement.value, frame),
+          location.type,
+          statement.value.span,
+        );
+        await location.write(value, target.span);
+        return;
+      }
+      case "WriteStatement": {
+        const parts: string[] = [];
+        for (const argument of statement.arguments) {
+          parts.push(
+            formatOutput(await this.evaluate(argument, frame), argument.span),
+          );
+        }
+        this.io.writeLine(parts.join(", "));
+        return;
+      }
+      case "ReadStatement":
+        for (const target of statement.targets) {
+          const location = await this.locate(target, frame);
+          await location.write(
+            await readInput(this.io, location.type, target.span),
+            target.span,
+          );
+        }
+        return;
+      case "CallStatement":
+        await this.call(statement.call, frame);
+        return;
+      case "ReturnStatement":
+        return {
+          value:
+            statement.value === null
+              ? undefined
+              : await this.evaluate(statement.value, frame),
+        };
+      case "IfStatement":
+        for (const branch of statement.branches) {
+          if (await this.evaluate(branch.condition, frame)) {
+            return this.executeBlock(branch.body, frame);
+          }
+        }
+        return this.executeBlock(statement.elseBranch ?? [], frame);
+      case "WhileStatement":
+        while (await this.evaluate(statement.condition, frame)) {
+          const result = await this.executeBlock(statement.body, frame);
+          if (result !== undefined) return result;
+        }
+        return;
+      case "RepeatStatement":
+        do {
+          const result = await this.executeBlock(statement.body, frame);
+          if (result !== undefined) return result;
+        } while (!(await this.evaluate(statement.condition, frame)));
+        return;
+      case "ForStatement": {
+        const start = (await this.evaluate(statement.start, frame)) as bigint;
+        const end = (await this.evaluate(statement.end, frame)) as bigint;
+        const step =
+          statement.step === null
+            ? 1n
+            : ((await this.evaluate(statement.step, frame)) as bigint);
+        if (step === 0n) {
+          throw new RuntimeError(
+            "A counted-loop step cannot be zero.",
+            statement.step!.span,
+          );
+        }
+        const variable = frame.locals.get(statement.normalizedVariableName)!;
+        for (
+          let index = start;
+          step > 0n ? index <= end : index >= end;
+          index += step
+        ) {
+          await variable.write(index, statement.span);
+          const result = await this.executeBlock(statement.body, frame);
+          if (result !== undefined) return result;
+        }
+        return;
+      }
+      case "SelonStatement": {
+        const selector = await this.evaluate(statement.expression, frame);
+        for (const branch of statement.cases) {
+          for (const label of branch.labels) {
+            const start = await this.evaluate(label.start, frame);
+            const matches =
+              label.end === null
+                ? valuesEqual(selector, start)
+                : compareOrdered(selector, start, label.span) >= 0 &&
+                  compareOrdered(
+                    selector,
+                    await this.evaluate(label.end, frame),
+                    label.span,
+                  ) <= 0;
+            if (matches) return this.executeBlock(branch.body, frame);
+          }
+        }
+        return this.executeBlock(statement.elseBranch ?? [], frame);
+      }
+    }
+  }
+
+  private async evaluate(expression: Expression, frame: Frame): Promise<Value> {
+    switch (expression.kind) {
+      case "RealLiteral":
+        return finiteReal(expression.value, expression.span);
+      case "IntegerLiteral":
+      case "StringLiteral":
+      case "CharacterLiteral":
+      case "BooleanLiteral":
+        return expression.value;
+      case "GroupingExpression":
+        return this.evaluate(expression.expression, frame);
+      case "Identifier":
+      case "IndexExpression":
+      case "FieldAccessExpression":
+        return readValue(await this.locate(expression, frame), expression.span);
+      case "CallExpression":
+        return (await this.call(expression, frame))!;
+      case "UnaryExpression": {
+        const operand = await this.evaluate(expression.operand, frame);
+        return expression.operator === "NON"
+          ? !operand
+          : negate(operand, expression.span);
+      }
+      case "BinaryExpression": {
+        const left = await this.evaluate(expression.left, frame);
+        if (expression.operator === "ET" && left === false) return false;
+        if (expression.operator === "OU" && left === true) return true;
+        const right = await this.evaluate(expression.right, frame);
+        if (expression.operator === "ET" || expression.operator === "OU")
+          return right;
+        return applyBinary(expression.operator, left, right, expression.span);
+      }
+    }
+  }
+
+  private async locate(
+    expression: Expression,
+    frame: Frame,
+  ): Promise<Location> {
+    if (expression.kind === "Identifier") {
+      return frame.locals.get(expression.normalizedName)!;
+    }
+    if (
+      expression.kind !== "FieldAccessExpression" &&
+      expression.kind !== "IndexExpression"
+    ) {
+      // A computed array, record or string can be read through a temporary.
+      const value = await this.evaluate(expression, frame);
+      if (typeof value === "object") return local(value.type, value);
+      if (typeof value === "string") return local(STRING_TYPE, value);
+      throw new RuntimeError(
+        "Expected an indexable value or record.",
+        expression.span,
+      );
+    }
+
+    const parent = await this.locate(expression.target, frame);
+    const type = parent.type;
+    if (expression.kind === "FieldAccessExpression" && type.kind === "record") {
+      const key = expression.normalizedFieldName;
+      return this.entry(parent, key, type.fields.get(key)!.type);
+    }
+
+    if (expression.kind === "IndexExpression") {
+      const indices: bigint[] = [];
+      for (const index of expression.indices) {
+        indices.push((await this.evaluate(index, frame)) as bigint);
+      }
+
+      if (type.kind === "array") {
+        for (const [dimension, bounds] of type.bounds.entries()) {
+          const index = indices[dimension]!;
+          if (index < bounds.lower || index > bounds.upper) {
+            throw new RuntimeError(
+              `Array index ${index} is out of bounds (${bounds.lower}..${bounds.upper}).`,
+              expression.indices[dimension]!.span,
+            );
+          }
+        }
+        return this.entry(parent, indices.join(","), type.elementType);
+      }
+
+      if (type.kind === "primitive" && type.name === "CHAINE") {
+        const index = indices[0]!;
+        await this.readCharacters(parent, index, expression.span);
+        return {
+          type: CHARACTER_TYPE,
+          read: async (span) =>
+            (await this.readCharacters(parent, index, span))[
+              Number(index - 1n)
+            ],
+          write: async (value, span) => {
+            const characters = await this.readCharacters(parent, index, span);
+            characters[Number(index - 1n)] = value as string;
+            await parent.write(characters.join(""), span);
+          },
+        };
+      }
+    }
+    throw new RuntimeError("Invalid field or index access.", expression.span);
+  }
+
+  private async readCharacters(
+    parent: Location,
+    index: bigint,
+    span: SourceSpan,
+  ): Promise<string[]> {
+    return stringCharacters(await readValue(parent, span), index, span);
+  }
+
+  private entry(parent: Location, key: string, type: AlgoType): Location {
+    // Resolve through the parent slot so a var parameter still points into
+    // the same variable after another parameter assigns the whole composite.
+    return {
+      type,
+      read: async (span) => {
+        const value = await parent.read(span);
+        return typeof value === "object" ? value.entries.get(key) : undefined;
+      },
+      write: async (value, span) => {
+        const container =
+          (await parent.read(span)) ?? initialValue(parent.type);
+        if (typeof container !== "object") {
+          throw new RuntimeError("Expected an array or record.", span);
+        }
+        container.entries.set(key, value);
+        await parent.write(container, span);
+      },
+    };
+  }
+
+  private async call(
+    expression: CallExpression,
+    caller: Frame,
+  ): Promise<Value | undefined> {
+    if (expression.callee.kind !== "Identifier") {
+      throw new RuntimeError(
+        "Expected a subprogram name.",
+        expression.callee.span,
+      );
+    }
+    const name = expression.callee.normalizedName;
+    const fn = this.symbols.lookupFunction(name);
+    const declaration =
+      fn?.declaration ?? this.symbols.lookupProcedure(name)!.declaration;
+    const frame: Frame = fn
+      ? { scopeName: `function:${name}`, functionName: name, locals: new Map() }
+      : { scopeName: `procedure:${name}`, locals: new Map() };
+
+    let index = 0;
+    for (const group of declaration.parameters) {
+      for (const parameter of group.names) {
+        const argument = expression.arguments[index++]!;
+        const type = this.declaredType(frame, parameter);
+        const location = group.byReference
+          ? await this.locate(argument, caller)
+          : local(
+              type,
+              storeValue(
+                await this.evaluate(argument, caller),
+                type,
+                argument.span,
+              ),
+            );
+        frame.locals.set(parameter.normalizedName, location);
+      }
+    }
+
+    if (fn)
+      frame.locals.set(name, local(this.declaredType(frame, declaration.name)));
+    await this.initialize(frame, declaration.variables, declaration.constants);
+    const result = await this.executeBlock(declaration.body, frame);
+    if (!fn) return;
+
+    if (result?.value === undefined) {
+      throw new RuntimeError(
+        `Function '${declaration.name.name}' ended without a value.`,
+        declaration.span,
+      );
+    }
+    return storeValue(
+      result.value,
+      this.declaredType(frame, declaration.name),
+      expression.span,
+    );
+  }
+}
