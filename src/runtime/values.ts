@@ -8,15 +8,39 @@ import type {
 
 type PrimitiveValue = bigint | number | boolean | string;
 
+export interface Location {
+  readonly type: AlgoType;
+  read(span: SourceSpan): Promise<Value | undefined>;
+  write(value: Value, span: SourceSpan): Promise<void>;
+}
+
+export interface PointerValue {
+  readonly kind: "pointer";
+  readonly location: Location;
+}
+
 export interface CompositeValue {
+  readonly kind: "composite";
   readonly type: ArrayAlgoType | RecordAlgoType;
   readonly entries: Map<string, Value>;
 }
 
-export type Value = PrimitiveValue | CompositeValue;
+export type Value = PrimitiveValue | CompositeValue | PointerValue | null;
 
 export function initialValue(type: AlgoType): Value | undefined {
-  return type.kind === "primitive" ? undefined : { type, entries: new Map() };
+  if (type.kind === "pointer") return null;
+  if (
+    type.kind === "record" ||
+    (type.kind === "array" && type.bounds !== null)
+  ) {
+    return { kind: "composite", type, entries: new Map() };
+  }
+}
+
+export function isComposite(value: Value | undefined): value is CompositeValue {
+  return (
+    value !== null && typeof value === "object" && value.kind === "composite"
+  );
 }
 
 export function finiteReal(value: number, span: SourceSpan): number {
@@ -31,7 +55,7 @@ export function finiteReal(value: number, span: SourceSpan): number {
 }
 
 function copyValue(value: Value): Value {
-  if (typeof value !== "object") {
+  if (!isComposite(value)) {
     return value;
   }
 
@@ -40,7 +64,7 @@ function copyValue(value: Value): Value {
     entries.set(key, copyValue(element));
   }
 
-  return { type: value.type, entries };
+  return { kind: "composite", type: value.type, entries };
 }
 
 export function storeValue(

@@ -61,7 +61,12 @@ function formatTypeReference(type: TypeReference): string {
       return type.name;
     case "NamedType":
       return type.name;
+    case "PointerType":
+      return `^${formatTypeReference(type.target)}`;
     case "ArrayType": {
+      if (type.bounds === null) {
+        return `tableau de ${formatTypeReference(type.elementType)}`;
+      }
       const bounds = type.bounds
         .map((bound) => `${bound.lower}..${bound.upper}`)
         .join(", ");
@@ -136,6 +141,8 @@ function expressionToTree(expression: Expression): TreeNode {
       );
     case "BooleanLiteral":
       return node(`BooleanLiteral ${expression.value ? "Vrai" : "Faux"}`);
+    case "NilLiteral":
+      return node("NilLiteral");
     case "Identifier":
       return node(`Identifier ${expression.name}`);
     case "GroupingExpression":
@@ -174,6 +181,10 @@ function expressionToTree(expression: Expression): TreeNode {
       return node(`FieldAccessExpression .${expression.fieldName}`, [
         expressionToTree(expression.target),
       ]);
+    case "DereferenceExpression":
+      return node("DereferenceExpression (^)", [
+        expressionToTree(expression.pointer),
+      ]);
     default:
       return assertNever(expression);
   }
@@ -194,6 +205,13 @@ function statementToTree(statement: Statement): TreeNode {
         : node("WriteStatement", statement.arguments.map(expressionToTree));
     case "ReadStatement":
       return node("ReadStatement", statement.targets.map(expressionToTree));
+    case "AllocationStatement": {
+      const children = [node("Target", [expressionToTree(statement.target)])];
+      if (statement.length !== null) {
+        children.push(node("Length", [expressionToTree(statement.length)]));
+      }
+      return node("AllocationStatement", children);
+    }
     case "ReturnStatement":
       return statement.value === null
         ? node("ReturnStatement (void)")

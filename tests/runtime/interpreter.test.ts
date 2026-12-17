@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { RuntimeError } from "../../src/diagnostics/runtime-error.js";
+import { SemanticError } from "../../src/diagnostics/semantic-error.js";
 import { Lexer } from "../../src/frontend/lexer.js";
 import { Parser } from "../../src/frontend/parser.js";
 import { Interpreter } from "../../src/runtime/interpreter.js";
@@ -207,4 +208,260 @@ fin
     message: expect.stringContaining(message),
     span: { start: { line: 6 } },
   });
+});
+
+it("traverses a linked list and copies records containing cyclic pointers", async () => {
+  await expect(
+    run(`
+    Algorithme Liste
+    type
+      Lien: ^Noeud
+      Noeud: enregistrement
+        valeur: entier
+        suivant: Lien
+      fin enregistrement
+    var
+      tete, courant: Lien
+      copie: Noeud
+    debut
+      ecrire(tete = NIL)
+      allouer(tete)
+      tete^.valeur <- 10
+      allouer(tete^.suivant)
+      tete^.suivant^.valeur <- 20
+      courant <- tete
+      tant que courant <> nil faire
+        ecrire(courant^.valeur)
+        courant <- courant^.suivant
+      fin tant que
+
+      tete^.suivant^.suivant <- tete
+      copie <- tete^
+      copie.valeur <- 30
+      ecrire(copie.suivant^.suivant = tete, copie.valeur, tete^.valeur)
+    fin
+  `),
+  ).resolves.toEqual(["Vrai", "10", "20", "Vrai, 30, 10"]);
+});
+
+it("shares allocations by value and rebinds caller pointer slots through var", async () => {
+  await expect(
+    run(`
+    procedure remplacer(copie: ^entier, var original: ^entier)
+    debut
+      copie^ <- 17
+      allouer(original)
+      original^ <- 9
+      copie <- nil
+    fin
+
+    fonction vide(): ^entier
+    debut
+      retourner nil
+    fin
+
+    Algorithme Alias
+    var
+      ancien, courant: ^entier
+      emplacement: ^^entier
+    debut
+      allouer(courant)
+      courant^ <- 1
+      ancien <- courant
+      remplacer(ancien, courant)
+      ecrire(ancien^, courant^, ancien <> courant)
+      allouer(emplacement)
+      ecrire(emplacement^ = nil)
+      emplacement^ <- ancien
+      ecrire(emplacement^^, vide() = nil)
+    fin
+  `),
+  ).resolves.toEqual(["17, 9, Vrai", "Vrai", "17, Vrai"]);
+});
+
+it("keeps exponentiation right-associative alongside postfix dereferences", async () => {
+  await expect(
+    run(`
+    Algorithme Calcul
+    var
+      p: ^entier
+      i, a: entier
+    debut
+      allouer(p)
+      p^ <- 4
+      a <- 2
+      ecrire(2^3^2, 2^-2, (p^) - 1, (p^)^2, 2^a)
+      pour i de 2^2 a 4 faire
+        ecrire(i)
+      fin pour
+      pour i de (p^) a 4 faire
+        ecrire(i)
+      fin pour
+    fin
+  `),
+  ).resolves.toEqual(["512, 0.25, 3, 16, 4", "4", "4"]);
+});
+
+it("allocates dynamic arrays and copies their bounds and entries by value", async () => {
+  await expect(
+    run(
+      `
+    fonction taille(var appels: entier): entier
+    debut
+      appels <- appels + 1
+      retourner 3
+    fin
+
+    procedure modifier(var valeur: entier)
+    debut
+      lire(valeur)
+    fin
+
+    Algorithme Tableaux
+    type
+      Tampon: ^tableau de entier
+    var
+      donnees, alias, copie: Tampon
+      fixe: ^tableau [-1..1] de ^entier
+      appels: entier
+    debut
+      appels <- 0
+      allouer(donnees, taille(appels))
+      alias <- donnees
+      modifier(alias^[3])
+      allouer(copie, 1)
+      copie^ <- donnees^
+      alias^[3] <- 70
+      allouer(fixe)
+      ecrire(fixe^[-1] = nil)
+      allouer(fixe^[-1])
+      fixe^[-1]^ <- 40
+      ecrire(copie^[3], donnees^[3], fixe^[-1]^, appels)
+    fin
+  `,
+      ["7"],
+    ),
+  ).resolves.toEqual(["Vrai", "7, 70, 40, 1"]);
+});
+
+it.each([
+  ["ecrire(p^)", "Cannot dereference nil"],
+  ["p^ <- 1", "Cannot dereference nil"],
+  ["allouer(p)\n  ecrire(p^)", "uninitialized"],
+  ["allouer(t, -1)", "length cannot be negative"],
+  ["allouer(t, 0)\n  t^[1] <- 1", "out of bounds"],
+  ["allouer(t, 2)\n  ecrire(t^[2])", "uninitialized"],
+])("reports pointer runtime errors for %s", async (statement, message) => {
+  const result = run(`Algorithme Erreur
+var
+  p: ^entier
+  t: ^tableau de entier
+debut
+  ${statement}
+fin
+`);
+  await expect(result).rejects.toBeInstanceOf(RuntimeError);
+  await expect(result).rejects.toMatchObject({
+    message: expect.stringContaining(message),
+    span: { start: { line: expect.any(Number), column: expect.any(Number) } },
+  });
+});
+
+it.each([
+  ["allouer(x)", "writable pointer"],
+  ["allouer(p, 3)", "Only open arrays"],
+  ["allouer(t)", "requires a length"],
+  ["allouer(t, 1.5)", "must have type ENTIER"],
+  ["ecrire(x^)", "Dereference requires a pointer"],
+  ["p <- r", "Cannot assign an incompatible value"],
+  ["ecrire(p = r)", "cannot be applied"],
+  ["ecrire(p < p)", "cannot be applied"],
+  ["lire(p)", "value target"],
+])("rejects invalid pointer operations for %s", async (statement, message) => {
+  const result = run(`Algorithme Erreur
+var
+  x: entier
+  p: ^entier
+  r: ^reel
+  t: ^tableau de entier
+debut
+  ${statement}
+fin
+`);
+  await expect(result).rejects.toBeInstanceOf(SemanticError);
+  await expect(result).rejects.toThrow(message);
+});
+
+it.each([
+  ["Pointeur: ^Pointeur", "must pass through a named record"],
+  ["Uno: ^Dos\n  Dos: ^tableau de Uno", "must pass through a named record"],
+  ["Pointeur: ^Inconnu", "Unknown type"],
+  [
+    "Noeud: enregistrement\n    enfant: Noeud\n  fin enregistrement",
+    "Circular type definition",
+  ],
+])(
+  "rejects invalid recursive or unresolved types",
+  async (declaration, message) => {
+    const result = run(`Algorithme Erreur
+type
+  ${declaration}
+debut
+fin
+`);
+    await expect(result).rejects.toBeInstanceOf(SemanticError);
+    await expect(result).rejects.toThrow(message);
+  },
+);
+
+it("keeps a returned pointer alive across mutually recursive record types", async () => {
+  await expect(
+    run(`
+    fonction creer(): ^Gauche
+    var
+      sommet: ^Gauche
+    debut
+      allouer(sommet)
+      allouer(sommet^.droite)
+      sommet^.droite^.gauche <- sommet
+      retourner sommet
+    fin
+
+    Algorithme Graphe
+    type
+      Gauche: enregistrement
+        droite: ^Droite
+      fin enregistrement
+      Droite: enregistrement
+        gauche: ^Gauche
+      fin enregistrement
+    var
+      sommet: ^Gauche
+    debut
+      sommet <- creer()
+      ecrire(sommet^.droite^.gauche = sommet)
+    fin
+  `),
+  ).resolves.toEqual(["Vrai"]);
+});
+
+it("checks a referenced open-array element after a whole-array assignment changes its bounds", async () => {
+  const result = run(`
+    procedure remplacer(var element: entier, source, destination: ^tableau de entier)
+    debut
+      destination^ <- source^
+      element <- 7
+    fin
+
+    Algorithme Limites
+    var
+      source, destination: ^tableau de entier
+    debut
+      allouer(source, 1)
+      allouer(destination, 2)
+      remplacer(destination^[2], source, destination)
+    fin
+  `);
+  await expect(result).rejects.toBeInstanceOf(RuntimeError);
+  await expect(result).rejects.toThrow("Array index 2 is out of bounds (1..1)");
 });

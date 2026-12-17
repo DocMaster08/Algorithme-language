@@ -1,10 +1,13 @@
-import type { TypeDeclaration } from "../frontend/ast.js";
 import { SemanticError } from "../diagnostics/semantic-error.js";
 import type {
+  ArrayTypeReference,
+  PointerTypeReference,
   RecordTypeDefinition,
+  TypeDeclaration,
   TypeDefinition,
   TypeReference,
 } from "../frontend/ast.js";
+import type { SourceSpan } from "../frontend/token.js";
 
 import {
   BOOLEAN_TYPE,
@@ -13,7 +16,8 @@ import {
   REAL_TYPE,
   STRING_TYPE,
   type ArrayAlgoType,
-  type AlgoType,
+  type DeclaredAlgoType,
+  type PointerAlgoType,
   type RecordAlgoType,
   type RecordField,
 } from "./types.js";
@@ -21,9 +25,16 @@ import {
 export class TypeResolver {
   private readonly declarations = new Map<string, TypeDeclaration>();
 
-  private readonly resolved = new Map<string, AlgoType>();
+  private readonly resolved = new Map<string, DeclaredAlgoType>();
 
   private readonly resolving = new Set<string>();
+
+  private readonly pointers = new WeakMap<
+    PointerTypeReference,
+    PointerAlgoType
+  >();
+  private readonly pendingPointers = new Map<PointerAlgoType, SourceSpan>();
+  private readonly checkedPointers = new WeakSet<PointerAlgoType>();
 
   constructor(declarations: readonly TypeDeclaration[]) {
     for (const declaration of declarations) {
@@ -40,23 +51,26 @@ export class TypeResolver {
     }
   }
 
-  resolveAll(): ReadonlyMap<string, AlgoType> {
+  resolveAll(): ReadonlyMap<string, DeclaredAlgoType> {
     for (const [name, declaration] of this.declarations) {
       this.resolveNamedType(name, declaration.name.span, declaration.name.name);
     }
 
+    this.validatePointerTargets();
     return this.resolved;
   }
 
-  resolve(reference: TypeReference): AlgoType {
-    return this.resolveTypeReference(reference);
+  resolve(reference: TypeReference): DeclaredAlgoType {
+    const type = this.resolveTypeReference(reference);
+    this.validatePointerTargets();
+    return type;
   }
 
   private resolveNamedType(
     normalizedName: string,
     useSpan: TypeDeclaration["span"],
     displayName: string,
-  ): AlgoType {
+  ): DeclaredAlgoType {
     // 1. Return the cached type if already resolved.
     const cached = this.resolved.get(normalizedName);
 
@@ -93,7 +107,9 @@ export class TypeResolver {
     }
   }
 
-  private resolveTypeDefinition(declaration: TypeDeclaration): AlgoType {
+  private resolveTypeDefinition(
+    declaration: TypeDeclaration,
+  ): DeclaredAlgoType {
     const definition: TypeDefinition = declaration.definition;
 
     if (definition.kind === "RecordTypeDefinition") {
@@ -103,7 +119,7 @@ export class TypeResolver {
     return this.resolveTypeReference(definition);
   }
 
-  private resolveTypeReference(reference: TypeReference): AlgoType {
+  private resolveTypeReference(reference: TypeReference): DeclaredAlgoType {
     switch (reference.kind) {
       case "PrimitiveType":
         switch (reference.name) {
@@ -128,7 +144,58 @@ export class TypeResolver {
 
       case "ArrayType":
         return this.resolveArrayType(reference);
+
+      case "PointerType":
+        return this.resolvePointerType(reference);
     }
+  }
+
+  private resolvePointerType(reference: PointerTypeReference): PointerAlgoType {
+    const existing = this.pointers.get(reference);
+    if (existing !== undefined) return existing;
+
+    // Defer this edge until the surrounding by-value layout is resolved.
+    let target: DeclaredAlgoType | undefined;
+    const resolveTarget = () => this.resolveTypeReference(reference.target);
+    const type: PointerAlgoType = {
+      kind: "pointer",
+      get target() {
+        return (target ??= resolveTarget());
+      },
+    };
+    this.pointers.set(reference, type);
+    this.pendingPointers.set(type, reference.span);
+    return type;
+  }
+
+  private validatePointerTargets(): void {
+    for (const [pointer, span] of this.pendingPointers) {
+      this.checkPointerTarget(pointer, span, new Set());
+      this.pendingPointers.delete(pointer);
+    }
+  }
+
+  private checkPointerTarget(
+    pointer: PointerAlgoType,
+    span: SourceSpan,
+    path: Set<PointerAlgoType>,
+  ): void {
+    if (this.checkedPointers.has(pointer)) return;
+    if (path.has(pointer)) {
+      throw new SemanticError(
+        "Recursive pointer types must pass through a named record.",
+        span,
+      );
+    }
+    path.add(pointer);
+    const target = pointer.target;
+    const next = target.kind === "array" ? target.elementType : target;
+    // A named record ends structural comparison at its declaration identity.
+    // Its fields have their own layout and pointer checks.
+    if (next.kind === "pointer") {
+      this.checkPointerTarget(next, span, path);
+    }
+    this.checkedPointers.add(pointer);
   }
 
   private resolveRecordType(
@@ -167,17 +234,16 @@ export class TypeResolver {
     };
   }
 
-  private resolveArrayType(
-    reference: import("../frontend/ast.js").ArrayTypeReference,
-  ): ArrayAlgoType {
-    if (reference.bounds.length < 1 || reference.bounds.length > 2) {
+  private resolveArrayType(reference: ArrayTypeReference): ArrayAlgoType {
+    const { bounds } = reference;
+    if (bounds !== null && (bounds.length < 1 || bounds.length > 2)) {
       throw new SemanticError(
         "Arrays must have one or two dimensions.",
         reference.span,
       );
     }
 
-    for (const bound of reference.bounds) {
+    for (const bound of bounds ?? []) {
       if (bound.upper < bound.lower) {
         throw new SemanticError(
           "An array's upper bound must be greater than or equal to its lower bound.",
@@ -197,10 +263,11 @@ export class TypeResolver {
 
     return {
       kind: "array",
-      bounds: reference.bounds.map(({ lower, upper }) => ({
-        lower,
-        upper,
-      })),
+      bounds:
+        bounds?.map(({ lower, upper }) => ({
+          lower,
+          upper,
+        })) ?? null,
       elementType,
     };
   }

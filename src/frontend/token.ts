@@ -10,6 +10,7 @@ export type TokenKind =
   // Boolean literals
   | "TRUE"
   | "FALSE"
+  | "NIL"
 
   // Program structure
   | "ALGORITHME"
@@ -60,6 +61,7 @@ export type TokenKind =
   // Input and output
   | "ECRIRE"
   | "LIRE"
+  | "ALLOUER"
 
   // Arithmetic operators
   | "PLUS"

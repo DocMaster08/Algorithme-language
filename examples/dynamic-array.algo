@@ -1,0 +1,12 @@
+Algorithme Carres
+var
+    donnees: ^tableau de entier
+    n, i: entier
+debut
+    lire(n)
+    allouer(donnees, n)
+    pour i de 1 a n faire
+        donnees^[i] <- i * i
+        ecrire(donnees^[i])
+    fin pour
+fin

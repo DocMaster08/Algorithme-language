@@ -69,9 +69,56 @@ export class StatementChecker {
 
       case "WriteStatement":
         for (const argument of statement.arguments) {
-          this.typeChecker.inferExpression(argument, scopeName);
+          const type = this.typeChecker.inferExpression(argument, scopeName);
+          if (type.kind === "pointer" || type.kind === "nil") {
+            throw new SemanticError(
+              "ecrire requires a value, not a pointer.",
+              argument.span,
+            );
+          }
         }
         return false;
+
+      case "AllocationStatement": {
+        const type = this.typeChecker.checkMutableTarget(
+          statement.target,
+          scopeName,
+        );
+        if (type.kind !== "pointer") {
+          throw new SemanticError(
+            "allouer requires a writable pointer.",
+            statement.target.span,
+          );
+        }
+
+        const needsLength =
+          type.target.kind === "array" && type.target.bounds === null;
+        if (needsLength && statement.length === null) {
+          throw new SemanticError(
+            "allouer requires a length for an open array.",
+            statement.span,
+          );
+        }
+        if (statement.length !== null) {
+          if (!needsLength) {
+            throw new SemanticError(
+              "Only open arrays take a length in allouer.",
+              statement.length.span,
+            );
+          }
+          const lengthType = this.typeChecker.inferExpression(
+            statement.length,
+            scopeName,
+          );
+          if (lengthType.kind !== "primitive" || lengthType.name !== "ENTIER") {
+            throw new SemanticError(
+              "Array length must have type ENTIER.",
+              statement.length.span,
+            );
+          }
+        }
+        return false;
+      }
 
       case "ReadStatement": {
         let expectedType: AlgoType | undefined;
@@ -81,6 +128,12 @@ export class StatementChecker {
             target,
             scopeName,
           );
+          if (targetType.kind === "pointer") {
+            throw new SemanticError(
+              "lire requires a value target, not a pointer.",
+              target.span,
+            );
+          }
 
           if (
             expectedType !== undefined &&

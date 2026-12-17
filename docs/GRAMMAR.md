@@ -30,10 +30,7 @@ param_group    = [ "var" ] IDENT { "," IDENT } ":" type_ref ;
 type_section   = "type" NEWLINE { type_decl } ;
 type_decl      = IDENT ( ":" | "=" ) type_def NEWLINE ;
 
-type_def       = primitive_type
-               | array_type
-               | record_type
-               | IDENT ;
+type_def       = type_ref | record_type ;
 
 const_section  = "const" NEWLINE { const_decl } ;
 const_decl     = IDENT ":" type_ref "=" expr NEWLINE ;
@@ -41,9 +38,11 @@ const_decl     = IDENT ":" type_ref "=" expr NEWLINE ;
 var_section    = "var" NEWLINE { var_decl } ;
 var_decl       = IDENT { "," IDENT } ":" type_ref NEWLINE ;
 
-type_ref       = primitive_type | array_type | IDENT ;
+type_ref       = primitive_type | array_type | pointer_type | IDENT ;
 primitive_type = "entier" | "reel" | "booleen" | "caractere" | "chaine" ;
 
+pointer_type = "^" ( type_ref | open_array_type ) ;
+open_array_type = "tableau" "de" type_ref ;
 array_type   = "tableau" "[" array_range { "," array_range } "]" "de" type_ref ;
 array_range  = signed_integer ".." signed_integer ;
 signed_integer = [ "-" ] INT ;
@@ -62,11 +61,13 @@ stmt           = assign_stmt
                | repeat_stmt
                | for_stmt
                | return_stmt
+               | alloc_stmt
                | io_stmt ;
 
 assign_stmt    = lvalue "<-" expr STMT_END ;
 call_stmt      = IDENT "(" [ arg_list ] ")" STMT_END ;
 return_stmt    = "retourner" [ expr ] STMT_END ;
+alloc_stmt     = "allouer" "(" lvalue [ "," expr ] ")" STMT_END ;
 
 if_stmt        = "si" expr "alors" NEWLINE { stmt }
                  { "sinon" "si" expr "alors" NEWLINE { stmt } }
@@ -97,14 +98,23 @@ add_expr       = mul_expr { ( "+" | "-" ) mul_expr } ;
 mul_expr       = unary_expr { ( "*" | "/" | "div" | "mod" ) unary_expr } ;
 unary_expr     = ( "-" | "non" ) unary_expr | pow_expr ;
 pow_expr       = postfix_expr [ "^" unary_expr ] ;
-postfix_expr   = primary { "[" arg_list "]" | "." IDENT | "(" [ arg_list ] ")" } ;
+postfix_expr   = primary { index_suffix | field_suffix | call_suffix | deref_suffix } ;
+index_suffix   = "[" arg_list "]" ;
+field_suffix   = "." IDENT ;
+call_suffix    = "(" [ arg_list ] ")" ;
+deref_suffix   = "^" ;
 
-primary        = INT | REAL | STRING | CHAR | "vrai" | "faux"
+primary        = INT | REAL | STRING | CHAR | "vrai" | "faux" | "nil"
                | IDENT
                | "(" expr ")" ;
 
-lvalue         = IDENT { "[" arg_list "]" | "." IDENT } ;
+lvalue         = postfix_expr ; (* Identifier, index, field or dereference with a writable location. *)
 arg_list       = expr { "," expr } ;
 
 STMT_END       = NEWLINE | ";" [ NEWLINE ] ;
 ```
+
+In expressions, a caret followed by a token that can start a unary expression
+is parsed as exponentiation. Otherwise it is a postfix dereference. Write
+`(p^) - 1` for subtraction and `pour i de (p^) a n faire` when the contextual
+`a` follows a dereference.

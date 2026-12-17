@@ -13,6 +13,7 @@ import type { SymbolTable } from "../semantics/symbols/symbol-table.js";
 import {
   CHARACTER_TYPE,
   STRING_TYPE,
+  type ArrayDimension,
   type AlgoType,
 } from "../semantics/types.js";
 import { formatOutput, readInput, type InterpreterIO } from "./io.js";
@@ -22,13 +23,14 @@ import {
   negate,
   valuesEqual,
 } from "./operators.js";
-import { finiteReal, initialValue, storeValue, type Value } from "./values.js";
-
-interface Location {
-  readonly type: AlgoType;
-  read(span: SourceSpan): Promise<Value | undefined>;
-  write(value: Value, span: SourceSpan): Promise<void>;
-}
+import {
+  finiteReal,
+  initialValue,
+  isComposite,
+  storeValue,
+  type Location,
+  type Value,
+} from "./values.js";
 
 interface Frame {
   readonly scopeName: string;
@@ -56,9 +58,23 @@ function local(
 async function readValue(location: Location, span: SourceSpan): Promise<Value> {
   const value = await location.read(span);
   if (value === undefined) {
+    if (location.type.kind === "pointer") return null;
     throw new RuntimeError("Cannot read an uninitialized value.", span);
   }
   return value;
+}
+
+function checkArrayIndex(
+  index: bigint,
+  bounds: ArrayDimension,
+  span: SourceSpan,
+): void {
+  if (index < bounds.lower || index > bounds.upper) {
+    throw new RuntimeError(
+      `Array index ${index} is out of bounds (${bounds.lower}..${bounds.upper}).`,
+      span,
+    );
+  }
 }
 
 function stringCharacters(
@@ -201,6 +217,45 @@ export class Interpreter {
           );
         }
         return;
+      case "AllocationStatement": {
+        const location = await this.locate(statement.target, frame);
+        const pointerType = location.type;
+        if (pointerType.kind !== "pointer") {
+          throw new RuntimeError(
+            "allouer requires a pointer.",
+            statement.target.span,
+          );
+        }
+
+        const target = pointerType.target;
+        let value = initialValue(target);
+        if (
+          target.kind === "array" &&
+          target.bounds === null &&
+          statement.length !== null
+        ) {
+          const length = (await this.evaluate(
+            statement.length,
+            frame,
+          )) as bigint;
+          if (length < 0n) {
+            throw new RuntimeError(
+              "Array length cannot be negative.",
+              statement.length.span,
+            );
+          }
+          value = initialValue({
+            ...target,
+            bounds: [{ lower: 1n, upper: length }],
+          });
+        }
+
+        await location.write(
+          { kind: "pointer", location: local(target, value) },
+          statement.target.span,
+        );
+        return;
+      }
       case "CallStatement":
         await this.call(statement.call, frame);
         return;
@@ -286,11 +341,14 @@ export class Interpreter {
       case "CharacterLiteral":
       case "BooleanLiteral":
         return expression.value;
+      case "NilLiteral":
+        return null;
       case "GroupingExpression":
         return this.evaluate(expression.expression, frame);
       case "Identifier":
       case "IndexExpression":
       case "FieldAccessExpression":
+      case "DereferenceExpression":
         return readValue(await this.locate(expression, frame), expression.span);
       case "CallExpression":
         return (await this.call(expression, frame))!;
@@ -319,13 +377,26 @@ export class Interpreter {
     if (expression.kind === "Identifier") {
       return frame.locals.get(expression.normalizedName)!;
     }
+    if (expression.kind === "DereferenceExpression") {
+      const pointer = await this.evaluate(expression.pointer, frame);
+      if (pointer === null) {
+        throw new RuntimeError("Cannot dereference nil.", expression.span);
+      }
+      if (typeof pointer === "object" && pointer.kind === "pointer") {
+        return pointer.location;
+      }
+      throw new RuntimeError(
+        "Dereference requires a pointer.",
+        expression.span,
+      );
+    }
     if (
       expression.kind !== "FieldAccessExpression" &&
       expression.kind !== "IndexExpression"
     ) {
       // A computed array, record or string can be read through a temporary.
       const value = await this.evaluate(expression, frame);
-      if (typeof value === "object") return local(value.type, value);
+      if (isComposite(value)) return local(value.type, value);
       if (typeof value === "string") return local(STRING_TYPE, value);
       throw new RuntimeError(
         "Expected an indexable value or record.",
@@ -347,14 +418,37 @@ export class Interpreter {
       }
 
       if (type.kind === "array") {
+        if (type.bounds === null) {
+          const index = indices[0]!;
+          const span = expression.indices[0]!.span;
+          const checkBounds = (value: Value | undefined) => {
+            const bounds =
+              isComposite(value) && value.type.kind === "array"
+                ? value.type.bounds?.[0]
+                : undefined;
+            if (bounds === undefined) {
+              throw new RuntimeError(
+                "Cannot index an unallocated array.",
+                span,
+              );
+            }
+            checkArrayIndex(index, bounds, span);
+          };
+          checkBounds(await parent.read(span));
+          return this.entry(
+            parent,
+            String(index),
+            type.elementType,
+            checkBounds,
+          );
+        }
+
         for (const [dimension, bounds] of type.bounds.entries()) {
-          const index = indices[dimension]!;
-          if (index < bounds.lower || index > bounds.upper) {
-            throw new RuntimeError(
-              `Array index ${index} is out of bounds (${bounds.lower}..${bounds.upper}).`,
-              expression.indices[dimension]!.span,
-            );
-          }
+          checkArrayIndex(
+            indices[dimension]!,
+            bounds,
+            expression.indices[dimension]!.span,
+          );
         }
         return this.entry(parent, indices.join(","), type.elementType);
       }
@@ -387,19 +481,26 @@ export class Interpreter {
     return stringCharacters(await readValue(parent, span), index, span);
   }
 
-  private entry(parent: Location, key: string, type: AlgoType): Location {
+  private entry(
+    parent: Location,
+    key: string,
+    type: AlgoType,
+    checkContainer?: (value: Value | undefined) => void,
+  ): Location {
     // Resolve through the parent slot so a var parameter still points into
     // the same variable after another parameter assigns the whole composite.
     return {
       type,
       read: async (span) => {
         const value = await parent.read(span);
-        return typeof value === "object" ? value.entries.get(key) : undefined;
+        checkContainer?.(value);
+        return isComposite(value) ? value.entries.get(key) : undefined;
       },
       write: async (value, span) => {
         const container =
           (await parent.read(span)) ?? initialValue(parent.type);
-        if (typeof container !== "object") {
+        checkContainer?.(container);
+        if (!isComposite(container)) {
           throw new RuntimeError("Expected an array or record.", span);
         }
         container.entries.set(key, value);

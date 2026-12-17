@@ -1,0 +1,20 @@
+Algorithme Liste
+type
+    Noeud: enregistrement
+        valeur: entier
+        suivant: ^Noeud
+    fin enregistrement
+var
+    tete, courant: ^Noeud
+debut
+    allouer(tete)
+    tete^.valeur <- 10
+    allouer(tete^.suivant)
+    tete^.suivant^.valeur <- 20
+
+    courant <- tete
+    tant que courant <> nil faire
+        ecrire(courant^.valeur)
+        courant <- courant^.suivant
+    fin tant que
+fin
