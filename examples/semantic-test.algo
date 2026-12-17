@@ -1,0 +1,13 @@
+fonction test(a:entier):booleen
+debut
+    test <- faux
+fin
+
+Algorithme Calcul
+var
+  moyenne: reel
+  b: booleen
+debut
+  moyenne <- 10
+  b <- test(20)
+fin

@@ -14,6 +14,11 @@ import {
   STRING_TYPE,
 } from "../../src/semantics/types.js";
 
+function parseExpression(source: string) {
+  const tokens = new Lexer(source).scanTokens();
+  return new Parser(tokens).parseExpression();
+}
+
 function prepare(source: string) {
   const tokens = new Lexer(source).scanTokens();
   const program = new Parser(tokens).parseProgram();
@@ -68,23 +73,17 @@ it("infers string concatenation as CHAINE", () => {
 });
 
 it("rejects incompatible binary operands", () => {
-  const { program, checker } = prepare(`
+  const { checker } = prepare(`
     Algorithme Test
     var
       age: entier
-      resultat: entier
     debut
-      resultat <- age + "hello"
     fin
   `);
 
-  const statement = program.main.body[0];
+  const expression = parseExpression('age + "hello"');
 
-  if (statement?.kind !== "AssignmentStatement") {
-    throw new Error("Expected an assignment.");
-  }
-
-  expect(() => checker.inferExpression(statement.value, "main")).toThrow(
+  expect(() => checker.inferExpression(expression, "main")).toThrow(
     SemanticError,
   );
 });
@@ -180,13 +179,13 @@ describe("TypeChecker - assignments", () => {
 
   it("rejects real-to-integer assignment", () => {
     const { program, checker } = prepare(`
-      Algorithme Test
-      var
-        age: entier
-      debut
-        age <- 20.5
-      fin
-    `);
+    Algorithme Test
+    var
+      age: entier
+    debut
+      age <- 20
+    fin
+  `);
 
     const statement = program.main.body[0];
 
@@ -194,9 +193,10 @@ describe("TypeChecker - assignments", () => {
       throw new Error("Expected an assignment.");
     }
 
+    const realValue = parseExpression("20.5");
+
     expect(() =>
-      checker.checkAssignment(statement.target, statement.value, "main"),
+      checker.checkAssignment(statement.target, realValue, "main"),
     ).toThrow(SemanticError);
   });
 });
-

@@ -3,7 +3,6 @@ import type {
   CallExpression,
   Expression,
   ParameterGroup,
-  TypeReference,
 } from "../frontend/ast.js";
 
 import { SemanticError } from "../diagnostics/semantic-error.js";
@@ -22,7 +21,7 @@ import {
   type AlgoType,
   type PrimitiveAlgoType,
 } from "./types.js";
-import { SourceSpan } from "../frontend/token.js";
+import type { SourceSpan } from "../frontend/token.js";
 
 export class TypeChecker {
   constructor(
@@ -319,51 +318,6 @@ export class TypeChecker {
     }
 
     const declaration = functionSymbol.declaration;
-
-    const parameters = declaration.parameters.flatMap((group) =>
-      group.names.map((name) => ({
-        name: name.name,
-        type: this.typeResolver.resolve(group.type),
-        byReference: group.byReference,
-      })),
-    );
-
-    if (expression.arguments.length !== parameters.length) {
-      throw new SemanticError(
-        `Function '${declaration.name.name}' expects ${parameters.length} arguments, but received ${expression.arguments.length}.`,
-        expression.span,
-      );
-    }
-
-    for (let i = 0; i < parameters.length; i++) {
-      const argument = expression.arguments[i]!;
-      const parameter = parameters[i]!;
-
-      const argumentType = this.inferExpression(argument, scopeName);
-
-      if (parameter.byReference) {
-        if (!this.isAssignableExpression(argument)) {
-          throw new SemanticError(
-            `Argument '${parameter.name}' must be an assignable variable.`,
-            argument.span,
-          );
-        }
-
-        this.assertMutableTarget(argument, scopeName);
-
-        if (!areEquivalentTypes(argumentType, parameter.type)) {
-          throw new SemanticError(
-            `Argument '${parameter.name}' requires an exact type match.`,
-            argument.span,
-          );
-        }
-      } else if (!isAssignable(argumentType, parameter.type)) {
-        throw new SemanticError(
-          `Argument '${parameter.name}' has an incompatible type.`,
-          argument.span,
-        );
-      }
-    }
 
     this.checkCallArguments(
       expression.arguments,

@@ -5,6 +5,8 @@ import { LexicalError } from "../diagnostics/lexical-error.js";
 import { Parser } from "../frontend/parser.js";
 import { ParseError } from "../diagnostics/parse-error.js";
 import { formatProgramAst } from "./ast-printer.js";
+import { SemanticAnalyzer } from "../semantics/semantic-analyzer.js";
+import { SemanticError } from "../diagnostics/semantic-error.js";
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
@@ -58,10 +60,6 @@ async function main(): Promise<void> {
         );
       }
 
-      if (!showAst) {
-        return;
-      }
-
       console.log("");
     }
 
@@ -70,14 +68,14 @@ async function main(): Promise<void> {
 
     if (showAst) {
       console.log(formatProgramAst(program));
-      return;
     }
+
+    new SemanticAnalyzer().analyze(program);
 
     console.log(`Lexical analysis successful: ${tokens.length - 1} tokens.`);
     console.log(`Parsing successful: ${filePath}`);
-    console.log(`Subprograms: ${program.subprograms.length}`);
-    console.log(`Main algorithm: ${program.main.name.name}`);
-    console.log(`Statements: ${program.main.body.length}`);
+    console.log("Semantic analysis successful.");
+    
   } catch (error) {
     if (error instanceof LexicalError) {
       const { start } = error.span;
@@ -91,6 +89,13 @@ async function main(): Promise<void> {
 
       console.error(
         `Syntax Error [Line ${start.line}, Column ${start.column}]\n` +
+          error.message,
+      );
+    } else if (error instanceof SemanticError) {
+      const { start } = error.span;
+
+      console.error(
+        `Semantic Error [Line ${start.line}, Column ${start.column}]\n` +
           error.message,
       );
     } else {
