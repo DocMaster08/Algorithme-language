@@ -59,7 +59,10 @@ async function readValue(location: Location, span: SourceSpan): Promise<Value> {
   const value = await location.read(span);
   if (value === undefined) {
     if (location.type.kind === "pointer") return null;
-    throw new RuntimeError("Cannot read an uninitialized value.", span);
+    throw new RuntimeError("Cannot read an uninitialized value.", span, {
+      en: "This variable has no value yet. Give it a value with <- or read one with lire before using it.",
+      fr: "Cette variable est encore vide. Donnez-lui une valeur avec <- ou avec lire avant de l’utiliser.",
+    });
   }
   return value;
 }
@@ -73,6 +76,10 @@ function checkArrayIndex(
     throw new RuntimeError(
       `Array index ${index} is out of bounds (${bounds.lower}..${bounds.upper}).`,
       span,
+      {
+        en: `Index ${index} is outside this array. Use a position from ${bounds.lower} to ${bounds.upper}, including both ends.`,
+        fr: `L’indice ${index} dépasse les limites du tableau. Utilisez une position comprise entre ${bounds.lower} et ${bounds.upper} inclus.`,
+      },
     );
   }
 }
@@ -380,7 +387,10 @@ export class Interpreter {
     if (expression.kind === "DereferenceExpression") {
       const pointer = await this.evaluate(expression.pointer, frame);
       if (pointer === null) {
-        throw new RuntimeError("Cannot dereference nil.", expression.span);
+        throw new RuntimeError("Cannot dereference nil.", expression.span, {
+          en: "This pointer is nil. Use allouer on the pointer or assign it an existing address before using ^.",
+          fr: "Ce pointeur vaut nil. Utilisez allouer ou affectez-lui une adresse existante avant d’utiliser ^.",
+        });
       }
       if (typeof pointer === "object" && pointer.kind === "pointer") {
         return pointer.location;

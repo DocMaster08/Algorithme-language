@@ -5,6 +5,8 @@ export type Language = "en" | "fr";
 
 export const editorText = {
   en: {
+    keyboard: "Tab indents · Esc then Tab leaves the editor",
+    jump: "Go to error",
     run: "Run code",
     stop: "Stop",
     clear: "Clear",
@@ -33,10 +35,10 @@ export const editorText = {
     },
     timeout: "Execution stopped after 10 seconds.",
     workerError: "The playground could not run this program.",
-    inputEnded:
-      "The program tried to read another value after the input ended.",
   },
   fr: {
+    keyboard: "Tab indente · Échap puis Tab quitte l’éditeur",
+    jump: "Aller à l’erreur",
     run: "Exécuter",
     stop: "Arrêter",
     clear: "Effacer",
@@ -65,24 +67,19 @@ export const editorText = {
     },
     timeout: "Exécution arrêtée après 10 secondes.",
     workerError: "Le programme n’a pas pu être exécuté.",
-    inputEnded:
-      "Le programme a tenté de lire une valeur après la fin des entrées.",
   },
 };
 
 export function describeDiagnostic(
-  { phase, span, message }: Diagnostic,
+  { phase, span, message, guidance }: Diagnostic,
   language: Language,
 ): string {
   const { line, column } = span.start;
   const text = editorText[language];
-  const detail =
-    language === "fr" && message === "Unexpected end of input in lire."
-      ? text.inputEnded
-      : message;
+  const detail = guidance?.[language] ?? message;
   return language === "fr"
-    ? `${text.phases[phase]} à ${line}:${column}\n${detail}`
-    : `${text.phases[phase]} at ${line}:${column}\n${detail}`;
+    ? `${text.phases[phase]} · ligne ${line}, colonne ${column}\n${detail}`
+    : `${text.phases[phase]} · line ${line}, column ${column}\n${detail}`;
 }
 
 export function describeRunFailure(

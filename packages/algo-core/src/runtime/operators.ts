@@ -85,7 +85,10 @@ export function applyBinary(
       case "DIV":
       case "MOD": {
         if (right === 0n) {
-          throw new RuntimeError("Division by zero.", span);
+          throw new RuntimeError("Division by zero.", span, {
+            en: "The divisor is zero. Check the value on the right of the operator before doing the calculation.",
+            fr: "Le diviseur vaut zéro. Vérifiez la valeur à droite de l’opérateur avant de faire le calcul.",
+          });
         }
         const magnitude = right < 0n ? -right : right;
         const remainder = ((left % right) + magnitude) % magnitude;
@@ -111,7 +114,10 @@ export function applyBinary(
     (operator === "SLASH" && (right === 0 || right === 0n)) ||
     (operator === "CARET" && (left === 0 || left === 0n) && right < 0)
   ) {
-    throw new RuntimeError("Division by zero.", span);
+    throw new RuntimeError("Division by zero.", span, {
+      en: "The divisor is zero. Check the value on the right of the operator before doing the calculation.",
+      fr: "Le diviseur vaut zéro. Vérifiez la valeur à droite de l’opérateur avant de faire le calcul.",
+    });
   }
 
   const x = finiteReal(Number(left), span);

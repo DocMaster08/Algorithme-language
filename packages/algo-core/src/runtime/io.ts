@@ -29,7 +29,10 @@ export async function readInput(
 
   const line = await io.readLine();
   if (line === undefined) {
-    throw new RuntimeError("Unexpected end of input in lire.", span);
+    throw new RuntimeError("Unexpected end of input in lire.", span, {
+      en: "lire needs another value. Supply one input line for each value the program reads.",
+      fr: "lire attend une autre valeur. Saisissez une ligne pour chaque valeur lue par le programme.",
+    });
   }
   const trimmed = line.trim();
   switch (type.name) {
@@ -52,8 +55,18 @@ export async function readInput(
     case "CHAINE":
       return line;
   }
+  const example = {
+    ENTIER: "42",
+    REEL: "3.5",
+    BOOLEEN: "vrai",
+    CARACTERE: "a",
+  }[type.name];
   throw new RuntimeError(
     `Invalid ${type.name.toLowerCase()} input in lire.`,
     span,
+    {
+      en: `lire expects a value of type ${type.name.toLowerCase()} on this input line. Try ${example}.`,
+      fr: `lire attend une valeur de type ${type.name.toLowerCase()} sur cette ligne d’entrée. Essayez ${example}.`,
+    },
   );
 }

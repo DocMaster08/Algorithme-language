@@ -79,6 +79,30 @@ export type DeclaredAlgoType =
 
 export type AlgoType = DeclaredAlgoType | NilAlgoType;
 
+export function typeName(type: AlgoType): string {
+  switch (type.kind) {
+    case "primitive":
+      return type.name.toLowerCase();
+    case "record":
+      return type.name;
+    case "nil":
+      return "nil";
+    case "pointer":
+      return "^" + typeName(type.target);
+    case "array":
+      return (
+        "tableau" +
+        (type.bounds
+          ? "[" +
+            type.bounds.map((b) => b.lower + ".." + b.upper).join(", ") +
+            "]"
+          : "") +
+        " de " +
+        typeName(type.elementType)
+      );
+  }
+}
+
 export function areEquivalentTypes(left: AlgoType, right: AlgoType): boolean {
   if (left.kind !== right.kind) {
     return false;

@@ -22,6 +22,7 @@ export interface Lesson {
   readonly id: string;
   readonly title: Bilingual;
   readonly summary: Bilingual;
+  readonly topic: Bilingual;
   readonly activities: readonly Activity[];
 }
 
@@ -77,7 +78,8 @@ const labeledInputs = order(
 export const lessons: readonly Lesson[] = [
   {
     id: "output",
-    title: ["Make the program say something", "Afficher un message"],
+    title: ["Print a message", "Afficher un message"],
+    topic: ["Output", "Affichage"],
     summary: [
       "Run a program, read its output, and change what it prints.",
       "Exécutez un programme, lisez son résultat et changez le message affiché.",
@@ -151,6 +153,7 @@ export const lessons: readonly Lesson[] = [
   {
     id: "variables",
     title: ["Store and calculate", "Stocker et calculer"],
+    topic: ["Variables", "Variables"],
     summary: [
       "Give numbers names and use them in a calculation.",
       "Donnez des noms aux nombres et utilisez-les dans un calcul.",
@@ -222,6 +225,7 @@ export const lessons: readonly Lesson[] = [
   {
     id: "input",
     title: ["Read an input", "Lire une entrée"],
+    topic: ["Input", "Saisie"],
     summary: [
       "Use lire to make a program respond to the person running it.",
       "Utilisez lire pour que le programme réagisse aux valeurs saisies.",
@@ -299,6 +303,64 @@ export const lessons: readonly Lesson[] = [
           input: "5\n20",
         },
         carryDraft: true,
+      },
+    ],
+  },
+  {
+    id: "debug",
+    title: ["Fix a broken program", "Corriger un programme"],
+    topic: ["Debugging", "Débogage"],
+    summary: [
+      "Use an error location to find a mistake, fix it, and run again.",
+      "Repérez une erreur dans le code, corrigez-la, puis relancez le programme.",
+    ],
+    activities: [
+      {
+        id: "name",
+        title: ["Find the misspelled name", "Repérez le nom mal orthographié"],
+        explanation: [
+          "This program stores 7 in points, then tries to print point. Run it once to see where Algo detected the problem.",
+          "Ce programme stocke 7 dans points, puis tente d’afficher point. Exécutez-le pour repérer le problème indiqué par Algo.",
+        ],
+        task: [
+          "Use Go to error. Make the name inside ecrire match the declaration, then run again to display 7.",
+          "Cliquez sur Aller à l’erreur. Corrigez le nom dans ecrire pour qu’il corresponde à la déclaration, puis relancez pour afficher 7.",
+        ],
+        expected: "7",
+        starter: {
+          source: code(
+            "Algorithme Score",
+            "var",
+            "    points: entier",
+            "debut",
+            "    points <- 7",
+            "    ecrire(point)",
+            "fin",
+          ),
+          input: "",
+        },
+      },
+      {
+        id: "close",
+        title: ["Close the message", "Fermez le message"],
+        explanation: [
+          "A missing symbol can stop a whole program. Here the text is complete, but the call to ecrire is still open.",
+          "Un seul symbole manquant peut arrêter un programme. Ici, le texte est complet, mais l’appel à ecrire reste ouvert.",
+        ],
+        task: [
+          "Run the code, find the highlighted position, and add the closing parenthesis. Your program should print Bravo !",
+          "Exécutez le code, repérez la position surlignée et ajoutez la parenthèse fermante. Votre programme doit afficher Bravo !",
+        ],
+        expected: "Bravo !",
+        starter: {
+          source: code(
+            "Algorithme Message",
+            "debut",
+            '    ecrire("Bravo !"',
+            "fin",
+          ),
+          input: "",
+        },
       },
     ],
   },
