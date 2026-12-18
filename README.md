@@ -13,15 +13,17 @@ npm run playground
 
 The CLI checks a program by default. Use `--run` to execute it, `--tokens` to inspect its tokens, or `--ast` to inspect its syntax tree. The playground can open a local `.algo` file and takes one input value per line for `lire`.
 
-Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** for inline declarations. The browser remembers the edition. Try **Weekly prices** and run it in both modes. Open **Syntax guide** from either Playground or Learn for runnable examples. The existing Learn exercises keep their original Faculté indexing.
+Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** for inline declarations. The browser remembers the edition. Try **Weekly prices** and run it in both modes. Open **Syntax guide** in any section for runnable examples.
 
 [The edition reference](docs/EDITIONS.md) covers declaration formats, indexing, built-ins and virtual files. The CLI accepts `--school` for Lycée execution with inline declarations.
 
 After a failed run, **Go to error** selects the reported location in the editor. **Tab** inserts four spaces, **Shift+Tab** removes indentation, and **Esc** followed by **Tab** moves focus out of the editor.
 
-Choose **Learn** to explore the bilingual skill map. Each topic offers guided exercises and a challenge you can open directly. The syntax guide includes short Algorithme programs you can edit and run during an exercise.
+**Learn** (`learn.html`) starts the 3ème SI course in English or French. Draw a disk, declare Pi in the TDO and track a variable in memory. The three lessons have four interactive steps each. You can switch languages, resume an unfinished step or retry a completed one without losing credit. The course guide uses Lycée declarations and leaves your Playground edition unchanged.
 
-The browser saves your progress, language and solution drafts locally. Solving an exercise schedules a review after three days, or one day with hints. Successful unaided reviews extend the interval to seven and then fourteen days. Reviews start with fresh code and keep your original draft separate.
+**Practice** (`practice.html`) contains the original algorithm map, guided exercises and challenges. The exercises keep their Faculté indexing. Old Learn links to the map, problems and reviews open the corresponding Practice screen.
+
+Learn and Practice share a language preference and save progress separately in the same browser. Existing drafts, completions and scheduled reviews remain in Practice. Solving an exercise schedules a review after three days, or one day with hints. Successful unaided reviews extend the interval to seven and then fourteen days. Reviews start with fresh code and keep your original draft separate.
 
 ```sh
 npm test

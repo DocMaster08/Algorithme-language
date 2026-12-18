@@ -617,7 +617,7 @@ a.button {
   opacity: 0.6;
 }
 
-@media (max-width: 580px) {
+@media (max-width: 850px) {
   .topbar-inner {
     flex-wrap: wrap;
     column-gap: 8px;

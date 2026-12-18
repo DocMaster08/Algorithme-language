@@ -1,5 +1,4 @@
-import "./styles.css";
-import "./course.css";
+import { mountNavigation } from "./navigation.js";
 import { topics, problems, challenges, type Problem } from "./course.js";
 import { t, local, journal, persist, dueItems } from "./journal.js";
 import { openGuide } from "./guide.js";
@@ -59,8 +58,8 @@ function dashboard() {
     completed === problems.length
       ? t("Practice again", "Reprendre")
       : recent
-        ? t("Continue learning", "Continuer")
-        : t("Start learning", "Commencer");
+        ? t("Continue practicing", "Continuer")
+        : t("Start practicing", "Commencer");
   const topic = belongs(resume);
   document.title = t(
     "Skill map · Algorithme",
@@ -111,28 +110,11 @@ function dashboard() {
    .map(([label, n]) => `<div><dt>${label}</dt><dd>${n}</dd></div>`)
    .join("")}</dl></section>
  <section class="quick"><h2>${t("Algorithme guide", "Guide Algorithme")}</h2><p>${t("Look up a keyword or run a short example while you practice.", "Cherchez un mot-clé ou exécutez un exemple pendant un exercice.")}</p><button class="plain" id="course">${t("Browse examples", "Parcourir les exemples")} →</button></section></aside></div>`;
-  get("course").onclick = openGuide;
-}
-function labels() {
-  document.documentElement.lang = journal.language;
-  get("nav").ariaLabel = t("Main navigation", "Navigation principale");
-  get("learn").textContent = t("Learn", "Apprendre");
-  get("play").textContent = t("Playground", "Bac à sable");
-  get("reference").textContent = t("Syntax guide", "Guide de syntaxe");
-  document.querySelector(".language")!.ariaLabel = t(
-    "Lesson language",
-    "Langue de la leçon",
-  );
-  for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-lang]"))
-    btn.setAttribute(
-      "aria-pressed",
-      String(btn.dataset.lang === journal.language),
-    );
+  get("course").onclick = () => openGuide();
 }
 function route() {
   view?.dispose();
   view = undefined;
-  labels();
   window.scrollTo(0, 0);
   const hash = location.hash.slice(1);
   const review = hash.startsWith("review/");
@@ -181,14 +163,9 @@ function route() {
     },
   };
 }
-get("reference").onclick = openGuide;
-for (const b of document.querySelectorAll<HTMLButtonElement>("[data-lang]"))
-  b.onclick = () => {
-    journal.language = b.dataset.lang === "fr" ? "fr" : "en";
-    persist();
-    labels();
-    if (view) view.translate();
-    else dashboard();
-  };
+mountNavigation("practice", () => {
+  if (view) view.translate();
+  else dashboard();
+});
 window.addEventListener("hashchange", route);
 route();

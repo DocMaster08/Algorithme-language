@@ -1,0 +1,98 @@
+import { path, steps, type StepId } from "./course.js";
+
+// Existing Practice journals, including the original Find 9 puzzle, stay independent.
+const storageKey = "algo.learn.3si.v1";
+export interface Attempt {
+  position: number;
+  completed: boolean;
+  mistake?: number;
+  hint?: boolean;
+}
+interface Progress {
+  last?: StepId;
+  attempts: Partial<Record<StepId, Attempt>>;
+  fields: [string, string];
+}
+export function fresh(): Attempt {
+  return { position: 0, completed: false };
+}
+export function lengthOf(id: StepId) {
+  return steps[id].answer.length || 1;
+}
+export function finished(id: StepId, attempt: Attempt) {
+  return attempt.position === lengthOf(id);
+}
+
+export function loadProgress(): Progress {
+  const result: Progress = { attempts: {}, fields: ["", ""] };
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    if (!saved) return result;
+    if (path.includes(saved.last)) result.last = saved.last;
+    for (const id of path) {
+      const entry = saved.attempts?.[id];
+      if (
+        !entry ||
+        !Number.isInteger(entry.position) ||
+        entry.position < 0 ||
+        entry.position > lengthOf(id)
+      )
+        continue;
+      const attempt: Attempt = {
+        position: entry.position,
+        completed: entry.completed === true || entry.position === lengthOf(id),
+      };
+      if (
+        Number.isInteger(entry.mistake) &&
+        entry.mistake >= 0 &&
+        entry.mistake <= 2
+      )
+        attempt.mistake = entry.mistake;
+      attempt.hint = entry.hint === true;
+      result.attempts[id] = attempt;
+    }
+    for (const j of [0, 1] as const)
+      if (typeof saved.fields?.[j] === "string")
+        result.fields[j] = saved.fields[j].slice(0, 40);
+  } catch {
+    /* Use a fresh in-memory course if storage is unavailable. */
+  }
+  return result;
+}
+export function saveProgress(progress: Progress) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(progress));
+  } catch {
+    /* The learner can still finish in this tab. */
+  }
+}
+export function resume(progress: Progress, ids: StepId[] = path) {
+  const { last, attempts } = progress;
+  if (last && ids.includes(last) && !finished(last, attempts[last] ?? fresh()))
+    return last;
+  return ids.find((id) => !attempts[id]?.completed) ?? ids[0]!;
+}
+export function pick(id: StepId, attempt: Attempt, index: number) {
+  if (finished(id, attempt) || id === "declare") return;
+  delete attempt.hint;
+  if (steps[id].answer[attempt.position] !== index) {
+    attempt.mistake = index;
+    return;
+  }
+  delete attempt.mistake;
+  attempt.position++;
+  if (finished(id, attempt)) attempt.completed = true;
+}
+export function checkDeclaration(
+  attempt: Attempt,
+  [name, value]: [string, string],
+) {
+  delete attempt.hint;
+  if (name.trim().toLowerCase() !== "pi") attempt.mistake = 0;
+  else if (!/^3[.,]140*$/.test(value.trim())) attempt.mistake = 1;
+  else {
+    delete attempt.mistake;
+    attempt.position = 1;
+    attempt.completed = true;
+  }
+}

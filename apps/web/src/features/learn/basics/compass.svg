@@ -1,0 +1,38 @@
+<svg viewBox="0 0 410 250" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <defs>
+    <pattern id="paper" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#b6e4cf" opacity=".3"/>
+    </pattern>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <path d="M0 0v7" stroke="#b8efce" stroke-width="2" opacity=".35"/>
+    </pattern>
+  </defs>
+  <rect x="10" width="400" height="250" fill="url(#paper)"/>
+  <g stroke="#98d5bc" stroke-width="1" opacity=".68">
+    <path d="M14 149H382M172 10V242" stroke-dasharray="4 5"/>
+    <circle cx="172" cy="149" r="108" stroke-dasharray="2 6"/>
+    <path d="M40 149h12m-6-6v12m249-6h12m-6-6v12M77 51h12m-6-6v12M321 208h12m-6-6v12"/>
+  </g>
+  <circle cx="172" cy="149" r="81" fill="#1E564F" stroke="#cbf8c1" stroke-width="2"/>
+  <path d="M172 149l48-65a81 81 0 0 1 33 65z" fill="url(#hatch)"/>
+  <g stroke="#e1f59c" stroke-width="2">
+    <path d="M172 149h81"/>
+    <path d="M172 143v12m81-12v12"/>
+  </g>
+  <circle cx="172" cy="149" r="5" fill="#ffb760"/>
+  <text x="208" y="171" fill="#e1f59c" font-size="20" font-family="serif" font-style="italic">r</text>
+  <g transform="translate(276 40) rotate(31)" stroke="#102e32" stroke-width="2" stroke-linejoin="round">
+    <rect x="-6" y="-26" width="12" height="28" rx="4" fill="#b0d9c6"/>
+    <path d="M-60 74Q-15 112 39 77" stroke="#103435" stroke-width="9"/>
+    <path d="M-60 74Q-15 112 39 77" stroke="#87c3b0" stroke-width="5"/>
+    <path d="M-1 0L-39 129l6 2L10 1z" fill="#cae4d7"/>
+    <path d="M-39 129l5 1-1 17z" fill="#fff9db"/>
+    <path d="M-9 0l28 97 11-3L5-3z" fill="#e2f3a4"/>
+    <path d="M19 95l11-3 5 14-12 3z" fill="#ffbf62"/>
+    <path d="M23 109l11-3-1 16z" fill="#ffedd4"/>
+    <circle cx="0" cy="0" r="15" fill="#e2f3a4"/>
+    <circle cx="0" cy="0" r="6" fill="#147762"/>
+  </g>
+  <path d="M267 172c22 11 41 10 65-5" stroke="#ffc16c" stroke-width="1.6" stroke-dasharray="4 5"/>
+  <g transform="translate(295 100) rotate(-7)"><rect width="108" height="39" rx="9" fill="#f8efcc"/><text x="13" y="25" font-size="17" font-family="monospace" fill="#193a32">Pi ≈ 3.14</text></g>
+</svg>
