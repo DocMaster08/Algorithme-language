@@ -4,14 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "tsx --conditions=development packages/algo-cli/src/main.ts",
-    "build": "npm run build -w @algo/core && npm run build -w @algo/cli && npm run build -w @algo/web",
+    "build": "npm run build -w @algo/web && npm run build -w @algo/cli",
     "start": "node packages/algo-cli/dist/main.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "playground": "npm run dev -w @algo/web --",
-    "playground:build": "npm run build -w @algo/core && npm run build -w @algo/web",
+    "playground:build": "npm run build -w @algo/web",
     "playground:preview": "npm run preview -w @algo/web --"
   },
   "directories": {

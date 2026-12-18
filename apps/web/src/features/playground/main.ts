@@ -1,3 +1,4 @@
+import "../../editor/styles.css";
 import linkedList from "../../../../../examples/linked-list.algo?raw";
 import dynamicArray from "../../../../../examples/dynamic-array.algo?raw";
 import { mountWorkspace } from "../../editor/workspace.js";

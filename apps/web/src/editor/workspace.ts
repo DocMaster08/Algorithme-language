@@ -1,4 +1,3 @@
-import "./styles.css";
 import markup from "./workspace.html?raw";
 import { indentation } from "./indent.js";
 import { type SourceSpan, normalizeKeyword, builtinNames } from "@algo/core";

@@ -37,9 +37,15 @@ it("offers every step exactly once, in course order, with both translations", ()
     "types",
     "io",
     "functions",
+    "project",
     "conditions",
     "parity",
     "sign",
+    "project",
+    "for",
+    "repeat",
+    "while",
+    "project",
   ]);
   expect(path).toEqual(Object.keys(steps));
   for (const id of path) {
@@ -176,7 +182,7 @@ it("opens lesson 1.4 after upgrading a completed three-lesson course", () => {
   expect(resume(progress)).toBe("groups");
   expect(progress.fields).toEqual(["Pi", "3,14"]);
   expect(old.every((id) => progress.attempts[id]?.completed)).toBe(true);
-  expect(chapters[0]!.steps).toHaveLength(30);
+  expect(chapters[0]!.steps).toHaveLength(31);
 });
 
 it("validates the Lire activity and keeps its input separate from a program experiment", () => {
@@ -222,17 +228,20 @@ it("continues after the old 30-step course, with distinct chapter recaps and sta
   const [first, second] = chapters;
   expect(first!.recap).toBe("#recap");
   expect(second!.recap).toBe("#recap/2");
-  expect(second!.steps).toHaveLength(12);
-  expect(new Set(path).size).toBe(42);
+  expect(second!.steps).toHaveLength(13);
+  expect(new Set(path).size).toBe(57);
   expect(chapterFor("upper")).toBe(first);
   expect(chapterFor("compareScore")).toBe(second);
   const progress = loadProgress();
-  for (const id of first!.steps)
+  for (const id of first!.steps.slice(0, 30))
     progress.attempts[id] = {
       position: steps[id].answer.length || 1,
       completed: true,
     };
   progress.last = "upper";
+  saveProgress(progress);
+  expect(resume(loadProgress())).toBe("duration");
+  progress.attempts.duration = { position: 1, completed: true };
   saveProgress(progress);
   expect(resume(loadProgress())).toBe("compareScore");
 });
@@ -268,4 +277,41 @@ it("keeps both condition drafts and the current trace through reloads and retrie
   expect(restored.attempts.route?.completed).toBe(true);
   pick("parityCode", restored.attempts.parityCode!, 0);
   expect(restored.attempts.parityCode?.completed).toBe(false);
+});
+
+it("restores independent projects without overwriting course exercises", () => {
+  const progress = loadProgress();
+  expect(chapters.map((c) => c.steps.at(-1))).toEqual([
+    "duration",
+    "ticket",
+    "tally",
+  ]);
+  progress.attempts.duration = {
+    ...fresh(),
+    draft: {
+      source: "Algorithme D",
+      input: "135",
+      declarations: [
+        { table: "TDO", name: "m", definition: "entier", scope: "" },
+      ],
+    },
+  };
+  progress.attempts.ticket = {
+    ...fresh(),
+    draft: { source: "Algorithme Prix", input: "12", declarations: [] },
+  };
+  progress.attempts.traceSix = { ...fresh(), position: 3 };
+  progress.last = "ticket";
+  saveProgress(progress);
+  const restored = loadProgress();
+  expect(restored.attempts.duration?.draft).toEqual(
+    progress.attempts.duration.draft,
+  );
+  expect(restored.attempts.ticket?.draft).toEqual(
+    progress.attempts.ticket.draft,
+  );
+  expect(restored.attempts.traceSix?.position).toBe(3);
+  expect(resume(restored)).toBe("ticket");
+  pick("ticket", restored.attempts.ticket!, 0);
+  expect(restored.attempts.ticket!.completed).toBe(false);
 });

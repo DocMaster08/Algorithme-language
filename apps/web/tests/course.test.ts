@@ -1,4 +1,14 @@
 import {
+  divisorTrace,
+  loopRequest,
+  validateDemo,
+} from "../src/features/learn/basics/loops.js";
+import {
+  projectCases,
+  normalizeOutput,
+  type ProjectId,
+} from "../src/features/learn/basics/projects.js";
+import {
   decisionRequest,
   expected,
   inputs,
@@ -212,3 +222,80 @@ it("exposes incorrect answers for division and inclusive sign checks", async () 
   );
   expect(await classify("signCode", ["n < 0", "n > 0"], 0)).toBe("0, Zero");
 });
+
+it("traces the divisor sum on paper for 5 and 6", () => {
+  expect(divisorTrace(5).map((row) => row.sd)).toEqual([1, 1, 1, 1]);
+  expect(divisorTrace(6).map((row) => row.sd)).toEqual([1, 3, 6, 6, 6]);
+  expect(validateDemo("stopTest", "-1\n0")).toBeTruthy();
+  expect(validateDemo("stopTest", "-1\n0\n2")).toBeUndefined();
+});
+it.each([
+  ["perfect", "5", "5, not perfect"],
+  ["perfect", "6", "6, perfect"],
+  ["perfect", "28", "28, perfect"],
+  ["stopTest", "-2\n0\n9\n10", "9"],
+  ["stopTest", "2", "2"],
+  ["clean", "a  b c", "abc"],
+  ["clean", "abc", "abc"],
+] as const)("runs the %s course demo with %s", async (id, input, answer) => {
+  const request = loopRequest(id, input);
+  const assembled = assembleDeclarations(request.source, request.declarations!);
+  expect(assembled.issue).toBeUndefined();
+  expect(await execute(assembled.source, input, "school")).toBe(answer);
+});
+
+const solutions: Record<ProjectId, [string, string]> = {
+  duration: [
+    "m",
+    `Lire(m)
+ Écrire(m div 60)
+ Écrire(m mod 60)`,
+  ],
+  ticket: [
+    "a",
+    `Lire(a)
+ Si a < 12 Alors
+   Écrire(4)
+ Sinon Si a < 60 Alors
+   Écrire(8)
+ Sinon
+   Écrire(5)
+ Fin Si`,
+  ],
+  tally: [
+    "n,i,x,s",
+    `Lire(n)
+ s ← 0
+ Pour i de 1 à n Faire
+   Lire(x)
+   Si x > 0 Alors
+     s ← s + 1
+   Fin Si
+ Fin Pour
+ Écrire(s)`,
+  ],
+};
+it.each(Object.keys(solutions) as ProjectId[])(
+  "can solve project %s with a fresh Lycée program",
+  async (id) => {
+    const [name, body] = solutions[id];
+    const program = assembleDeclarations(
+      `Algorithme Projet
+Début
+ ${body}
+Fin`,
+      [{ name, definition: "entier", table: "TDO", scope: "" }],
+    );
+    expect(program.issue).toBeUndefined();
+    for (const [input, answer] of projectCases[id]) {
+      expect(
+        normalizeOutput(await execute(program.source, input, "school")),
+      ).toBe(answer);
+    }
+    expect(
+      projectCases[id].some(
+        ([, expected]) => expected !== projectCases[id][0]![1],
+      ),
+    ).toBe(true);
+  },
+);

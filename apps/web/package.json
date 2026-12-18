@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json && vite build",
+    "build": "npm run build -w @algo/core && tsc -p tsconfig.json && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
     "@algo/core": "0.1.0"
   },
   "devDependencies": {
+    "typescript": "^7.0.2",
     "vite": "8.4.2"
   }
 }

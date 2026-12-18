@@ -1,3 +1,5 @@
+import { restoreDraft, isProject, type Draft } from "./projects.js";
+import { isDemo } from "./loop-steps.js";
 import { path, steps, type StepId } from "./course.js";
 
 // Existing Practice journals, including the original Find 9 puzzle, stay independent.
@@ -8,6 +10,7 @@ export interface Attempt {
   mistake?: number;
   hint?: boolean;
   input?: string;
+  draft?: Draft;
   conditions?: string[];
   tenth?: number;
 }
@@ -48,7 +51,7 @@ export function loadProgress(): Progress {
       if (
         Number.isInteger(entry.mistake) &&
         entry.mistake >= 0 &&
-        entry.mistake <= (id === "real" ? 10 : id === "slice" ? 5 : 2)
+        entry.mistake <= (id === "real" ? 10 : 5)
       )
         attempt.mistake = entry.mistake;
       if (
@@ -73,6 +76,9 @@ export function loadProgress(): Progress {
             : "",
         );
       }
+      if (isDemo(id) && typeof entry.input === "string")
+        attempt.input = entry.input.slice(0, 160);
+      if (isProject(id)) attempt.draft = restoreDraft(entry.draft);
       attempt.hint = entry.hint === true;
       result.attempts[id] = attempt;
     }

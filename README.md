@@ -19,7 +19,7 @@ Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** 
 
 After a failed run, **Go to error** selects the reported location in the editor. **Tab** inserts four spaces, **Shift+Tab** removes indentation, and **Esc** followed by **Tab** moves focus out of the editor.
 
-**Learn** (`learn.html`) starts the 3ème SI course in English or French. Draw a disk, declare Pi in the TDO and track a variable in memory. Continue with simple data types, input and output, and built-in functions. Chapter 1 has 30 interactive steps, including a score program you can assemble and run. Chapter 2 introduces conditional structures in 12 steps. Trace `Si`, `Sinon` and `Sinon Si`, then complete and test the parity and sign programs with your own input. Each chapter has a separate recap. You can switch languages, resume an unfinished step or retry a completed one without losing credit. The course guide uses Lycée declarations and leaves your Playground edition unchanged.
+**Learn** (`learn.html`) starts the 3ème SI course in English or French. Draw a disk, declare Pi in the TDO and track a variable in memory. Continue with simple data types, input and output, and built-in functions. Chapter 1 has 30 interactive steps, including a score program you can assemble and run. Chapter 2 introduces conditional structures in 12 steps. Trace `Si`, `Sinon` and `Sinon Si`, then complete and test the parity and sign programs with your own input. Chapter 3 covers `Pour`, `Répéter` and `Tant que` with perfect numbers, positive input and removing spaces. Each chapter ends with a project and a recap. Write the entire program and its declarations in an empty editor. **Run code** uses your own input. **Check all cases** tests your program and shows the first mismatch. Your source, input and declaration tables are saved locally. You can switch languages, resume an unfinished step or retry a completed one without losing credit. The course guide uses Lycée declarations and leaves your Playground edition unchanged.
 
 **Practice** (`practice.html`) contains the original algorithm map, guided exercises and challenges. The exercises keep their Faculté indexing. Old Learn links to the map, problems and reviews open the corresponding Practice screen.
 
@@ -33,6 +33,12 @@ npm run playground:preview
 ```
 
 `npm run build` builds all three workspaces. The static playground build is in `apps/web/dist`. To build only the playground and its engine dependency, use `npm run playground:build`.
+
+## Vercel
+
+Use the repository root (`.`) as the Vercel Root Directory. Leave custom install, build and output overrides off so Vercel reads `vercel.json`. It runs `npm ci --include=dev`, builds the core and web workspaces with `npm run playground:build` and publishes `apps/web/dist`. Use Node.js 24.x.
+
+If your existing project uses `apps/web` as its root, enable **Include source files outside of the Root Directory in the Build Step** so Vercel can see the lockfile and `packages/algo-core`. The configuration in `apps/web/vercel.json` installs from the repository root, runs `npm run build` in the web workspace and publishes `dist`. Remove any install override that omits development dependencies, then redeploy without the old build cache.
 
 ## Workspaces
 
