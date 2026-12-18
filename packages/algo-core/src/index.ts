@@ -37,13 +37,22 @@ export interface Compilation {
   readonly tokenCount: number;
 }
 
-export function compile(source: string): Result<Compilation> {
+export { builtinNames } from "./builtins.js";
+export type Edition = "school" | "university";
+
+export function compile(
+  source: string,
+  edition: Edition = "university",
+): Result<Compilation> {
   return checked(() => {
     const tokens = new Lexer(source).scanTokens();
-    const ast = new Parser(tokens).parseProgram();
-    const symbols = new SemanticAnalyzer().analyze(ast);
+    const ast = new Parser(tokens, edition === "school").parseProgram();
+    const symbols = new SemanticAnalyzer().analyze(ast, edition === "school");
     return {
-      program: { [execute]: (io) => new Interpreter(symbols, io).run(ast) },
+      program: {
+        [execute]: (io) =>
+          new Interpreter(symbols, io, edition === "school" ? 0n : 1n).run(ast),
+      },
       tokenCount: tokens.length - 1,
     };
   });
@@ -65,10 +74,15 @@ export function inspectTokens(source: string): Result<readonly string[]> {
   return checked(() => new Lexer(source).scanTokens().map(formatToken));
 }
 
-export function inspectAst(source: string): Result<string> {
+export function inspectAst(
+  source: string,
+  edition: Edition = "university",
+): Result<string> {
   return checked(() => {
     const tokens = new Lexer(source).scanTokens();
-    return formatProgramAst(new Parser(tokens).parseProgram());
+    return formatProgramAst(
+      new Parser(tokens, edition === "school").parseProgram(),
+    );
   });
 }
 
@@ -124,3 +138,9 @@ function failure(error: unknown): { ok: false; diagnostic: Diagnostic } {
 
   throw error;
 }
+export {
+  assembleDeclarations,
+  splitDeclarations,
+  localScopes,
+  type DeclarationRow,
+} from "./declarations.js";

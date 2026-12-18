@@ -155,7 +155,7 @@ The lexer produces an explicit EOF token after the last source token.
 
 ## 2. Program Structure & Scoping
 
-A file contains optional helper `fonction` and `procedure` definitions followed by the main `Algorithme` block (or `Algorithme` declares global `type` / `const` / `var` used across the file).
+A file contains one main `Algorithme` block. Helper functions and procedures may precede or follow it.
 
 ```algo
 fonction nom(p1: type1, var p2: type2): typeRetour
@@ -198,7 +198,7 @@ fin
 - `reel` (real / floating-point; `entier` automatically promotes to `reel` in mixed arithmetic like `5 + 2.5` or `5 / 2`)
 - `booleen` (`Vrai` / `Faux`)
 - `caractere` (single character, single-quoted: `'a'`)
-- `chaine` (string, double-quoted: `"hello"`; **1-based** indexing: `ch[1]` returns `caractere`)
+- `chaine` (string, double-quoted: `"hello"`; the first character is `ch[1]` in Faculté and `ch[0]` in Lycée)
 
 ## 3.1 Numeric Semantics
 
@@ -298,7 +298,7 @@ A value can be assigned when:
   - Numeric values, including mixed `entier` and `reel`.
   - Two `caractere` values.
 - Character ordering follows Unicode code-point order.
-- Strings and booleans support equality comparisons only.
+- Booleans support equality comparisons only. Strings also support ordered comparisons in Lycée mode.
 - Records and arrays cannot be compared directly.
 - All comparison expressions return `booleen`.
 
@@ -502,16 +502,16 @@ record in the cycle.
 
 ## 4. Operators & Precedence (Highest to Lowest)
 
-| Precedence | Operators                              | Associativity    | Notes                                                                           |
-| :--------: | :------------------------------------- | :--------------- | :------------------------------------------------------------------------------ |
-|     1      | `(...)`, `f(...)`, `T[...]`, `r.champ`, `p^` | Left     | Grouping, calls, indexing, field access, dereference                              |
-|     2      | `^`                                    | Right            | Exponentiation (`2^3^2 = 512`)                                                  |
-|     3      | `-` (unary), `non`                     | Right            | Unary negation, logical NOT                                                     |
-|     4      | `*`, `/`, `div`, `mod`                 | Left             | `/` returns `reel`; `div` & `mod` require `entier`                              |
-|     5      | `+`, `-`                               | Left             | Addition, subtraction, and string concatenation (`+` on `chaine` / `caractere`) |
-|     6      | `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`  | Non-assoc / Left | Equality & relational                                                           |
-|     7      | `et`                                   | Left             | Logical AND (short-circuiting)                                                  |
-|     8      | `ou`                                   | Left             | Logical OR (short-circuiting)                                                   |
+| Precedence | Operators                                    | Associativity    | Notes                                                                           |
+| :--------: | :------------------------------------------- | :--------------- | :------------------------------------------------------------------------------ |
+|     1      | `(...)`, `f(...)`, `T[...]`, `r.champ`, `p^` | Left             | Grouping, calls, indexing, field access, dereference                            |
+|     2      | `^`                                          | Right            | Exponentiation (`2^3^2 = 512`)                                                  |
+|     3      | `-` (unary), `non`                           | Right            | Unary negation, logical NOT                                                     |
+|     4      | `*`, `/`, `div`, `mod`                       | Left             | `/` returns `reel`; `div` & `mod` require `entier`                              |
+|     5      | `+`, `-`                                     | Left             | Addition, subtraction, and string concatenation (`+` on `chaine` / `caractere`) |
+|     6      | `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`        | Non-assoc / Left | Equality & relational                                                           |
+|     7      | `et`                                         | Left             | Logical AND (short-circuiting)                                                  |
+|     8      | `ou`                                         | Left             | Logical OR (short-circuiting)                                                   |
 
 - Assignment `target <- expr` accepts writable variables, elements, fields,
   and dereferences.
@@ -587,6 +587,8 @@ record in the cycle.
 ---
 
 ## 6. Functions, Procedures & Built-in I/O
+
+See [Lycée and Faculté](EDITIONS.md) for the standard functions, procedures, declaration tables and virtual file operations.
 
 - **Parameters:** Comma-separated groups (`var T: tab, x, n: entier`).
   - Default: pass-by-value.

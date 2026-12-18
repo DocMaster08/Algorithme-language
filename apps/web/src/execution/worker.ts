@@ -1,4 +1,9 @@
-import { compile, run } from "@algo/core";
+import {
+  compile,
+  run,
+  assembleDeclarations,
+  type Diagnostic,
+} from "@algo/core";
 import type { RunMessage, RunRequest } from "./protocol.js";
 
 const OUTPUT_LIMIT = 100_000;
@@ -22,9 +27,35 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
   }
 
   try {
-    const compilation = compile(data.source);
+    const school =
+      data.declarations && assembleDeclarations(data.source, data.declarations);
+    function report(diagnostic: Diagnostic) {
+      const mapped = school?.mapSpan(diagnostic.span);
+      post({
+        kind: "diagnostic",
+        diagnostic: mapped ? { ...diagnostic, span: mapped.span } : diagnostic,
+        ...(mapped?.row === undefined ? {} : { row: mapped.row }),
+      });
+    }
+    if (school?.issue) {
+      const point = { line: 1, column: 1, offset: 0 };
+      post({
+        kind: "diagnostic",
+        diagnostic: {
+          phase: "syntax",
+          message: school.issue.message,
+          span: { start: point, end: point },
+        },
+        row: school.issue.row,
+      });
+      return;
+    }
+    const compilation = compile(
+      school?.source ?? data.source,
+      school ? "school" : "university",
+    );
     if (!compilation.ok) {
-      post({ kind: "diagnostic", diagnostic: compilation.diagnostic });
+      report(compilation.diagnostic);
       return;
     }
 
@@ -47,7 +78,7 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
     if (result.ok) {
       post({ kind: "done" });
     } else {
-      post({ kind: "diagnostic", diagnostic: result.diagnostic });
+      report(result.diagnostic);
     }
   } catch (error) {
     flush();

@@ -6,6 +6,7 @@ import type {
 } from "../frontend/ast.js";
 import { isAssignableExpression } from "../frontend/ast.js";
 
+import { builtin } from "../builtins.js";
 import { undeclaredVariable } from "../diagnostics/guidance.js";
 import { SemanticError } from "../diagnostics/semantic-error.js";
 
@@ -33,6 +34,7 @@ export class TypeChecker {
   constructor(
     private readonly symbols: SymbolTable,
     private readonly typeResolver: TypeResolver,
+    private readonly school = false,
   ) {}
 
   checkAssignment(
@@ -46,7 +48,21 @@ export class TypeChecker {
 
     const valueType = this.inferExpression(value, scopeName);
 
-    if (!isAssignable(valueType, targetType)) {
+    const numericConversion =
+      value.kind === "CallExpression" &&
+      value.callee.kind === "Identifier" &&
+      value.callee.normalizedName === "valeur" &&
+      !this.symbols.lookupFunction("valeur") &&
+      this.isInteger(targetType);
+    const characterLiteral =
+      value.kind === "StringLiteral" &&
+      [...value.value].length === 1 &&
+      areEquivalentTypes(targetType, CHARACTER_TYPE);
+    if (
+      !characterLiteral &&
+      !numericConversion &&
+      !isAssignable(valueType, targetType)
+    ) {
       throw new SemanticError(
         "Cannot assign an incompatible value to this target.",
         value.span,
@@ -88,7 +104,7 @@ export class TypeChecker {
           throw new SemanticError(
             `Variable '${expression.name}' is not declared.`,
             expression.span,
-            undeclaredVariable(expression.name),
+            undeclaredVariable(expression.name, this.school),
           );
         }
 
@@ -205,7 +221,10 @@ export class TypeChecker {
 
       case "EQUAL":
       case "NOT_EQUAL":
-        if (areEqualityComparable(leftType, rightType)) {
+        if (
+          areEqualityComparable(leftType, rightType) ||
+          (this.isTextual(leftType) && this.isTextual(rightType))
+        ) {
           return BOOLEAN_TYPE;
         }
 
@@ -215,7 +234,10 @@ export class TypeChecker {
       case "LESS_EQUAL":
       case "GREATER":
       case "GREATER_EQUAL":
-        if (areOrderedComparable(leftType, rightType)) {
+        if (
+          areOrderedComparable(leftType, rightType) ||
+          (this.school && this.isTextual(leftType) && this.isTextual(rightType))
+        ) {
           return BOOLEAN_TYPE;
         }
 
@@ -343,6 +365,8 @@ export class TypeChecker {
         );
       }
 
+      if (builtin(functionName))
+        return this.checkBuiltin(expression, scopeName, functionName, false);
       throw new SemanticError(
         `Function '${expression.callee.name}' is not declared.`,
         expression.callee.span,
@@ -381,6 +405,10 @@ export class TypeChecker {
         );
       }
 
+      if (builtin(name)) {
+        this.checkBuiltin(expression, scopeName, name, true);
+        return;
+      }
       throw new SemanticError(
         `Procedure '${expression.callee.name}' is not declared.`,
         expression.callee.span,
@@ -394,6 +422,75 @@ export class TypeChecker {
       scopeName,
       expression.span,
     );
+  }
+
+  private checkBuiltin(
+    call: CallExpression,
+    scope: string,
+    name: string,
+    procedure: boolean,
+  ): AlgoType {
+    const signature = builtin(name)!;
+    if ((signature.result === null) !== procedure)
+      throw new SemanticError(
+        procedure
+          ? `Use the result of ${name} in an expression.`
+          : `${name} is a procedure and returns no value.`,
+        call.span,
+      );
+    if (call.arguments.length !== signature.args.length)
+      throw new SemanticError(
+        `${name} expects ${signature.args.length} argument(s), received ${call.arguments.length}.`,
+        call.span,
+      );
+    const types = call.arguments.map((arg, i) => {
+      const required = signature.args[i]!;
+      const type = this.inferExpression(arg, scope);
+      const writable =
+        required === "string variable" ||
+        required === "file" ||
+        required === "text file";
+      if (writable) {
+        if (!isAssignableExpression(arg))
+          throw new SemanticError(
+            `${name} needs a writable variable here.`,
+            arg.span,
+          );
+        this.assertMutableTarget(arg, scope);
+      }
+      let valid: boolean;
+      switch (required) {
+        case "number":
+          valid = this.isNumeric(type);
+          break;
+        case "integer":
+          valid = this.isInteger(type);
+          break;
+        case "text":
+          valid = this.isTextual(type);
+          break;
+        case "string variable":
+          valid = areEquivalentTypes(type, STRING_TYPE);
+          break;
+        case "file":
+          valid = type.kind === "file";
+          break;
+        case "text file":
+          valid = type.kind === "file" && type.elementType === null;
+          break;
+      }
+      if (!valid)
+        throw new SemanticError(
+          `${name} argument ${i + 1} expects ${required}, received ${typeName(type)}.`,
+          arg.span,
+        );
+      return type;
+    });
+    return signature.result === "same"
+      ? types.reduce((a, b) =>
+          this.isReal(a) || this.isReal(b) ? REAL_TYPE : INTEGER_TYPE,
+        )
+      : (signature.result ?? NIL_TYPE);
   }
 
   private checkCallArguments(
@@ -498,7 +595,7 @@ export class TypeChecker {
         throw new SemanticError(
           `Variable '${target.name}' is not declared.`,
           target.span,
-          undeclaredVariable(target.name),
+          undeclaredVariable(target.name, this.school),
         );
       }
 

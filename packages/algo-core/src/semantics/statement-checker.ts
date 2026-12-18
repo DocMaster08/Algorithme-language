@@ -1,3 +1,5 @@
+import { isAssignableExpression } from "../frontend/ast.js";
+import { STRING_TYPE, typeName } from "./types.js";
 import type { Expression, Statement } from "../frontend/ast.js";
 
 import { SemanticError } from "../diagnostics/semantic-error.js";
@@ -48,6 +50,37 @@ export class StatementChecker {
     return alwaysReturns;
   }
 
+  private checkFileIO(
+    args: readonly Expression[],
+    scope: string,
+    read: boolean,
+  ) {
+    const first = args[0];
+    if (!first) return false;
+    const file = this.typeChecker.inferExpression(first, scope);
+    if (file.kind !== "file") return false;
+    const value = args[1];
+    if (args.length !== 2 || !value)
+      throw new SemanticError(
+        "File I/O needs a file and one value.",
+        first.span,
+      );
+    if (read && isAssignableExpression(value))
+      this.typeChecker.checkMutableTarget(value, scope);
+    const type = this.typeChecker.inferExpression(value, scope);
+    const expected = file.elementType ?? STRING_TYPE;
+    if (
+      !(read
+        ? areEquivalentTypes(type, expected)
+        : isAssignable(type, expected))
+    )
+      throw new SemanticError(
+        `Expected ${typeName(expected)} for this file.`,
+        value.span,
+      );
+    return true;
+  }
+
   private checkStatement(
     statement: Statement,
     scopeName: string,
@@ -68,6 +101,8 @@ export class StatementChecker {
         );
 
       case "WriteStatement":
+        if (this.checkFileIO(statement.arguments, scopeName, false))
+          return false;
         for (const argument of statement.arguments) {
           const type = this.typeChecker.inferExpression(argument, scopeName);
           if (type.kind === "pointer" || type.kind === "nil") {
@@ -125,6 +160,7 @@ export class StatementChecker {
       }
 
       case "ReadStatement": {
+        if (this.checkFileIO(statement.targets, scopeName, true)) return false;
         let expectedType: AlgoType | undefined;
 
         for (const target of statement.targets) {

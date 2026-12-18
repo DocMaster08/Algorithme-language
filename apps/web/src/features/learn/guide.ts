@@ -1,3 +1,10 @@
+import "./guide.css";
+import { splitDeclarations } from "@algo/core";
+import {
+  currentEdition,
+  selectEdition,
+  declarationTables,
+} from "../declarations.js";
 import { examples } from "./library.js";
 import { local, t, journal } from "./journal.js";
 import { runCase } from "./assessment.js";
@@ -6,20 +13,54 @@ import { describeRunFailure, editorText } from "../../editor/text.js";
 export function openGuide() {
   const dialog = document.querySelector<HTMLDialogElement>("#guide")!;
   dialog.innerHTML = `<div class="guide-head"><h2 id="guide-title">${t("Algorithme guide", "Guide Algorithme")}</h2><button class="plain" id="close" aria-label="${t("Close", "Fermer")}">×</button></div>
+ <div class="guide-edition"></div>
  <input type="search" autofocus placeholder="${t("Search syntax or keywords", "Chercher une notion ou un mot-clé")}" aria-label="${t("Search syntax", "Rechercher une syntaxe")}">
  <div id="chapters"></div><article></article>`;
+  const playground = !!document.querySelector("#playground-workspace");
+  if (playground) {
+    const toggle = document.createElement("button");
+    toggle.className = "plain";
+    toggle.textContent = t("Français", "English");
+    toggle.onclick = () => {
+      controller?.abort();
+      journal.language = journal.language === "fr" ? "en" : "fr";
+      openGuide();
+    };
+    dialog.querySelector("#close")!.before(toggle);
+  }
   const article = dialog.querySelector("article")!;
   const field = dialog.querySelector("input")!;
   const chapters = dialog.querySelector("#chapters")!;
   let active = 0;
   let controller: AbortController | undefined;
   function show() {
+    const school = currentEdition() === "school";
+    const version = dialog.querySelector<HTMLElement>(".guide-edition")!;
+    version.textContent = school
+      ? "V1 · Lycée · TDO / TDNT"
+      : "V2 · Faculté · type / var";
+    if (!playground) {
+      version.innerHTML = `<button class="plain" aria-pressed="${school}">V1 · Lycée</button><button class="plain" aria-pressed="${!school}">V2 · Faculté</button>`;
+      version.querySelectorAll("button").forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            selectEdition(i ? "university" : "school");
+            show();
+          }),
+      );
+    }
     controller?.abort();
     const normalize = (s: string) =>
       s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
     const query = normalize(field.value.trim());
     const matches = examples.filter((e) =>
-      normalize([...e.title, ...e.note, e.source].join(" ")).includes(query),
+      normalize(
+        [
+          ...e.title,
+          ...(school ? (e.schoolNote ?? e.note) : e.note),
+          school ? (e.schoolSource ?? e.source) : e.source,
+        ].join(" "),
+      ).includes(query),
     );
     chapters.replaceChildren();
     if (!matches.length) {
@@ -41,7 +82,7 @@ export function openGuide() {
       chapters.append(button);
     }
     const example = examples[active]!;
-    article.innerHTML = `<h3 tabindex="-1">${active + 1}. ${local(example.title)}</h3><p>${local(example.note)}</p>
+    article.innerHTML = `<h3 tabindex="-1">${active + 1}. ${local(example.title)}</h3><p>${local(school ? (example.schoolNote ?? example.note) : example.note)}</p><div class="sample-tables"></div>
    <textarea id="demo" aria-label="${t("Sample program", "Exemple de programme")}" spellcheck="false" autocapitalize="off" wrap="off"></textarea>
    <label>${t("Input · one value per line", "Entrée · une valeur par ligne")}<textarea id="sample-input" rows="2"></textarea></label>
    <div class="actions"><button class="primary" id="run-sample">${t("Run example", "Exécuter l’exemple")}</button>
@@ -49,7 +90,20 @@ export function openGuide() {
    <pre role="status"></pre>`;
     const source = article.querySelector<HTMLTextAreaElement>("#demo")!;
     const input = article.querySelector<HTMLTextAreaElement>("#sample-input")!;
-    source.value = example.source;
+    const split = school
+      ? splitDeclarations(example.schoolSource ?? example.source)
+      : undefined;
+    source.value = split?.source ?? example.source;
+    const tables = split
+      ? declarationTables(
+          article.querySelector(".sample-tables")!,
+          split.rows,
+          source.value,
+          () => tables?.mark(),
+          journal.language === "fr",
+        )
+      : undefined;
+    source.oninput = () => tables?.update(source.value);
     input.value = example.input ?? "";
     const run = article.querySelector<HTMLButtonElement>("#run-sample")!;
     const next = article.querySelector<HTMLButtonElement>("#next-example")!;
@@ -66,8 +120,17 @@ export function openGuide() {
       output.textContent = editorText[journal.language].runningOutput;
       try {
         const checked = await runCase(
-          { source: source.value, input: input.value },
+          {
+            source: source.value,
+            input: input.value,
+            ...(split ? { declarations: split.rows } : {}),
+          },
           controller.signal,
+        );
+        tables?.mark(
+          checked?.result.kind === "diagnostic"
+            ? checked.result.row
+            : undefined,
         );
         if (checked)
           output.textContent =
@@ -87,5 +150,5 @@ export function openGuide() {
     dialog.close();
   dialog.onclose = () => controller?.abort();
   show();
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
 }

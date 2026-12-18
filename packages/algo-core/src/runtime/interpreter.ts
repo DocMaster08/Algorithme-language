@@ -24,6 +24,7 @@ import {
   valuesEqual,
 } from "./operators.js";
 import {
+  checkLimit,
   finiteReal,
   initialValue,
   isComposite,
@@ -32,6 +33,9 @@ import {
   type Value,
 } from "./values.js";
 
+import { normalizeKeyword } from "../frontend/normalization.js";
+import { calculate } from "./functions.js";
+import { Files, type FileHandle } from "./files.js";
 interface Frame {
   readonly scopeName: string;
   readonly locals: Map<string, Location>;
@@ -49,7 +53,8 @@ function local(
   return {
     type,
     read: async () => value,
-    write: async (next) => {
+    write: async (next, span) => {
+      checkLimit(next, type, span);
       value = next;
     },
   };
@@ -86,6 +91,7 @@ function checkArrayIndex(
 
 function stringCharacters(
   value: Value,
+  base: bigint,
   index: bigint,
   span: SourceSpan,
 ): string[] {
@@ -93,16 +99,18 @@ function stringCharacters(
     throw new RuntimeError("Expected a string.", span);
   }
   const characters = [...value];
-  if (index < 1n || index > BigInt(characters.length)) {
+  if (index < base || index - base >= BigInt(characters.length)) {
     throw new RuntimeError(`String index ${index} is out of bounds.`, span);
   }
   return characters;
 }
 
 export class Interpreter {
+  private readonly files = new Files();
   constructor(
     private readonly symbols: SymbolTable,
     private readonly io: InterpreterIO,
+    private readonly stringBase = 1n,
   ) {}
 
   /** Execute a program with the symbol table returned by its semantic analysis. */
@@ -208,9 +216,22 @@ export class Interpreter {
       case "WriteStatement": {
         const parts: string[] = [];
         for (const argument of statement.arguments) {
-          parts.push(
-            formatOutput(await this.evaluate(argument, frame), argument.span),
-          );
+          const value = await this.evaluate(argument, frame);
+          if (
+            !parts.length &&
+            value &&
+            typeof value === "object" &&
+            value.kind === "file"
+          ) {
+            this.files.write(
+              value,
+              await this.evaluate(statement.arguments[1]!, frame),
+              false,
+              statement.span,
+            );
+            return;
+          }
+          parts.push(formatOutput(value, argument.span));
         }
         this.io.writeLine(parts.join(", "));
         return;
@@ -218,6 +239,15 @@ export class Interpreter {
       case "ReadStatement":
         for (const target of statement.targets) {
           const location = await this.locate(target, frame);
+          if (location.type.kind === "file") {
+            const file = (await readValue(location, target.span)) as FileHandle;
+            const dest = await this.locate(statement.targets[1]!, frame);
+            await dest.write(
+              this.files.read(file, false, statement.span),
+              statement.span,
+            );
+            return;
+          }
           await location.write(
             await readInput(this.io, location.type, target.span),
             target.span,
@@ -470,11 +500,11 @@ export class Interpreter {
           type: CHARACTER_TYPE,
           read: async (span) =>
             (await this.readCharacters(parent, index, span))[
-              Number(index - 1n)
+              Number(index - this.stringBase)
             ],
           write: async (value, span) => {
             const characters = await this.readCharacters(parent, index, span);
-            characters[Number(index - 1n)] = value as string;
+            characters[Number(index - this.stringBase)] = value as string;
             await parent.write(characters.join(""), span);
           },
         };
@@ -488,7 +518,12 @@ export class Interpreter {
     index: bigint,
     span: SourceSpan,
   ): Promise<string[]> {
-    return stringCharacters(await readValue(parent, span), index, span);
+    return stringCharacters(
+      await readValue(parent, span),
+      this.stringBase,
+      index,
+      span,
+    );
   }
 
   private entry(
@@ -513,10 +548,58 @@ export class Interpreter {
         if (!isComposite(container)) {
           throw new RuntimeError("Expected an array or record.", span);
         }
+        checkLimit(value, type, span);
         container.entries.set(key, value);
         await parent.write(container, span);
       },
     };
+  }
+
+  private async callBuiltin(
+    name: string,
+    call: CallExpression,
+    frame: Frame,
+  ): Promise<Value | undefined> {
+    const { span } = call;
+    const args: Value[] = [];
+    let destination: Location | undefined;
+    for (const [i, arg] of call.arguments.entries()) {
+      if (
+        (name === "lire_ligne" && i === 1) ||
+        (name === "effacer" && i === 0)
+      ) {
+        destination = await this.locate(arg, frame);
+        if (name === "effacer")
+          args.push(await readValue(destination, arg.span));
+      } else args.push(await this.evaluate(arg, frame));
+    }
+    const file = args[0] as FileHandle;
+    switch (name) {
+      case "ouvrir":
+        this.files.open(
+          String(args[0]),
+          args[1] as FileHandle,
+          String(args[2]),
+          span,
+        );
+        return;
+      case "fermer":
+        this.files.close(file, span);
+        return;
+      case "fin_fichier":
+        return this.files.end(file, span);
+      case "lire_ligne":
+        await destination!.write(this.files.read(file, true, span), span);
+        return;
+      case "ecrire_nl":
+        this.files.write(file, args[1]!, true, span);
+        return;
+      case "effacer":
+        await destination!.write(calculate(name, args, span), span);
+        return;
+      default:
+        return calculate(name, args, span);
+    }
   }
 
   private async call(
@@ -532,7 +615,9 @@ export class Interpreter {
     const name = expression.callee.normalizedName;
     const fn = this.symbols.lookupFunction(name);
     const declaration =
-      fn?.declaration ?? this.symbols.lookupProcedure(name)!.declaration;
+      fn?.declaration ?? this.symbols.lookupProcedure(name)?.declaration;
+    if (!declaration)
+      return this.callBuiltin(normalizeKeyword(name), expression, caller);
     const frame: Frame = fn
       ? { scopeName: `function:${name}`, functionName: name, locals: new Map() }
       : { scopeName: `procedure:${name}`, locals: new Map() };

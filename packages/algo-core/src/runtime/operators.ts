@@ -31,8 +31,13 @@ export function compareOrdered(
     return compareNumbers(left, right);
   }
   if (typeof left === "string" && typeof right === "string") {
-    // Character literals and inputs contain one Unicode code point.
-    return left.codePointAt(0)! - right.codePointAt(0)!;
+    const a = [...left],
+      b = [...right];
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      const delta = a[i]!.codePointAt(0)! - b[i]!.codePointAt(0)!;
+      if (delta) return delta;
+    }
+    return a.length - b.length;
   }
   throw new RuntimeError("Expected numeric or character operands.", span);
 }

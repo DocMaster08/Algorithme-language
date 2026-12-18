@@ -238,6 +238,8 @@ export type PrimitiveTypeName =
 export interface PrimitiveTypeReference extends AstNode {
   readonly kind: "PrimitiveType";
   readonly name: PrimitiveTypeName;
+  readonly maxLength?: bigint;
+  readonly unsigned?: boolean;
 }
 
 export interface NamedTypeReference extends AstNode {
@@ -262,7 +264,12 @@ export interface PointerTypeReference extends AstNode {
   readonly target: TypeReference;
 }
 
+export interface FileTypeReference extends AstNode {
+  readonly kind: "FileType";
+  readonly elementType: TypeReference | null;
+}
 export type TypeReference =
+  | FileTypeReference
   | PrimitiveTypeReference
   | NamedTypeReference
   | ArrayTypeReference

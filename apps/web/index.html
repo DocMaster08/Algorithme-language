@@ -41,19 +41,34 @@
       <div class="intro">
         <div>
           <h1>Playground</h1>
-          <p>Write and run Algorithme programs in your browser.</p>
+          <p id="edition-note"></p>
         </div>
-        <div class="example-picker">
-          <label for="examples">Examples</label>
-          <select id="examples">
-            <option value="" disabled>Choose an example</option>
-            <option value="hello">Hello, Algo!</option>
-            <option value="list">Linked list</option>
-            <option value="array">Dynamic array</option>
-          </select>
+        <div class="playground-tools">
+          <div class="edition" role="group" aria-label="Algorithme version">
+            <button type="button" data-edition="school">V1 · Lycée</button>
+            <button type="button" data-edition="university">
+              V2 · Faculté
+            </button>
+          </div>
+          <button type="button" class="button button-open" id="reference">
+            Syntax guide
+          </button>
+          <div class="example-picker">
+            <label for="examples">Examples</label>
+            <select id="examples">
+              <option value="" disabled>Choose an example</option>
+              <option value="hello">Hello, Algo!</option>
+              <option value="prices">Weekly prices</option>
+              <option value="spaces">Remove spaces</option>
+              <option value="files">Text files</option>
+              <option value="list">Linked list</option>
+              <option value="array">Dynamic array</option>
+            </select>
+          </div>
         </div>
       </div>
-
+      <div id="declarations" hidden></div>
+      <dialog id="guide" aria-labelledby="guide-title"></dialog>
       <div id="playground-workspace"></div>
     </main>
     <script type="module" src="/src/features/playground/main.ts"></script>

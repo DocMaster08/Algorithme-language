@@ -124,7 +124,9 @@ export class TypeResolver {
       case "PrimitiveType":
         switch (reference.name) {
           case "ENTIER":
-            return INTEGER_TYPE;
+            return reference.unsigned
+              ? { ...INTEGER_TYPE, unsigned: true }
+              : INTEGER_TYPE;
           case "REEL":
             return REAL_TYPE;
           case "BOOLEEN":
@@ -132,9 +134,19 @@ export class TypeResolver {
           case "CARACTERE":
             return CHARACTER_TYPE;
           case "CHAINE":
-            return STRING_TYPE;
+            return reference.maxLength !== undefined
+              ? { ...STRING_TYPE, maxLength: reference.maxLength }
+              : STRING_TYPE;
         }
 
+      case "FileType": {
+        const elementType = reference.elementType
+          ? this.resolveTypeReference(reference.elementType)
+          : null;
+        if (elementType?.kind === "file" || elementType?.kind === "pointer")
+          throw new SemanticError("Invalid file element type.", reference.span);
+        return { kind: "file", elementType };
+      }
       case "NamedType":
         return this.resolveNamedType(
           reference.normalizedName,
@@ -254,7 +266,7 @@ export class TypeResolver {
 
     const elementType = this.resolveTypeReference(reference.elementType);
 
-    if (elementType.kind === "array") {
+    if (elementType.kind === "file" || elementType.kind === "array") {
       throw new SemanticError(
         "Arrays cannot contain other arrays as elements.",
         reference.elementType.span,

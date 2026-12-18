@@ -2,6 +2,20 @@ import linkedList from "../../../../../examples/linked-list.algo?raw";
 import dynamicArray from "../../../../../examples/dynamic-array.algo?raw";
 import { mountWorkspace } from "../../editor/workspace.js";
 
+import {
+  assembleDeclarations,
+  splitDeclarations,
+  type Edition,
+  type DeclarationRow,
+} from "@algo/core";
+import {
+  declarationTables,
+  currentEdition,
+  selectEdition,
+} from "../declarations.js";
+import { openGuide } from "../learn/guide.js";
+import "./playground.css";
+
 const starter = [
   "Algorithme Bonjour",
   "var",
@@ -17,6 +31,58 @@ const starter = [
 
 const examples = {
   hello: { filename: "bonjour.algo", source: starter, input: "" },
+  prices: {
+    filename: "prix.algo",
+    input: "12500\n5410\n3000\n4320\n10235\n44500\n2000",
+    source: `Algorithme Somme
+type
+    Tab = tableau [0..6] de entier
+var
+    T: Tab
+    i, s: entier
+Début
+    s ← 0
+    Pour i de 0 à 6 faire
+        Lire(T[i])
+        s ← s + T[i]
+    Fin pour
+    Écrire(s)
+Fin`,
+  },
+  spaces: {
+    filename: "espaces.algo",
+    input: "Algo en Tunisie",
+    source: `Algorithme SuperFlux
+var
+    ch: chaine
+Début
+    Lire(ch)
+    Tant que Pos(" ", ch) ≠ -1 Faire
+        Effacer(ch, Pos(" ", ch), Pos(" ", ch) + 1)
+    Fin tant que
+    Écrire(ch)
+Fin`,
+  },
+  files: {
+    filename: "notes.algo",
+    input: "",
+    source: `Algorithme Notes
+var
+    f: fichier texte
+    ch: chaine
+Début
+    Ouvrir("notes.txt", f, "w")
+    Écrire_nl(f, "14.5")
+    Écrire_nl(f, "17")
+    Fermer(f)
+    Ouvrir("notes.txt", f, "r")
+    Tant que Non Fin_fichier(f) Faire
+        Lire_ligne(f, ch)
+        Écrire(Valeur(ch))
+    Fin tant que
+    Fermer(f)
+Fin`,
+  },
   list: { filename: "linked-list.algo", source: linkedList, input: "" },
   array: { filename: "dynamic-array.algo", source: dynamicArray, input: "4" },
 } as const;
@@ -25,24 +91,93 @@ const examplesSelect = document.querySelector<HTMLSelectElement>("#examples")!;
 const openButton = document.querySelector<HTMLButtonElement>("#open-file")!;
 const fileInput = document.querySelector<HTMLInputElement>("#file")!;
 let revision = 0;
+let rows: DeclarationRow[] = [];
+let filename = "";
+// Preserve formatting, comments and table-only details on an unedited round trip.
+type View = { source: string; rows: DeclarationRow[] };
+let otherView: View | undefined;
+const panel = document.querySelector<HTMLElement>("#declarations")!;
+let tables: ReturnType<typeof declarationTables> | undefined;
+const school = () => currentEdition() === "school";
+function changed() {
+  otherView = undefined;
+  revision++;
+  examplesSelect.value = "";
+  tables?.mark();
+  workspace.stop();
+}
 const workspace = mountWorkspace(
   document.querySelector<HTMLElement>("#playground-workspace")!,
   document.querySelector<HTMLButtonElement>("#run")!,
   {
     language: "en",
-    onChange(_, field) {
+    declarations: () => (school() ? rows : undefined),
+    markRow: (index) => tables?.mark(index),
+    onChange(draft, field) {
       if (field !== "source") return;
-      revision++;
-      examplesSelect.value = "";
+      changed();
+      tables?.update(draft.source);
     },
   },
 );
 
+function load(
+  program: { filename: string; source: string; input: string },
+  restore?: View,
+) {
+  otherView = undefined;
+  filename = program.filename;
+  const split =
+    restore ??
+    (school()
+      ? splitDeclarations(program.source)
+      : { source: program.source, rows: [] });
+  rows = split.rows;
+  panel.hidden = !school();
+  if (!school()) panel.replaceChildren();
+  tables = school()
+    ? declarationTables(panel, rows, split.source, changed)
+    : undefined;
+  workspace.load({ ...program, source: split.source });
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-edition]")
+    .forEach((b) =>
+      b.setAttribute(
+        "aria-pressed",
+        String(currentEdition() === b.dataset.edition),
+      ),
+    );
+  document.querySelector("#edition-note")!.textContent = school()
+    ? "Declare objects in TDO and new types in TDNT. String indices start at 0."
+    : "Declare types and variables in your code. String indices start at 1.";
+}
+for (const button of document.querySelectorAll<HTMLButtonElement>(
+  "[data-edition]",
+)) {
+  button.onclick = () => {
+    const next = button.dataset.edition as Edition;
+    if (next === currentEdition()) return;
+    const { source, input } = workspace.getDraft();
+    const combined = school() ? assembleDeclarations(source, rows) : undefined;
+    if (combined?.issue) {
+      tables?.mark(combined.issue.row);
+      workspace.showError(combined.issue.message);
+      return;
+    }
+    revision++;
+    selectEdition(next);
+    const previous = { source, rows };
+    load({ filename, source: combined?.source ?? source, input }, otherView);
+    otherView = previous;
+  };
+}
+document.querySelector<HTMLButtonElement>("#reference")!.onclick = () =>
+  openGuide();
 examplesSelect.addEventListener("change", () => {
   const program = examples[examplesSelect.value as keyof typeof examples];
   if (program) {
     revision++;
-    workspace.load(program);
+    load(program);
   }
 });
 
@@ -56,7 +191,7 @@ fileInput.addEventListener("change", async () => {
     const content = await file.text();
     if (revision !== requestedRevision) return;
     examplesSelect.value = "";
-    workspace.load({ filename: file.name, source: content, input: "" });
+    load({ filename: file.name, source: content, input: "" });
     workspace.focusSource();
   } catch {
     if (revision === requestedRevision)
@@ -65,4 +200,4 @@ fileInput.addEventListener("change", async () => {
 });
 
 examplesSelect.value = "hello";
-workspace.load(examples.hello);
+load(examples.hello);
