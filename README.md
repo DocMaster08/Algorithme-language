@@ -19,7 +19,7 @@ Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** 
 
 After a failed run, **Go to error** selects the reported location in the editor. **Tab** inserts four spaces, **Shift+Tab** removes indentation, and **Esc** followed by **Tab** moves focus out of the editor.
 
-**Learn** (`learn.html`) starts the 3ème SI course in English or French. Draw a disk, declare Pi in the TDO and track a variable in memory. The three lessons have four interactive steps each. You can switch languages, resume an unfinished step or retry a completed one without losing credit. The course guide uses Lycée declarations and leaves your Playground edition unchanged.
+**Learn** (`learn.html`) starts the 3ème SI course in English or French. Draw a disk, declare Pi in the TDO and track a variable in memory. Continue with simple data types, input and output, and built-in functions. The six lessons cover 30 interactive steps, including a score program you can assemble and run. You can switch languages, resume an unfinished step or retry a completed one without losing credit. The course guide uses Lycée declarations and leaves your Playground edition unchanged.
 
 **Practice** (`practice.html`) contains the original algorithm map, guided exercises and challenges. The exercises keep their Faculté indexing. Old Learn links to the map, problems and reviews open the corresponding Practice screen.
 
