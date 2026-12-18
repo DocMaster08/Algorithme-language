@@ -8,6 +8,7 @@ export interface Attempt {
   mistake?: number;
   hint?: boolean;
   input?: string;
+  conditions?: string[];
   tenth?: number;
 }
 interface Progress {
@@ -51,7 +52,10 @@ export function loadProgress(): Progress {
       )
         attempt.mistake = entry.mistake;
       if (
-        (id === "read" || id === "program") &&
+        (id === "read" ||
+          id === "program" ||
+          id === "parityCode" ||
+          id === "signCode") &&
         typeof entry.input === "string"
       )
         attempt.input = entry.input.slice(0, 8);
@@ -62,6 +66,13 @@ export function loadProgress(): Progress {
         entry.tenth <= 10
       )
         attempt.tenth = entry.tenth;
+      if (id === "parityCode" || id === "signCode") {
+        attempt.conditions = [0, 1].map((i) =>
+          typeof entry.conditions?.[i] === "string"
+            ? entry.conditions[i].slice(0, 80)
+            : "",
+        );
+      }
       attempt.hint = entry.hint === true;
       result.attempts[id] = attempt;
     }
@@ -89,8 +100,7 @@ export function resume(progress: Progress, ids: StepId[] = path) {
 export function pick(id: StepId, attempt: Attempt, index: number) {
   if (
     finished(id, attempt) ||
-    id === "declare" ||
-    id === "read" ||
+    !steps[id].answer.length ||
     !Number.isInteger(index) ||
     index < 0
   )

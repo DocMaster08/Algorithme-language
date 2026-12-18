@@ -1,0 +1,309 @@
+.chapter-block + .chapter-block {
+  margin-top: 30px;
+}
+.chapter-block .lesson-icon {
+  font-weight: 700;
+}
+.chapter-block:last-of-type .lesson-icon {
+  font: 700 22px var(--mono);
+}
+.chapter-title,
+.path-history,
+.try-input,
+.try-input label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.chapter-title {
+  margin-bottom: 11px;
+}
+.chapter-title h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--teal);
+}
+.chapter-title span,
+.chapter-title a {
+  font: 600 13px var(--mono);
+  color: var(--muted);
+}
+.chapter-title span {
+  margin-left: auto;
+}
+.chapter-title a {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.experiment.decision {
+  gap: 16px;
+  padding: 20px;
+}
+.decision-tag {
+  font: 600 18px var(--mono);
+  color: #125347;
+  background: var(--paper);
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid #bed4c8;
+}
+.axis {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  max-width: 440px;
+  width: 100%;
+  isolation: isolate;
+  position: relative;
+}
+.axis::before {
+  position: absolute;
+  content: "";
+  top: 10px;
+  left: 5%;
+  right: 5%;
+  height: 2px;
+  background: #63998b;
+  z-index: -1;
+}
+.axis span {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  color: #345657;
+  font: 600 14px var(--mono);
+}
+.axis span::before {
+  content: "";
+  display: block;
+  width: 10px;
+  height: 10px;
+  margin: 6px 0;
+  border: 2px solid #40756d;
+  border-radius: 50%;
+  background: #fffefa;
+  box-sizing: border-box;
+}
+.axis .boundary::before {
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+.axis .marker::before {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border-radius: 50%;
+  transform: none;
+  background: #fbbb64;
+  border-color: #813b15;
+}
+.axis .marker {
+  color: #80370b;
+}
+.path-history {
+  justify-content: center;
+  gap: 6px;
+}
+.path-history:empty,
+#case-result:empty {
+  display: none;
+}
+.path-history span {
+  background: #deefde;
+  border-radius: 8px;
+  color: #195a44;
+  padding: 7px 10px;
+  font: 600 13px var(--mono);
+  overflow-wrap: anywhere;
+}
+.decision-code {
+  gap: 5px;
+  align-items: stretch;
+  width: 100%;
+  text-align: left;
+}
+.decision .decision-code {
+  max-width: 400px;
+}
+.student .decision-code code {
+  font: 500 15px/1.55 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #eff6ea;
+}
+.decision-code mark {
+  background: #ffdd9f;
+  color: #374021;
+  border-radius: 4px;
+  padding: 2px;
+}
+.truth {
+  width: min(100%, 440px);
+  background: #fffefa;
+  text-align: center;
+  border-collapse: collapse;
+  border-radius: 10px;
+  overflow: hidden;
+  table-layout: fixed;
+  font: 600 15px var(--mono);
+}
+.truth th,
+.truth td {
+  padding: 10px 5px;
+  border-bottom: 1px solid #dbe7dc;
+  color: #245345;
+  overflow-wrap: anywhere;
+}
+.truth th {
+  background: #d9ebdc;
+}
+.trace-tree {
+  display: grid;
+  width: min(100%, 440px);
+  gap: 6px;
+}
+.trace-tree > div {
+  display: grid;
+  grid-template-columns: 1.5fr 0.55fr 1fr;
+  align-items: center;
+  padding: 13px 10px;
+  gap: 8px;
+  background: #fffefa;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.trace-tree .testing {
+  border-color: #cb8a3d;
+  background: #fff3dd;
+}
+.trace-tree .taken {
+  border-color: #368666;
+  background: #d2f0d0;
+}
+.trace-tree .skipped {
+  background: #f2f6f4;
+  color: #52655e;
+}
+.trace-tree .skipped b {
+  text-decoration: line-through;
+}
+.trace-tree span {
+  text-align: center;
+}
+.trace-tree b {
+  text-align: right;
+}
+.challenge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.challenge .predicate {
+  width: min(200px, 43%);
+  border: 1px solid #b5e4d0;
+  color: #173d36;
+  background: #edfff5;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: 600 15px var(--mono);
+}
+.challenge .predicate:focus {
+  outline: 3px solid #ffd586;
+}
+.challenge .predicate[aria-invalid="true"] {
+  background: #fff0d8;
+}
+.try-input {
+  gap: 8px;
+}
+.try-input label {
+  font: 700 16px var(--mono);
+}
+.try-input .primary {
+  margin-left: auto;
+}
+.try-input #sample-n {
+  border: 1px solid #7ca597;
+  border-radius: 8px;
+  width: 96px;
+  padding: 9px;
+  font: 16px var(--mono);
+  color: var(--ink);
+}
+.try-input button {
+  min-height: 42px;
+}
+.path-history.cases {
+  justify-content: start;
+}
+.cases span:not(.passed) {
+  background: #eef1eb;
+  color: #52645e;
+}
+.cases span.failed {
+  color: #80370b;
+  background: #ffe9c5;
+}
+#case-result {
+  padding: 11px 14px;
+  border-radius: 8px;
+  background: #eff4ee;
+  color: #184d44;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+@media (max-width: 620px) {
+  .experiment.decision {
+    padding: 14px 8px;
+  }
+  .decision-code {
+    padding: 12px;
+  }
+  .student .decision-code code,
+  .student .trace-tree code,
+  .truth {
+    font-size: 13px;
+  }
+  .trace-tree > div {
+    gap: 4px;
+    font-size: 12px;
+    padding: 10px 5px;
+  }
+  .student .decision-options .token {
+    flex-basis: auto;
+    min-height: 46px;
+    font-size: 14px;
+  }
+  .try-input .primary {
+    width: 100%;
+  }
+  .challenge .predicate {
+    width: min(145px, 48%);
+    font-size: 16px;
+  }
+  .path-history span {
+    font-size: 12px;
+  }
+  .axis span {
+    font-size: 12px;
+  }
+  .trays.pairs {
+    display: flex;
+    gap: 4px;
+  }
+  .chapter-title h3 {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 375px) {
+  .challenge .predicate:nth-of-type(2) {
+    width: 37%;
+  }
+  .challenge .predicate:first-of-type {
+    width: 51%;
+  }
+}

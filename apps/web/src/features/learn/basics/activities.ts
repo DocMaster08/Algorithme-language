@@ -1,3 +1,8 @@
+import {
+  conditionalActivity,
+  conditionalPrompt,
+  isConditional,
+} from "./conditions.js";
 import { labActivity, nextPrompt } from "./lab.js";
 import { continuation } from "./continuation.js";
 import { t, local } from "../journal.js";
@@ -46,6 +51,8 @@ export function feedback(id: StepId, attempt: Attempt, replay: boolean) {
     return local(step.retry ?? step.start);
   }
   if (attempt.hint) return local(step.hint);
+  if (attempt.position && isConditional(id))
+    return conditionalPrompt(id, attempt.position) ?? local(step.start);
   if (attempt.position && Object.hasOwn(continuation, id))
     return (
       nextPrompt(id as keyof typeof continuation, attempt.position) ??
@@ -131,6 +138,7 @@ export function activity(
   replay: boolean,
   initial: number,
 ) {
+  if (isConditional(id)) return conditionalActivity(id, attempt);
   const done = finished(id, attempt);
   const position = attempt.position;
   const sequence: readonly number[] = steps[id].answer;

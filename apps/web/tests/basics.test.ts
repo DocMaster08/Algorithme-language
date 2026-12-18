@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { lessons, path, steps } from "../src/features/learn/basics/course.js";
+import {
+  chapters,
+  chapterFor,
+  lessons,
+  path,
+  steps,
+} from "../src/features/learn/basics/course.js";
 import {
   checkDeclaration,
   checkInput,
@@ -31,6 +37,9 @@ it("offers every step exactly once, in course order, with both translations", ()
     "types",
     "io",
     "functions",
+    "conditions",
+    "parity",
+    "sign",
   ]);
   expect(path).toEqual(Object.keys(steps));
   for (const id of path) {
@@ -39,7 +48,7 @@ it("offers every step exactly once, in course order, with both translations", ()
       expect(pair).toHaveLength(2);
       for (const text of pair) expect(text.trim()).not.toBe("");
     }
-    if (id === "declare" || id === "read") continue;
+    if (!answer.length) continue;
     const attempt = fresh();
     for (const index of answer) {
       expect(finished(id, attempt)).toBe(false);
@@ -167,7 +176,7 @@ it("opens lesson 1.4 after upgrading a completed three-lesson course", () => {
   expect(resume(progress)).toBe("groups");
   expect(progress.fields).toEqual(["Pi", "3,14"]);
   expect(old.every((id) => progress.attempts[id]?.completed)).toBe(true);
-  expect(path).toHaveLength(30);
+  expect(chapters[0]!.steps).toHaveLength(30);
 });
 
 it("validates the Lire activity and keeps its input separate from a program experiment", () => {
@@ -207,4 +216,56 @@ it("can pick Faux twice on separate turns of the logic activity", () => {
   const attempt = fresh();
   for (const index of [1, 0, 1]) pick("logic", attempt, index);
   expect(attempt.completed).toBe(true);
+});
+
+it("continues after the old 30-step course, with distinct chapter recaps and stable URLs", () => {
+  const [first, second] = chapters;
+  expect(first!.recap).toBe("#recap");
+  expect(second!.recap).toBe("#recap/2");
+  expect(second!.steps).toHaveLength(12);
+  expect(new Set(path).size).toBe(42);
+  expect(chapterFor("upper")).toBe(first);
+  expect(chapterFor("compareScore")).toBe(second);
+  const progress = loadProgress();
+  for (const id of first!.steps)
+    progress.attempts[id] = {
+      position: steps[id].answer.length || 1,
+      completed: true,
+    };
+  progress.last = "upper";
+  saveProgress(progress);
+  expect(resume(loadProgress())).toBe("compareScore");
+});
+
+it("keeps both condition drafts and the current trace through reloads and retries", () => {
+  const progress = loadProgress();
+  progress.attempts.parityCode = {
+    ...fresh(),
+    conditions: ["n MOD 2 = 1", ""],
+    input: "7",
+  };
+  progress.attempts.signCode = {
+    ...fresh(),
+    completed: true,
+    conditions: ["n < 0", "n >= 0"],
+    input: "-2",
+  };
+  progress.last = "route";
+  const trace = (progress.attempts.route = fresh());
+  for (const k of [0, 1, 0, 1]) pick("route", trace, k);
+  pick("route", trace, 0);
+  saveProgress(progress);
+  const restored = loadProgress();
+  expect(resume(restored)).toBe("route");
+  expect(restored.attempts.parityCode?.conditions?.[0]).toBe("n MOD 2 = 1");
+  expect(restored.attempts.signCode).toMatchObject({
+    completed: true,
+    conditions: ["n < 0", "n >= 0"],
+    input: "-2",
+  });
+  expect(restored.attempts.route).toMatchObject({ position: 4, mistake: 0 });
+  pick("route", restored.attempts.route!, 1);
+  expect(restored.attempts.route?.completed).toBe(true);
+  pick("parityCode", restored.attempts.parityCode!, 0);
+  expect(restored.attempts.parityCode?.completed).toBe(false);
 });
