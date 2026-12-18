@@ -1,388 +1,194 @@
 import "./styles.css";
-import { describeRunFailure, type Language } from "../../editor/text.js";
-import type { RunResult } from "../../execution/protocol.js";
-import { runCase } from "./assessment.js";
-import { fresh, restore, save } from "./progress.js";
-import {
-  initialLine,
-  isUpdate,
-  readTrace,
-  searchProgram,
-  type Trace,
-} from "./search.js";
+import "./course.css";
+import { topics, problems, challenges, type Problem } from "./course.js";
+import { t, local, journal, persist, dueItems } from "./journal.js";
+import { openGuide } from "./guide.js";
+import { binary } from "./binary.js";
+import { practice } from "./practice.js";
+import { restore } from "./progress.js";
 
-const node = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.getElementById(id) as T;
-let state = restore();
-let trace: Trace | undefined;
-let failure: Exclude<RunResult, { kind: "done" }> | "assignment" | undefined;
-let pending: AbortController | undefined;
-const t = (en: string, fr: string) => (state.language === "fr" ? fr : en);
-const action = node<HTMLButtonElement>("action");
-const input = node<HTMLInputElement>("line");
-const choices = ["first", "second", "both"] as const;
-const radios = choices.map((choice) => {
-  const label = document.createElement("label");
-  const radio = document.createElement("input");
-  radio.type = "radio";
-  radio.name = "prediction";
-  radio.value = choice;
-  const caption = document.createElement("span");
-  label.append(radio, caption);
-  node("choices").append(label);
-  radio.addEventListener("change", () => {
-    state.choice = choice;
-    save(state);
-    render();
-  });
-  return { radio, caption };
-});
-
-function drawTrace() {
-  const container = node("trace");
-  container.replaceChildren();
-  if (!trace) return;
-  const table = document.createElement("table");
-  table.createCaption().textContent = t(
-    "Start of each iteration",
-    "Début de chaque itération",
+const app = document.querySelector("main")!;
+const get = (id: string) => document.getElementById(id)!;
+let view: { dispose(): void; translate(): void } | undefined;
+const foundations: Record<string, string> = {
+  search: "maximum",
+  sorting: "maximum",
+  lists: "copy",
+};
+const belongs = (item: Problem) => topics.find((g) => g.items.includes(item))!;
+const done = (item: Problem) => !!journal.entries[item.id]?.passed;
+function stage(item: Problem) {
+  const entry = journal.entries[item.id];
+  if (done(item))
+    return challenges.includes(item) && entry?.independent
+      ? t("Solved independently", "Résolu en autonomie")
+      : t("Practiced", "Entraînement réussi");
+  if (challenges.includes(item)) return t("Challenge", "Défi");
+  const current = item.id === "find9" ? restore().stage : entry?.stage;
+  if (current === "edit" || current === "code")
+    return t("Practice", "Pratiquer");
+  if (current === "repeat" || current === "observe")
+    return t("Observe", "Observer");
+  return t("Predict", "Prévoir");
+}
+function dashboard() {
+  const completed = problems.filter(done).length;
+  const recent = problems.find((p) => p.id === journal.last);
+  const resume =
+    recent && !done(recent)
+      ? recent
+      : (problems.find((p) => !done(p)) ?? recent ?? problems[0]!);
+  const now = new Date();
+  const today =
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
+  const daily = challenges[today % challenges.length]!;
+  const due = dueItems();
+  const attempts = journal.attempts.filter(
+    (a) => now.getTime() - a.time < 7 * 86400000,
   );
-  const header = table.createTHead().insertRow();
-  for (const title of [
-    t("Iteration", "Tour"),
-    "lo",
-    "milieu",
-    "hi",
-    t("Comparison", "Comparaison"),
-  ]) {
-    const th = document.createElement("th");
-    th.scope = "col";
-    th.textContent = title;
-    header.append(th);
-  }
-  const body = table.createTBody();
-  trace.rows.forEach((row, i) => {
-    const tr = body.insertRow();
-    for (const value of [i + 1, row.lo, row.mid, row.hi, `${row.value} < 9`])
-      tr.insertCell().textContent = String(value);
-  });
-  container.append(table);
+  const reviews = new Set(
+    attempts.filter((a) => a.review && a.success).map((a) => a.id),
+  );
+  const passed = new Set(
+    attempts.filter((a) => a.success && !a.review).map((a) => a.id),
+  );
+  const nextDue = Math.min(
+    ...Object.values(journal.entries).map((e) => e.due ?? Infinity),
+  );
+  const heroLabel =
+    completed === problems.length
+      ? t("Practice again", "Reprendre")
+      : recent
+        ? t("Continue learning", "Continuer")
+        : t("Start learning", "Commencer");
+  const topic = belongs(resume);
+  document.title = t(
+    "Skill map · Algorithme",
+    "Carte des compétences · Algorithme",
+  );
+  app.innerHTML = `<div class="map-heading"><h1>${t("Algorithm practice", "Pratique des algorithmes")}</h1><div class="overall"><strong>${completed} / ${problems.length}</strong> ${t("completed", "terminés")}<progress value="${completed}" max="${problems.length}" aria-label="${t("Overall progress", "Progression globale")}"></progress></div></div>
+ <div class="dashboard"><div class="path">
+ <section class="hero"><div class="hero-content"><p class="kicker">${local(topic.title)} · ${stage(resume)}</p>
+ <h2>${local(resume.title)}</h2><p>${local(resume.goal)}</p>
+ <a class="launch" href="#${done(resume) ? "review/" : ""}${resume.id}">${heroLabel} <span>→</span></a></div>
+ <div class="histogram" aria-hidden="true">${[21, 34, 27, 53, 47, 71, 65, 88, 100].map((h) => `<i style="height:${h}%"></i>`).join("")}</div></section>
+ <div class="map-title"><h2>${t("Skill map", "Carte des compétences")}</h2><span>${t("Select any lesson or challenge", "Choisissez une leçon ou un défi")}</span></div>
+ <div class="map-grid">${topics
+   .map((group) => {
+     const count = group.items.filter(done).length;
+     return `<section class="skill ${group === topic ? "current" : ""}"><div class="skill-head"><span class="symbol" aria-hidden="true">${group.symbol}</span><h3>${local(group.title)}</h3><small>${count}/${group.items.length}</small></div>
+ <div class="segments" aria-hidden="true">${group.items.map((p) => `<i class="${done(p) ? "won" : ""}"></i>`).join("")}</div>
+ ${group.items
+   .map(
+     (
+       p,
+     ) => `<a href="#${p.id}" class="row ${p === resume ? "here" : ""}"><span class="dot" aria-hidden="true">${done(p) ? "✓" : journal.entries[p.id] ? "◐" : "○"}</span>
+ <span>${local(p.title)}${done(p) ? `<small> · ${stage(p)}</small>` : ""}</span>
+ ${challenges.includes(p) ? `<small class="challenge">${t("Challenge", "Défi")}</small>` : "<b>›</b>"}</a>`,
+   )
+   .join("")}</section>`;
+   })
+   .join("")}</div></div>
+ <aside class="rail">
+ <section><div class="rail-title"><h2>${t("Today’s review", "Révisions du jour")}</h2><b>${due.length}</b></div>
+ ${due.length ? due.map((p) => `<a class="review-link" href="#review/${p.id}">${local(p.title)} →</a>`).join("") : `<p>${Number.isFinite(nextDue) ? t("Next review on ", "Prochaine révision le ") + new Date(nextDue).toLocaleDateString(journal.language, { day: "numeric", month: "long" }) : t("Finish a problem to schedule a fresh attempt. Hinted solutions return sooner.", "Terminez un exercice pour planifier une révision. Avec un indice, la révision arrive plus tôt.")}</p>`}
+ </section>
+ <section class="daily"><p class="kicker">${t("Daily puzzle", "Défi du jour")}</p><h2>${local(daily.title)}</h2><p>${local(daily.goal)}</p>
+ <a href="#${done(daily) ? "review/" : ""}${daily.id}">${t("Try the puzzle", "Essayer le défi")} →</a></section>
+ <section><h2>${t("Last 7 days", "7 derniers jours")}</h2>
+ <dl>${[
+   [t("Problems solved", "Exercices réussis"), passed.size],
+   [
+     t("Without hints", "Sans indice"),
+     new Set(
+       attempts
+         .filter((a) => a.success && !a.helped && !a.review)
+         .map((a) => a.id),
+     ).size,
+   ],
+   [t("Reviews passed", "Révisions réussies"), reviews.size],
+ ]
+   .map(([label, n]) => `<div><dt>${label}</dt><dd>${n}</dd></div>`)
+   .join("")}</dl></section>
+ <section class="quick"><h2>${t("Algorithme guide", "Guide Algorithme")}</h2><p>${t("Look up a keyword or run a short example while you practice.", "Cherchez un mot-clé ou exécutez un exemple pendant un exercice.")}</p><button class="plain" id="course">${t("Browse examples", "Parcourir les exemples")} →</button></section></aside></div>`;
+  get("course").onclick = openGuide;
 }
-
-function drawArray() {
-  const lo = trace?.lo ?? "1";
-  node("cell2").textContent = String(state.second);
-  for (const pos of [1, 2]) {
-    const cell = node("cell" + pos);
-    const predicted =
-      state.stage === "predict" &&
-      (state.choice === "both" || state.choice === choices[pos - 1]);
-    cell.classList.toggle("predicted", predicted);
-    cell.classList.toggle("discarded", lo === "2" && pos === 1);
-    const markers = [];
-    if (String(pos) === lo) markers.push("lo");
-    if (pos === 1 && lo === "1") markers.push("milieu");
-    if (pos === 2) markers.push("hi");
-    const labels = node("labels" + pos);
-    labels.textContent =
-      lo === "2" && pos === 1 ? t("ruled out", "écartée") : markers.join(" · ");
-    labels.classList.toggle("pointer", markers.length > 0);
-  }
-  node("range-note").textContent =
-    state.stage === "predict" && state.choice
-      ? t(
-          "Outlined cells show your prediction.",
-          "Le contour indique votre prévision.",
-        )
-      : trace?.outcome === "repeat"
-        ? t(
-            "Same bounds on both iterations · lo: 1 → 1",
-            "Mêmes bornes aux deux tours · lo : 1 → 1",
-          )
-        : lo === "2"
-          ? t(
-              "One candidate remains · lo: 1 → 2",
-              "Une seule position restante · lo : 1 → 2",
-            )
-          : trace?.outcome === "outside"
-            ? t(
-                "Lower bound outside the array",
-                "Borne inférieure hors du tableau",
-              )
-            : t(
-                "lo and hi mark the ends of the search range.",
-                "lo et hi délimitent la zone de recherche.",
-              );
-}
-
-function feedback() {
-  if (failure === "assignment")
-    return t(
-      "Edit one assignment to lo, for example lo <- milieu followed by your adjustment.",
-      "Modifiez une affectation à lo, par exemple lo <- milieu suivi de votre modification.",
+function labels() {
+  document.documentElement.lang = journal.language;
+  get("nav").ariaLabel = t("Main navigation", "Navigation principale");
+  get("learn").textContent = t("Learn", "Apprendre");
+  get("play").textContent = t("Playground", "Bac à sable");
+  get("reference").textContent = t("Syntax guide", "Guide de syntaxe");
+  document.querySelector(".language")!.ariaLabel = t(
+    "Lesson language",
+    "Langue de la leçon",
+  );
+  for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-lang]"))
+    btn.setAttribute(
+      "aria-pressed",
+      String(btn.dataset.lang === journal.language),
     );
-  if (failure) return describeRunFailure(failure, state.language);
-  if (!trace) return "";
-  switch (trace.outcome) {
-    case "repeat":
-      if (state.stage === "edit")
-        return t(
-          "The lower bound is still 1. Replay from the start after changing the update.",
-          "La borne inférieure vaut toujours 1. Modifiez la ligne, puis rejouez depuis le début.",
-        );
-      if (state.choice === "second")
-        return t(
-          "You picked the range we want. Which part of the assignment would make that happen?",
-          "Vous avez choisi la zone souhaitée. Comment modifier l’affectation pour l’obtenir ?",
-        );
-      if (state.choice === "both")
-        return t(
-          "You spotted the repeat. Which position can you safely discard?",
-          "Vous avez repéré la répétition. Quelle position pouvez-vous écarter ?",
-        );
-      return t(
-        "Position 2 is still inside the range. Which position did the comparison actually rule out?",
-        "La position 2 est toujours dans la zone de recherche. Quelle position la comparaison permet-elle d’écarter ?",
-      );
-    case "outside":
-      return t(
-        `lo became ${trace.lo}. Keep the candidate inside positions 1 and 2.`,
-        `lo vaut maintenant ${trace.lo}. Gardez la position candidate entre 1 et 2.`,
-      );
-    case "found":
-      return t(
-        "Position 2 contains 9. The search found its target. When the middle value is too small, move the lower bound past it.",
-        "La position 2 contient 9. La cible est trouvée. Quand la valeur du milieu est trop petite, avancez la borne inférieure au-delà de cette position.",
-      );
-    case "absent":
-      return t(
-        "Position 2 contains 12. The final equality check fails, so 9 is absent.",
-        "La position 2 contient 12. Le dernier test d’égalité échoue : 9 est absent.",
-      );
-  }
 }
-
-function render() {
-  const predict = state.stage === "predict",
-    edit = state.stage === "edit";
-  const stage = predict ? 0 : edit ? 2 : 1;
-  document.documentElement.lang = state.language;
-  document.title = t("Find 9 · Algorithme", "Trouver 9 · Algorithme");
-  node("nav").ariaLabel = t("Main navigation", "Navigation principale");
-  node("learn").textContent = t("Learn", "Apprendre");
-  node("play").textContent = t("Playground", "Bac à sable");
-  document
-    .querySelector(".language")!
-    .setAttribute("aria-label", t("Lesson language", "Langue de la leçon"));
-  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-lang]"))
-    b.setAttribute("aria-pressed", String(b.dataset.lang === state.language));
-  node("topic").textContent = t(
-    "Searching  /  Binary search",
-    "Recherche  /  Recherche dichotomique",
-  );
-  node("title").textContent = t("Find 9", "Trouver 9");
-  node("intro").textContent = t(
-    "Two sorted values. Follow the bounds as the search runs.",
-    "Deux valeurs triées. Suivez les bornes pendant la recherche.",
-  );
-  const stages = [
-    t("Predict", "Prévoir"),
-    t("Observe", "Observer"),
-    t("Repair", "Corriger"),
-  ];
-  node("steps").ariaLabel = t("Lesson progress", "Progression de la leçon");
-  node("steps").replaceChildren(
-    ...stages.map((label, i) => {
-      const el = document.createElement("li");
-      const number = document.createElement("b");
-      number.textContent = i < stage ? "✓" : String(i + 1);
-      if (i === stage) el.setAttribute("aria-current", "step");
-      el.append(number, label);
-      return el;
-    }),
-  );
-  node("array-title").textContent = t("Search space", "Zone de recherche");
-  node("target").textContent = t("Target = 9", "Cible = 9");
-  node("index").textContent = t("Index", "Indice");
-  node("value").textContent = t("Value", "Valeur");
-  drawArray();
-  node("compare").classList.toggle("active-line", state.stage === "repeat");
-  node("update").classList.toggle("active-line", state.stage !== "repeat");
-  node("source-title").textContent = t("Search loop", "Boucle de recherche");
-  node("full-label").textContent = t(
-    "Full Algorithme program",
-    "Programme Algorithme complet",
-  );
-  node("full-code").textContent = searchProgram(state.line, state.second);
-  node("readonly-line").textContent = state.line;
-  node("readonly-line").hidden = edit;
-  input.hidden = !edit;
-  input.readOnly = !!pending;
-  input.ariaLabel = t(
-    "Edit the lower bound update",
-    "Modifier la borne inférieure",
-  );
-  if (input.value !== state.line) input.value = state.line;
-  node("stage-label").textContent =
-    t("Step", "Étape") + " " + (stage + 1) + " / 3";
-  node("task").textContent = predict
-    ? t("Which positions will remain?", "Quelles positions resteront ?")
-    : edit
-      ? t("Repair the update", "Corrigez l’affectation")
-      : t("The range repeats", "La zone de recherche se répète");
-  node("directions").textContent = predict
-    ? t(
-        "Look at the highlighted line. Choose the positions that will still be in the search range after it runs.",
-        "Observez la ligne surlignée. Choisissez les positions qui resteront dans la zone de recherche après son exécution.",
-      )
-    : edit
-      ? t(
-          "The array is sorted, and 4 is smaller than 9. Edit the highlighted line to move lo past the position you just ruled out.",
-          "Le tableau est trié et 4 est inférieur à 9. Modifiez la ligne surlignée pour avancer lo au-delà de la position écartée.",
-        )
-      : t(
-          "milieu was 1, so lo <- milieu set lo to 1 again. The next iteration compares 4 with 9 again.",
-          "milieu valait 1. L’instruction lo <- milieu a donc remis 1 dans lo. Au tour suivant, on compare encore 4 à 9.",
-        );
-  const labels = [
-    t("1 only", "1 seulement"),
-    t("2 only", "2 seulement"),
-    t("Both positions", "Les deux positions"),
-  ];
-  const group = node<HTMLFieldSetElement>("choices");
-  group.hidden = !predict;
-  group.disabled = !!pending;
-  group.setAttribute("aria-labelledby", "task");
-  radios.forEach(({ radio, caption }, i) => {
-    radio.checked = state.choice === choices[i];
-    caption.textContent = labels[i]!;
-  });
-  drawTrace();
-  node("feedback").textContent = feedback();
-  node("feedback").classList.toggle(
-    "good",
-    trace?.outcome === "found" || trace?.outcome === "absent",
-  );
-  action.textContent = pending
-    ? t("Running…", "Exécution…")
-    : predict
-      ? t("Run one step", "Exécuter un pas")
-      : edit
-        ? t("Replay from the start", "Rejouer depuis le début")
-        : t("Edit the line", "Modifier la ligne");
-  action.disabled = !!pending || (predict && !state.choice);
-  const other = node<HTMLButtonElement>("other");
-  other.hidden =
-    !edit || !(trace?.outcome === "found" || trace?.outcome === "absent");
-  other.textContent =
-    state.second === 9
-      ? t("Try [4, 12]", "Essayer [4, 12]")
-      : t("Try [4, 9]", "Essayer [4, 9]");
-  node("restart").hidden = predict;
-  node("restart").textContent = t("Restart lesson", "Recommencer la leçon");
-}
-
-async function replay() {
-  if (pending) return;
-  trace = undefined;
-  failure = undefined;
-  if (!isUpdate(state.line)) {
-    failure = "assignment";
-    render();
+function route() {
+  view?.dispose();
+  view = undefined;
+  labels();
+  window.scrollTo(0, 0);
+  const hash = location.hash.slice(1);
+  const review = hash.startsWith("review/");
+  const item = problems.find((p) => p.id === (review ? hash.slice(7) : hash));
+  if (!item) {
+    dashboard();
     return;
   }
-  const controller = new AbortController();
-  pending = controller;
-  render();
-  try {
-    const source = searchProgram(state.line, state.second, true);
-    const checked = await runCase({ source, input: "" }, controller.signal);
-    if (!checked || controller.signal.aborted) return;
-    if (checked.result.kind === "done") {
-      trace = readTrace(checked.output);
-      if (state.stage === "predict") state.stage = "repeat";
-      state.replayed = true;
-    } else {
-      failure = checked.result;
-      if (failure.kind === "diagnostic") {
-        // The inline editor is a single line, without the harness indentation.
-        const detail = failure.diagnostic;
-        if (
-          source.split("\n")[detail.span.start.line - 1] ===
-          "            " + state.line
-        ) {
-          const pos = {
-            ...detail.span.start,
-            line: 1,
-            column: Math.max(1, detail.span.start.column - 12),
-          };
-          failure = {
-            ...failure,
-            diagnostic: { ...detail, span: { start: pos, end: pos } },
-          };
-        }
-      }
+  const topic = belongs(item);
+  const foundation = problems.find((p) => p.id === foundations[topic.id]);
+  journal.entries[item.id] ??= { hints: 0, reviews: 0 };
+  if (!review) journal.last = item.id;
+  persist();
+  app.innerHTML = `<div class="crumbs"></div><div id="lesson"></div><div id="continue" hidden></div>`;
+  function translate() {
+    document.title = local(item!.title) + " · Algorithme";
+    app.querySelector(".crumbs")!.innerHTML =
+      `<a href="#map">← ${t("Skill map", "Carte des compétences")}</a><span>${local(topic.title)}</span>
+   ${review ? `<strong>${t("Review", "Révision")}</strong>` : ""}
+   ${item !== topic.items.at(-1) ? `<a class="jump" href="#${topic.items.at(-1)!.id}">${t("Jump to challenge", "Aller au défi")} →</a>` : ""}`;
+    if (foundation && !done(foundation)) {
+      const link = document.createElement("a");
+      link.href = "#" + foundation.id;
+      link.textContent =
+        t("Useful first · ", "À revoir · ") + local(foundation.title);
+      app.querySelector(".crumbs span")!.after(link);
     }
-  } catch {
-    if (!controller.signal.aborted)
-      failure = {
-        kind: "error",
-        message: "The playground could not run this program.",
-      };
-  } finally {
-    if (pending === controller) {
-      pending = undefined;
-      save(state);
-      render();
-      if (state.stage === "repeat") node("task").focus({ preventScroll: true });
-    }
+    const next = problems[problems.indexOf(item!) + 1];
+    get("continue").innerHTML =
+      `<a href="#map">← ${t("Skill map", "Carte des compétences")}</a>${next && !review ? `<a href="#${next.id}">${local(next.title)} →</a>` : ""}`;
   }
+  translate();
+  function complete() {
+    get("continue").hidden = false;
+  }
+  if (done(item) && !review) complete();
+  const lesson =
+    item.id === "find9"
+      ? binary(get("lesson"), review, complete)
+      : practice(get("lesson"), item, review, complete);
+  view = {
+    dispose: lesson.dispose,
+    translate() {
+      translate();
+      lesson.translate();
+    },
+  };
 }
-
-action.addEventListener("click", () => {
-  if (state.stage === "repeat") {
-    state.stage = "edit";
-    state.replayed = false;
-    trace = undefined;
-    failure = undefined;
-    save(state);
-    render();
-    input.focus();
-    input.select();
-  } else void replay();
-});
-input.addEventListener("input", () => {
-  state.line = input.value;
-  state.replayed = false;
-  trace = undefined;
-  failure = undefined;
-  save(state);
-  render();
-});
-input.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.isComposing) void replay();
-});
-node("other").addEventListener("click", () => {
-  state.second = state.second === 9 ? 12 : 9;
-  state.replayed = false;
-  save(state);
-  void replay();
-});
-node("restart").addEventListener("click", () => {
-  pending?.abort();
-  pending = undefined;
-  state = fresh(state.language);
-  trace = undefined;
-  failure = undefined;
-  save(state);
-  render();
-  node("task").focus();
-});
+get("reference").onclick = openGuide;
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-lang]"))
-  b.addEventListener("click", () => {
-    state.language = b.dataset.lang as Language;
-    save(state);
-    render();
-  });
-render();
-if (state.stage === "repeat" || state.replayed) void replay();
+  b.onclick = () => {
+    journal.language = b.dataset.lang === "fr" ? "fr" : "en";
+    persist();
+    labels();
+    if (view) view.translate();
+    else dashboard();
+  };
+window.addEventListener("hashchange", route);
+route();

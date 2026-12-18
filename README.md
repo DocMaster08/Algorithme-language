@@ -15,7 +15,9 @@ The CLI checks a program by default. Use `--run` to execute it, `--tokens` to in
 
 After a failed run, **Go to error** selects the reported location in the editor. **Tab** inserts four spaces, **Shift+Tab** removes indentation, and **Esc** followed by **Tab** moves focus out of the editor.
 
-Choose **Learn** for a bilingual binary search puzzle. Predict the remaining range, observe the bounds repeat, then edit the Algorithme update and replay it on two inputs. The browser saves your language, prediction, and draft.
+Choose **Learn** to explore the bilingual skill map. Each topic offers guided exercises and a challenge you can open directly. The syntax guide includes short Algorithme programs you can edit and run during an exercise.
+
+The browser saves your progress, language and solution drafts locally. Solving an exercise schedules a review after three days, or one day with hints. Successful unaided reviews extend the interval to seven and then fourteen days. Reviews start with fresh code and keep your original draft separate.
 
 ```sh
 npm test
