@@ -1,12 +1,6 @@
 import type { RunRequest, RunResult } from "../../execution/protocol.js";
 import { startExecution } from "../../execution/runner.js";
 
-export function matchesOutput(actual: string, expected: string): boolean {
-  const normalize = (text: string) =>
-    text.replace(/\r\n?/g, "\n").replace(/\n$/, "");
-  return normalize(actual) === normalize(expected);
-}
-
 export function runCase(
   request: RunRequest,
   signal: AbortSignal,
