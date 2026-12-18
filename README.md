@@ -15,7 +15,7 @@ The CLI checks a program by default. Use `--run` to execute it, `--tokens` to in
 
 After a failed run, **Go to error** selects the reported location in the editor. **Tab** inserts four spaces, **Shift+Tab** removes indentation, and **Esc** followed by **Tab** moves focus out of the editor.
 
-Choose **Learn** for four beginner lessons on output, variables, input, and debugging. You can jump directly to the order-total challenge. The lessons and challenge are available in English and French. The browser saves activity progress, draft code, and the selected language.
+Choose **Learn** for a bilingual binary search puzzle. Predict the remaining range, observe the bounds repeat, then edit the Algorithme update and replay it on two inputs. The browser saves your language, prediction, and draft.
 
 ```sh
 npm test
