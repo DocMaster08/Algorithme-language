@@ -1,3 +1,5 @@
+import { loopSteps } from "./loop-steps.js";
+import { projectSteps, type ProjectId } from "./projects.js";
 import { conditionalSteps } from "./conditional-steps.js";
 import { continuation } from "./continuation.js";
 import type { Text } from "../course.js";
@@ -286,7 +288,11 @@ export const steps = {
     answer: [2],
   },
   ...continuation,
+  duration: projectSteps.duration,
   ...conditionalSteps,
+  ticket: projectSteps.ticket,
+  ...loopSteps,
+  tally: projectSteps.tally,
 } satisfies Record<string, Step>;
 export type StepId = keyof typeof steps;
 export interface Lesson {
@@ -294,6 +300,17 @@ export interface Lesson {
   title: Text;
   goal: Text;
   steps: StepId[];
+}
+function project(id: ProjectId): Lesson {
+  return {
+    id: "project",
+    title: projectSteps[id].title,
+    goal: [
+      "Write and test a complete algorithm from scratch.",
+      "Écris et teste un algorithme complet en partant de zéro.",
+    ],
+    steps: [id],
+  };
 }
 const foundations: Lesson[] = [
   {
@@ -360,6 +377,7 @@ const foundations: Lesson[] = [
       "upper",
     ],
   },
+  project("duration"),
 ];
 
 const decisions: Lesson[] = [
@@ -393,6 +411,46 @@ const decisions: Lesson[] = [
     ],
     steps: ["line", "route", "zero", "signCode"],
   },
+  project("ticket"),
+];
+const loops: Lesson[] = [
+  {
+    id: "for",
+    title: [
+      "Activity 1 · Perfect numbers",
+      "Activité 1 · Les nombres parfaits",
+    ],
+    goal: [
+      "Follow a Pour loop and trace the divisors of 5 and 6.",
+      "Suis une boucle Pour et déroule les calculs pour 5 et 6.",
+    ],
+    steps: ["counter", "divisor", "perfect", "traceFive", "traceSix"],
+  },
+  {
+    id: "repeat",
+    title: [
+      "Activity 2 · Positive input",
+      "Activité 2 · Saisir un entier positif",
+    ],
+    goal: [
+      "Use Répéter to read until the input is valid.",
+      "Utilise Répéter pour lire les valeurs jusqu’à une saisie valide.",
+    ],
+    steps: ["firstRead", "positive", "stopTest"],
+  },
+  {
+    id: "while",
+    title: [
+      "Activity 3 · Removing spaces",
+      "Activité 3 · Supprimer les espaces",
+    ],
+    goal: [
+      "Use Tant que to find and remove one space at a time.",
+      "Utilise Tant que pour trouver et effacer un espace à chaque tour.",
+    ],
+    steps: ["whileTest", "spaces", "eraseRange", "clean"],
+  },
+  project("tally"),
 ];
 function chapter(number: number, title: Text, lessons: Lesson[]) {
   return {
@@ -410,6 +468,7 @@ export const chapters = [
     ["Conditional structures", "Les structures conditionnelles"],
     decisions,
   ),
+  chapter(3, ["Loops", "Les structures itératives"], loops),
 ];
 export type Chapter = (typeof chapters)[number];
 export const lessons = chapters.flatMap((c) => c.lessons);

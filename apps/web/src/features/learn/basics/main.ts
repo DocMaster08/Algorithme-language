@@ -1,3 +1,8 @@
+import { isProject } from "./projects.js";
+import { projectView } from "./project-view.js";
+import { isDemo } from "./loop-steps.js";
+import { loopRequest, validateDemo } from "./loops.js";
+import cycle from "./cycle.svg?url";
 import { isChallenge, mountChallenge } from "./decision-program.js";
 import fork from "./fork.svg?url";
 import { runCase } from "../assessment.js";
@@ -29,6 +34,7 @@ import {
 import compass from "./compass.svg?url";
 import "./basics.css";
 import "./conditions.css";
+import "./loops.css";
 
 const root = document.querySelector<HTMLElement>("#app")!;
 const progress = loadProgress();
@@ -40,7 +46,9 @@ const url = (id: StepId) => "#" + lessonFor(id).id + "/" + id;
 const chapterLabel = (c: Chapter) => t("Chapter ", "Chapitre ") + c.number;
 function lessonNumber(lesson: Lesson) {
   const c = chapterFor(lesson.steps[0]!);
-  return c.number + "." + (c.lessons.indexOf(lesson) + 1);
+  return lesson.id === "project"
+    ? t("Project", "Projet")
+    : c.number + "." + (c.lessons.indexOf(lesson) + 1);
 }
 let replay = false;
 let running: AbortController | undefined;
@@ -61,7 +69,7 @@ function overview() {
       ? t("Continue", "Continuer")
       : t("Start learning", "Commencer");
   const title = showRecap
-    ? t("Both chapters complete", "Les deux chapitres sont terminés")
+    ? t("All chapters complete", "Tous les chapitres sont terminés")
     : started
       ? local(steps[next].title)
       : t("Your first algorithm", "Ton premier algorithme");
@@ -70,11 +78,11 @@ function overview() {
  <div class="welcome-text">
  <div class="caps">3ème SI &nbsp; / &nbsp; ${chapterLabel(chapter)} &nbsp; · &nbsp; ${local(chapter.title)}</div>
  <h1 tabindex="-1">${title}</h1>
- <p>${showRecap ? t("Revisit the conditions that handle even numbers, negative numbers and zero.", "Revois les conditions pour les nombres pairs, les entiers négatifs et zéro.") : started ? local(lesson.goal) : t("Draw a disk step by step. Use the same drawing to discover constants and variables.", "Dessine un disque étape par étape. Utilise ce même dessin pour découvrir les constantes et les variables.")}</p>
+ <p>${showRecap ? t("Review your loops and revisit your three chapter projects.", "Revois les boucles et retrouve tes trois projets de fin de chapitre.") : started ? local(lesson.goal) : t("Draw a disk step by step. Use the same drawing to discover constants and variables.", "Dessine un disque étape par étape. Utilise ce même dessin pour découvrir les constantes et les variables.")}</p>
  <div class="welcome-action"><a class="begin" href="${showRecap ? chapter.recap : url(next)}">${action} <span>→</span></a>
  ${showRecap ? "" : `<span>${lessonNumber(lesson)} · ${local(lesson.title)}</span>`}</div>
  </div>
- <img src="${chapter.number === 1 ? compass : fork}" alt="">
+ <img src="${chapter.number === 1 ? compass : chapter.number === 2 ? fork : cycle}" alt="">
  </div>
  <div class="contents-title"><h2>${t("Course overview", "Sommaire du cours")}</h2><span>${count(path)} / ${path.length} ${t("steps", "étapes")}<progress max="${path.length}" value="${count(path)}" aria-label="${t("Course progress", "Progression du cours")}"></progress></span></div>
  ${chapters
@@ -86,17 +94,21 @@ function overview() {
    .map((l, index) => {
      const finished = count(l.steps);
      const icon =
-       c.number === 2
-         ? ["Si", "÷", "±"][index]
-         : [
-             '<svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="2"><circle cx="25" cy="25" r="18" stroke-dasharray="3 3"/><path d="M25 25h18a18 18 0 1 1-18-18" fill="#bfe8b4"/><circle cx="25" cy="25" r="3" fill="#f4b76c"/></svg>',
-             "π",
-             '<svg viewBox="0 0 50 50" stroke="currentColor" stroke-width="2" fill="none"><rect x="8" y="11" width="34" height="28" rx="6"/><path d="M9 20h32M16 15.5h3M23 15.5h3M16 29h18M29 24l5 5-5 5"/></svg>',
-             "01",
-             "⇄",
-             "ƒ",
-           ][index];
-     return `<a class="lesson-row" href="${url(resume(progress, l.steps))}">
+       l.id === "project"
+         ? "&lt;/&gt;"
+         : c.number === 3
+           ? ["↦", "↻", "⟳"][index]
+           : c.number === 2
+             ? ["Si", "÷", "±"][index]
+             : [
+                 '<svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="2"><circle cx="25" cy="25" r="18" stroke-dasharray="3 3"/><path d="M25 25h18a18 18 0 1 1-18-18" fill="#bfe8b4"/><circle cx="25" cy="25" r="3" fill="#f4b76c"/></svg>',
+                 "π",
+                 '<svg viewBox="0 0 50 50" stroke="currentColor" stroke-width="2" fill="none"><rect x="8" y="11" width="34" height="28" rx="6"/><path d="M9 20h32M16 15.5h3M23 15.5h3M16 29h18M29 24l5 5-5 5"/></svg>',
+                 "01",
+                 "⇄",
+                 "ƒ",
+               ][index];
+     return `<a class="lesson-row${l.id === "project" ? " final-project" : ""}" href="${url(resume(progress, l.steps))}">
  <span class="lesson-icon" aria-hidden="true">${icon}</span>
  <span class="row-title"><strong><small>${lessonNumber(l)}</small> ${local(l.title)}</strong><span>${local(l.goal)}</span></span>
  <span class="row-progress">${finished === l.steps.length ? t("✓ Complete", "✓ Terminée") : `${finished} / ${l.steps.length} ${t("steps", "étapes")}`}<span class="ticks" aria-hidden="true">${l.steps.map((id) => `<i class="${progress.attempts[id]?.completed ? "passed" : ""}"></i>`).join("")}</span></span>
@@ -151,6 +163,19 @@ function lessonView(id: StepId) {
   const done = finished(id, current);
   const chapter = chapterFor(id);
   const previous = path[index - 1];
+  if (isProject(id)) {
+    running = new AbortController();
+    projectView(
+      root,
+      id,
+      current,
+      running.signal,
+      () => saveProgress(progress),
+      overviewLink(),
+      url(previous!),
+    );
+    return;
+  }
   const next = chapter.steps[chapter.steps.indexOf(id) + 1];
   const nextText = !next
     ? t("See recap", "Voir le bilan")
@@ -229,6 +254,49 @@ function lessonView(id: StepId) {
         update();
       },
     );
+  }
+  if (isDemo(id) && done) {
+    const field = root.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      "#loop-input",
+    )!;
+    const output = root.querySelector<HTMLOutputElement>("#loop-output")!;
+    field.value =
+      current.input ??
+      { perfect: "28", stopTest: "-3\n0\n4", clean: "A  B C" }[id];
+    field.oninput = () => {
+      running?.abort();
+      current.input = field.value;
+      saveProgress(progress);
+      output.textContent = "";
+    };
+    async function runDemo() {
+      if (!isDemo(id)) return;
+      running?.abort();
+      const issue = validateDemo(id, field.value);
+      if (issue) {
+        output.textContent = issue;
+        return;
+      }
+      const controller = (running = new AbortController());
+      output.textContent = "…";
+      const trial = await runCase(
+        loopRequest(id, field.value),
+        controller.signal,
+      );
+      if (trial && !controller.signal.aborted)
+        output.textContent =
+          trial.result.kind === "done"
+            ? trial.output.trim() || t("(empty string)", "(chaîne vide)")
+            : t(
+                "Check the input and try again.",
+                "Vérifie la saisie et réessaie.",
+              );
+    }
+    field.form!.onsubmit = (e) => {
+      e.preventDefault();
+      void runDemo();
+    };
+    void runDemo();
   }
   const amount = root.querySelector<HTMLInputElement>("#amount");
   if (amount && !done) {
@@ -367,7 +435,12 @@ function recap(chapter: Chapter) {
  <div class="stage">${recapVisual()}<p>${t("Pi stayed at 3.14. The radius r held 2, then 5. Its type stayed entier.", "Pi est restée à 3.14. Le rayon r a contenu 2 puis 5. Son type est resté entier.")}</p>
  <div class="summary-code"><code>Lire(n) → n ← n + 1 → Écrire(n)</code><p>${t("Read a value, update the variable, then display it. Entering 8 gives 9.", "Lis une valeur, modifie la variable puis affiche-la. Si tu saisis 8, tu obtiens 9.")}</p>
  <code>Sous_chaine("banane", 2, 5) → "nan"</code><p>${t("The slice includes position 2 and stops before position 5.", "L’extrait commence à la position 2 et s’arrête avant la position 5.")}</p></div></div>`
-     : `<h1 tabindex="-1">${t("Which branch runs?", "Quelle branche s’exécute ?")}</h1>
+     : chapter.number === 3
+       ? `<h1 tabindex="-1">${t("When does the loop stop?", "Quand la boucle s’arrête-t-elle ?")}</h1>
+ <div class="stage summary-code"><code>Pour i de 1 à n - 1 Faire</code><p>${t("A known range lets you visit each possible divisor. For 6 the proper divisors sum to 6.", "Une plage connue permet de visiter chaque diviseur possible. Pour 6, la somme des diviseurs propres vaut 6.")}</p>
+ <code>Répéter … Jusqu'à n > 0</code><p>${t("Read at least once and stop when the value is positive.", "Lis au moins une fois et arrête-toi dès que la valeur est positive.")}</p>
+ <code>Tant que Pos(" ", ch) ≠ -1 Faire</code><p>${t("Check before each deletion. With no spaces, the body runs zero times.", "Teste avant chaque suppression. Sans espace, la boucle fait zéro tour.")}</p></div>`
+       : `<h1 tabindex="-1">${t("Which branch runs?", "Quelle branche s’exécute ?")}</h1>
  <p class="lede">${t("Si tests a boolean. A false test skips the body. Sinon gives an alternative. Sinon Si checks another condition only when earlier tests failed.", "Si évalue un booléen. Si le test est faux, le traitement est ignoré. Sinon propose une alternative. Sinon Si évalue une autre condition uniquement si les tests précédents ont échoué.")}</p>
  <div class="stage summary-code"><code>Si n MOD 2 = 0 Alors</code><p>${t("Zero passes this test because its remainder is zero.", "Zéro vérifie cette condition car son reste est nul.")}</p>
  <code>Si n &lt; 0 Alors … Sinon Si n > 0 Alors … Sinon … Fin Si</code><p>${t("Only the first matching branch runs. Test −1, 0 and 1 to check all three outcomes.", "Seule la première branche qui convient s’exécute. Teste −1, 0 et 1 pour vérifier les trois résultats.")}</p></div>`

@@ -1,3 +1,5 @@
+import { loopActivity, loopPrompt, isLoop } from "./loops.js";
+import { isProject } from "./projects.js";
 import {
   conditionalActivity,
   conditionalPrompt,
@@ -51,6 +53,8 @@ export function feedback(id: StepId, attempt: Attempt, replay: boolean) {
     return local(step.retry ?? step.start);
   }
   if (attempt.hint) return local(step.hint);
+  if (attempt.position && isLoop(id))
+    return loopPrompt(id, attempt.position) ?? local(step.start);
   if (attempt.position && isConditional(id))
     return conditionalPrompt(id, attempt.position) ?? local(step.start);
   if (attempt.position && Object.hasOwn(continuation, id))
@@ -138,6 +142,8 @@ export function activity(
   replay: boolean,
   initial: number,
 ) {
+  if (isProject(id)) throw new Error("Projects use the full editor");
+  if (isLoop(id)) return loopActivity(id, attempt);
   if (isConditional(id)) return conditionalActivity(id, attempt);
   const done = finished(id, attempt);
   const position = attempt.position;
