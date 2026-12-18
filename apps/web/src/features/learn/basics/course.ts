@@ -1,3 +1,4 @@
+import { conditionalSteps } from "./conditional-steps.js";
 import { continuation } from "./continuation.js";
 import type { Text } from "../course.js";
 
@@ -285,6 +286,7 @@ export const steps = {
     answer: [2],
   },
   ...continuation,
+  ...conditionalSteps,
 } satisfies Record<string, Step>;
 export type StepId = keyof typeof steps;
 export interface Lesson {
@@ -293,7 +295,7 @@ export interface Lesson {
   goal: Text;
   steps: StepId[];
 }
-export const lessons: Lesson[] = [
+const foundations: Lesson[] = [
   {
     id: "introduction",
     title: ["Introduction", "Introduction"],
@@ -359,4 +361,58 @@ export const lessons: Lesson[] = [
     ],
   },
 ];
-export const path = lessons.flatMap((lesson) => lesson.steps);
+
+const decisions: Lesson[] = [
+  {
+    id: "conditions",
+    title: ["Making decisions", "Les structures conditionnelles simples"],
+    goal: [
+      "Read a comparison, then trace Si with and without Sinon.",
+      "Évalue une comparaison puis suis un Si avec et sans Sinon.",
+    ],
+    steps: ["compareScore", "threshold", "reduced", "complete"],
+  },
+  {
+    id: "parity",
+    title: ["Activity 1 · Even or odd?", "Activité 1 · Pair ou impair ?"],
+    goal: [
+      "Group counters in pairs and write a parity test that works for zero too.",
+      "Forme des paires et écris un test de parité qui fonctionne aussi pour zéro.",
+    ],
+    steps: ["pairs", "remainder", "branches", "parityCode"],
+  },
+  {
+    id: "sign",
+    title: [
+      "Activity 2 · The sign of a number",
+      "Activité 2 · Le signe d’un nombre",
+    ],
+    goal: [
+      "Trace a Sinon Si chain and handle the boundary at zero.",
+      "Suis un enchaînement de Sinon Si et traite le cas de zéro.",
+    ],
+    steps: ["line", "route", "zero", "signCode"],
+  },
+];
+function chapter(number: number, title: Text, lessons: Lesson[]) {
+  return {
+    number,
+    title,
+    lessons,
+    steps: lessons.flatMap((l) => l.steps),
+    recap: number === 1 ? "#recap" : "#recap/" + number,
+  };
+}
+export const chapters = [
+  chapter(1, ["Foundations", "Les bases"], foundations),
+  chapter(
+    2,
+    ["Conditional structures", "Les structures conditionnelles"],
+    decisions,
+  ),
+];
+export type Chapter = (typeof chapters)[number];
+export const lessons = chapters.flatMap((c) => c.lessons);
+export const path = chapters.flatMap((c) => c.steps);
+export const chapterFor = (id: StepId) =>
+  chapters.find((c) => c.steps.includes(id))!;
