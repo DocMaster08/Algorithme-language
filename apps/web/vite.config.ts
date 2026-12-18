@@ -7,6 +7,7 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         playground: fileURLToPath(new URL("index.html", import.meta.url)),
+        practice: fileURLToPath(new URL("practice.html", import.meta.url)),
         learn: fileURLToPath(new URL("learn.html", import.meta.url)),
       },
     },

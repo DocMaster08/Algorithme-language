@@ -470,6 +470,17 @@ h3 {
     gap: 12px;
   }
 }
+@media (max-width: 900px) {
+  .top-inner {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block: 9px;
+  }
+  #nav {
+    order: 3;
+    width: 100%;
+  }
+}
 @media (max-width: 760px) {
   .practice-split {
     grid-template-columns: minmax(0, 1fr);
@@ -496,14 +507,6 @@ h3 {
   }
   .practice-split .activity {
     padding: 16px;
-  }
-  .top-inner {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  #nav {
-    order: 3;
-    width: 100%;
   }
   .crumbs {
     gap: 7px;
@@ -537,17 +540,27 @@ h3 {
     max-width: 100%;
   }
   .top-inner #reference {
-    order: 4;
-    margin: 0 0 0 auto;
+    font-size: 11px;
   }
-  #nav {
-    width: auto;
+  .top-inner .brand {
+    font-size: 16px;
+    gap: 5px;
   }
-  .language {
-    margin-left: auto;
+  .top-inner .brand b {
+    font-size: 13px;
+    padding: 6px;
   }
   .crumbs .jump {
     margin-left: 0;
+  }
+}
+
+@media (max-width: 375px) {
+  .top-inner .brand b {
+    display: none;
+  }
+  .top-inner {
+    gap: 5px;
   }
 }
 

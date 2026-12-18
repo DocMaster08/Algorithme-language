@@ -77,7 +77,26 @@ export function loadJournal(): Journal {
   }
   return result;
 }
+// A course language change must never rewrite an older Practice snapshot.
+const languageKey = "algo.language";
 export const journal = loadJournal();
+export function restoreLanguage() {
+  try {
+    const saved = localStorage.getItem(languageKey);
+    if (saved === "fr" || saved === "en") journal.language = saved;
+  } catch {
+    /* loadJournal already has the language for this session. */
+  }
+}
+restoreLanguage();
+export function setLanguage(language: Language) {
+  journal.language = language;
+  try {
+    localStorage.setItem(languageKey, language);
+  } catch {
+    /* In-memory fallback. */
+  }
+}
 export const t = (en: string, fr: string) =>
   journal.language === "fr" ? fr : en;
 export const local = (text: Text) => t(...text);

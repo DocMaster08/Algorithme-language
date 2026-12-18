@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f7f0" />
+    <title>Practice · Algorithme</title>
+  </head>
+  <body>
+    <header class="top">
+      <div class="top-inner">
+        <a class="brand" href="./"><b aria-hidden="true">&gt;_</b>Algorithme</a>
+        <nav id="nav">
+          <a id="play" href="./">Playground</a>
+          <a id="learn" href="./learn.html">Learn</a>
+          <a id="practice" aria-current="page" href="#map">Practice</a>
+        </nav>
+        <button id="reference" class="plain"></button>
+        <div class="language" role="group" aria-label="Language">
+          <button data-lang="en" lang="en" aria-label="English">EN</button
+          ><button data-lang="fr" lang="fr" aria-label="Français">FR</button>
+        </div>
+      </div>
+    </header>
+    <main id="app"></main>
+    <dialog id="guide" aria-labelledby="guide-title"></dialog>
+    <script type="module" src="/src/features/learn/main.ts"></script>
+  </body>
+</html>
