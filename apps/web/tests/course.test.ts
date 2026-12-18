@@ -1,3 +1,4 @@
+import { scoreRequest, rollRequest } from "../src/features/learn/basics/lab.js";
 import { expect, it } from "vitest";
 import {
   compile,
@@ -125,3 +126,46 @@ it.each(examples)(
     ).not.toBe("");
   },
 );
+
+it("runs the assembled score program and the die in Lycée mode", async () => {
+  for (const input of ["-4", "0", "20"]) {
+    const request = scoreRequest(input);
+    const assembled = assembleDeclarations(
+      request.source,
+      request.declarations!,
+    );
+    expect(assembled.issue).toBeUndefined();
+    expect(await execute(assembled.source, input, "school")).toBe(
+      String(Number(input) + 1),
+    );
+  }
+  expect(await execute(rollRequest.source, "", "school")).toMatch(/^[1-6]$/);
+});
+
+it("matches the results shown in the data type and function activities", async () => {
+  const program = `Algorithme Verification
+var
+    n: entier
+    ch: chaine
+Début
+    Écrire(17 DIV 5, 17 MOD 5, 17 / 5)
+    n ← 24
+    Écrire("Score", n, n + 1)
+    Écrire(Arrondi(3.8), RacineCarré(16), Ent(3.8), Ent(-3.8))
+    Écrire(Ord("B"), Chr(67))
+    ch ← "banane"
+    Écrire(Long(ch), Pos("an", ch), Sous_chaine(ch, 2, 5))
+    Effacer(ch, 2, 5)
+    Écrire(ch, Majus("3si"), ConvCh(24), Valeur("24") + 1)
+Fin`;
+  expect(await execute(program, "", "school")).toBe(
+    [
+      "3, 2, 3.4",
+      "Score, 24, 25",
+      "4, 4, 3, -3",
+      "66, C",
+      "6, 1, nan",
+      "bae, 3SI, 24, 25",
+    ].join("\n"),
+  );
+});

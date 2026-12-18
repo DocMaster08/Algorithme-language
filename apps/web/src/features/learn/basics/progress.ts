@@ -7,6 +7,8 @@ export interface Attempt {
   completed: boolean;
   mistake?: number;
   hint?: boolean;
+  input?: string;
+  tenth?: number;
 }
 interface Progress {
   last?: StepId;
@@ -45,9 +47,21 @@ export function loadProgress(): Progress {
       if (
         Number.isInteger(entry.mistake) &&
         entry.mistake >= 0 &&
-        entry.mistake <= 2
+        entry.mistake <= (id === "real" ? 10 : id === "slice" ? 5 : 2)
       )
         attempt.mistake = entry.mistake;
+      if (
+        (id === "read" || id === "program") &&
+        typeof entry.input === "string"
+      )
+        attempt.input = entry.input.slice(0, 8);
+      if (
+        id === "real" &&
+        Number.isInteger(entry.tenth) &&
+        entry.tenth >= 0 &&
+        entry.tenth <= 10
+      )
+        attempt.tenth = entry.tenth;
       attempt.hint = entry.hint === true;
       result.attempts[id] = attempt;
     }
@@ -73,7 +87,14 @@ export function resume(progress: Progress, ids: StepId[] = path) {
   return ids.find((id) => !attempts[id]?.completed) ?? ids[0]!;
 }
 export function pick(id: StepId, attempt: Attempt, index: number) {
-  if (finished(id, attempt) || id === "declare") return;
+  if (
+    finished(id, attempt) ||
+    id === "declare" ||
+    id === "read" ||
+    !Number.isInteger(index) ||
+    index < 0
+  )
+    return;
   delete attempt.hint;
   if (steps[id].answer[attempt.position] !== index) {
     attempt.mistake = index;
@@ -95,4 +116,17 @@ export function checkDeclaration(
     attempt.position = 1;
     attempt.completed = true;
   }
+}
+
+export function checkInput(attempt: Attempt) {
+  delete attempt.hint;
+  const text = attempt.input?.trim() ?? "";
+  if (!/^\d+$/.test(text) || Number(text) < 1 || Number(text) > 20) {
+    attempt.mistake = 0;
+    return;
+  }
+  delete attempt.mistake;
+  attempt.input = String(Number(text));
+  attempt.completed = true;
+  attempt.position = 1;
 }

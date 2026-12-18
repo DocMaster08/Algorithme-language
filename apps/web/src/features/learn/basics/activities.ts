@@ -1,3 +1,5 @@
+import { labActivity, nextPrompt } from "./lab.js";
+import { continuation } from "./continuation.js";
 import { t, local } from "../journal.js";
 import { steps, type Step, type StepId } from "./course.js";
 import { finished, type Attempt } from "./progress.js";
@@ -44,6 +46,11 @@ export function feedback(id: StepId, attempt: Attempt, replay: boolean) {
     return local(step.retry ?? step.start);
   }
   if (attempt.hint) return local(step.hint);
+  if (attempt.position && Object.hasOwn(continuation, id))
+    return (
+      nextPrompt(id as keyof typeof continuation, attempt.position) ??
+      local(step.start)
+    );
   if (id === "draw" && attempt.position)
     return attempt.position === 1
       ? t(
@@ -118,7 +125,12 @@ export function recapVisual() {
   );
 }
 
-export function activity(id: StepId, attempt: Attempt, replay: boolean) {
+export function activity(
+  id: StepId,
+  attempt: Attempt,
+  replay: boolean,
+  initial: number,
+) {
   const done = finished(id, attempt);
   const position = attempt.position;
   const sequence: readonly number[] = steps[id].answer;
@@ -277,5 +289,7 @@ export function activity(id: StepId, attempt: Attempt, replay: boolean) {
           ) +
           "</div>",
       );
+    default:
+      return labActivity(id, attempt, initial);
   }
 }

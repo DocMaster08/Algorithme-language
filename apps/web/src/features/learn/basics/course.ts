@@ -1,3 +1,4 @@
+import { continuation } from "./continuation.js";
 import type { Text } from "../course.js";
 
 export interface Step {
@@ -283,6 +284,7 @@ export const steps = {
     ],
     answer: [2],
   },
+  ...continuation,
 } satisfies Record<string, Step>;
 export type StepId = keyof typeof steps;
 export interface Lesson {
@@ -318,6 +320,43 @@ export const lessons: Lesson[] = [
       "Suis le rayon qui change et observe une variable en mémoire.",
     ],
     steps: ["radius", "inspect", "empty", "score"],
+  },
+  {
+    id: "types",
+    title: ["Simple data types", "Les types de données simples"],
+    goal: [
+      "Share counters, light up lamps and build a string.",
+      "Partage des jetons, allume des lampes et compose une chaîne.",
+    ],
+    steps: ["groups", "real", "logic", "symbol", "text"],
+  },
+  {
+    id: "io",
+    title: ["Input, assignment and output", "Les entrées et sorties"],
+    goal: [
+      "Read a number, change it in memory and run a scoring program.",
+      "Lis un nombre, modifie-le en mémoire et exécute un programme de score.",
+    ],
+    steps: ["read", "assign", "write", "program"],
+  },
+  {
+    id: "functions",
+    title: ["Built-in functions", "Les fonctions prédéfinies"],
+    goal: [
+      "Roll a die, decode a letter and extract part of a word.",
+      "Lance un dé, décode une lettre et extrais une partie d’un mot.",
+    ],
+    steps: [
+      "numbers",
+      "dice",
+      "truncate",
+      "codes",
+      "locate",
+      "convert",
+      "slice",
+      "erase",
+      "upper",
+    ],
   },
 ];
 export const path = lessons.flatMap((lesson) => lesson.steps);

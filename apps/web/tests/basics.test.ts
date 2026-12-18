@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { lessons, path, steps } from "../src/features/learn/basics/course.js";
 import {
   checkDeclaration,
+  checkInput,
   finished,
   fresh,
   loadProgress,
@@ -27,6 +28,9 @@ it("offers every step exactly once, in course order, with both translations", ()
     "introduction",
     "constants",
     "variables",
+    "types",
+    "io",
+    "functions",
   ]);
   expect(path).toEqual(Object.keys(steps));
   for (const id of path) {
@@ -35,7 +39,7 @@ it("offers every step exactly once, in course order, with both translations", ()
       expect(pair).toHaveLength(2);
       for (const text of pair) expect(text.trim()).not.toBe("");
     }
-    if (id === "declare") continue;
+    if (id === "declare" || id === "read") continue;
     const attempt = fresh();
     for (const index of answer) {
       expect(finished(id, attempt)).toBe(false);
@@ -145,4 +149,62 @@ it("still lets students learn when storage is unavailable", () => {
   pick("stop", progress.attempts.stop, 1);
   saveProgress(progress);
   expect(progress.attempts.stop.completed).toBe(true);
+});
+
+it("opens lesson 1.4 after upgrading a completed three-lesson course", () => {
+  const old = path.slice(0, 12);
+  const attempts = Object.fromEntries(
+    old.map((id) => [
+      id,
+      { position: steps[id].answer.length || 1, completed: true },
+    ]),
+  );
+  store.set(
+    "algo.learn.3si.v1",
+    JSON.stringify({ last: "score", fields: ["Pi", "3,14"], attempts }),
+  );
+  const progress = loadProgress();
+  expect(resume(progress)).toBe("groups");
+  expect(progress.fields).toEqual(["Pi", "3,14"]);
+  expect(old.every((id) => progress.attempts[id]?.completed)).toBe(true);
+  expect(path).toHaveLength(30);
+});
+
+it("validates the Lire activity and keeps its input separate from a program experiment", () => {
+  const progress = loadProgress();
+  const read = fresh();
+  for (const input of ["", "2a", "0", "21", "4.2"]) {
+    Object.assign(read, { input });
+    checkInput(read);
+    expect(read.completed).toBe(false);
+    expect(read.mistake).toBe(0);
+  }
+  progress.attempts.read = { ...read, input: " 13 " };
+  checkInput(progress.attempts.read);
+  progress.attempts.program = { ...fresh(), input: "-4" };
+  saveProgress(progress);
+  const restored = loadProgress();
+  expect(restored.attempts.read).toMatchObject({
+    input: "13",
+    completed: true,
+  });
+  expect(restored.attempts.program?.input).toBe("-4");
+});
+
+it("resumes a half-selected slice and excludes the end position", () => {
+  const progress = loadProgress();
+  const slice = (progress.attempts.slice = fresh());
+  pick("slice", slice, 2);
+  pick("slice", slice, 4);
+  saveProgress(progress);
+  const restored = loadProgress().attempts.slice!;
+  expect(restored).toMatchObject({ position: 1, mistake: 4, completed: false });
+  pick("slice", restored, 5);
+  expect(restored.completed).toBe(true);
+});
+
+it("can pick Faux twice on separate turns of the logic activity", () => {
+  const attempt = fresh();
+  for (const index of [1, 0, 1]) pick("logic", attempt, index);
+  expect(attempt.completed).toBe(true);
 });
