@@ -12,97 +12,17 @@
         <a class="brand" href="./"><b aria-hidden="true">&gt;_</b>Algorithme</a>
         <nav id="nav">
           <a id="play" href="./">Playground</a
-          ><a id="learn" href="./learn.html" aria-current="page">Learn</a>
+          ><a id="learn" href="#map" aria-current="page">Learn</a>
         </nav>
+        <button id="reference" class="plain"></button>
         <div class="language" role="group" aria-label="Language">
           <button data-lang="en" lang="en" aria-label="English">EN</button
           ><button data-lang="fr" lang="fr" aria-label="Français">FR</button>
         </div>
       </div>
     </header>
-    <main>
-      <header class="lesson-head">
-        <div>
-          <p class="kicker" id="topic"></p>
-          <h1 id="title"></h1>
-          <p id="intro"></p>
-        </div>
-        <ol id="steps"></ol>
-      </header>
-      <div class="bench">
-        <section class="diagram" aria-labelledby="array-title">
-          <div class="panel-head">
-            <h2 id="array-title"></h2>
-            <span class="target" id="target"></span>
-          </div>
-          <div class="graph">
-            <div class="matrix">
-              <span class="axis" id="index"></span><span class="index">1</span
-              ><span class="index">2</span>
-              <span class="axis" id="value"></span>
-              <div class="cell" id="cell1">4</div>
-              <div class="cell" id="cell2">9</div>
-              <span></span>
-              <div id="labels1" class="labels"></div>
-              <div id="labels2" class="labels"></div>
-            </div>
-          </div>
-          <div id="range-note" class="range-note"></div>
-        </section>
-        <section class="source" aria-labelledby="source-title">
-          <div class="panel-head">
-            <h2 id="source-title"></h2>
-            <span class="filename">recherche.algo</span>
-          </div>
-          <div class="listing">
-            <div>
-              <span class="ln">1</span><code>milieu &lt;- (lo + hi) div 2</code>
-            </div>
-            <div id="compare">
-              <span class="ln">2</span
-              ><code
-                ><em>si</em> valeurs[milieu] &lt; cible <em>alors</em></code
-              >
-            </div>
-            <div id="update" class="active-line">
-              <span class="ln">3</span><code id="readonly-line"></code
-              ><input
-                id="line"
-                maxlength="300"
-                spellcheck="false"
-                autocapitalize="off"
-                autocomplete="off"
-                hidden
-              />
-            </div>
-            <div>
-              <span class="ln">4</span><code><em>sinon</em></code>
-            </div>
-            <div><span class="ln">5</span><code> hi &lt;- milieu</code></div>
-            <div>
-              <span class="ln">6</span><code><em>fin si</em></code>
-            </div>
-          </div>
-          <details>
-            <summary id="full-label"></summary>
-            <pre id="full-code"></pre>
-          </details>
-        </section>
-      </div>
-      <section class="activity" aria-labelledby="task">
-        <div class="stage-label" id="stage-label"></div>
-        <h2 id="task" tabindex="-1"></h2>
-        <p id="directions"></p>
-        <fieldset id="choices"></fieldset>
-        <div id="trace"></div>
-        <div id="feedback" role="status" aria-live="polite"></div>
-        <div class="actions">
-          <button id="action" class="primary"></button
-          ><button id="other" hidden></button
-          ><button id="restart" hidden></button>
-        </div>
-      </section>
-    </main>
+    <main id="app"></main>
+    <dialog id="guide" aria-labelledby="guide-title"></dialog>
     <script type="module" src="/src/features/learn/main.ts"></script>
   </body>
 </html>
