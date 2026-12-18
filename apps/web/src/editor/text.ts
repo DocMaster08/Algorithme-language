@@ -86,6 +86,12 @@ export function describeRunFailure(
   result: Exclude<RunResult, { kind: "done" }>,
   language: Language,
 ): string {
+  if (result.kind === "diagnostic" && result.row !== undefined)
+    return (
+      (language === "fr" ? "Déclaration" : "Declaration") +
+      " · " +
+      (result.diagnostic.guidance?.[language] ?? result.diagnostic.message)
+    );
   if (result.kind === "diagnostic")
     return describeDiagnostic(result.diagnostic, language);
   if (result.message === editorText.en.timeout)

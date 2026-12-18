@@ -24,7 +24,7 @@ import { TypeChecker } from "./type-checker.js";
 import { StatementChecker } from "./statement-checker.js";
 
 export class SemanticAnalyzer {
-  analyze(program: Program): SymbolTable {
+  analyze(program: Program, school = false): SymbolTable {
     const symbols = new SymbolTable();
 
     const typeResolver = new TypeResolver(program.main.types);
@@ -108,7 +108,7 @@ export class SemanticAnalyzer {
       symbols,
     );
 
-    const typeChecker = new TypeChecker(symbols, typeResolver);
+    const typeChecker = new TypeChecker(symbols, typeResolver, school);
 
     for (const subprogram of program.subprograms) {
       const scopeName = `${subprogram.kind === "FunctionDeclaration" ? "function" : "procedure"}:${subprogram.name.normalizedName}`;

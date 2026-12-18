@@ -13,13 +13,15 @@ import {
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
 
+  const edition = args.includes("--school") ? "school" : "university";
   const showTokens = args.includes("--tokens");
   const showAst = args.includes("--ast");
   const runProgram = args.includes("--run");
 
   const unknownFlag = args.find(
     (arg) =>
-      arg.startsWith("--") && !["--tokens", "--ast", "--run"].includes(arg),
+      arg.startsWith("--") &&
+      !["--school", "--tokens", "--ast", "--run"].includes(arg),
   );
   const filePath = args.find((arg) => !arg.startsWith("--"));
 
@@ -28,7 +30,7 @@ async function main(): Promise<void> {
       console.error(`Unknown option: ${unknownFlag}`);
     }
     console.error(
-      "Usage: npm run dev -- [--tokens] [--ast | --run] <file.algo>",
+      "Usage: npm run dev -- [--school] [--tokens] [--ast | --run] <file.algo>",
     );
 
     process.exitCode = 1;
@@ -60,13 +62,13 @@ async function main(): Promise<void> {
     }
 
     if (showAst) {
-      const tree = inspectAst(source);
+      const tree = inspectAst(source, edition);
       if (!tree.ok) return reportDiagnostic(tree.diagnostic);
       console.log(tree.value);
       return;
     }
 
-    const compilation = compile(source);
+    const compilation = compile(source, edition);
     if (!compilation.ok) return reportDiagnostic(compilation.diagnostic);
 
     if (runProgram) {

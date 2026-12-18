@@ -13,6 +13,10 @@ npm run playground
 
 The CLI checks a program by default. Use `--run` to execute it, `--tokens` to inspect its tokens, or `--ast` to inspect its syntax tree. The playground can open a local `.algo` file and takes one input value per line for `lire`.
 
+Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** for inline declarations. The browser remembers the edition. Try **Weekly prices** and run it in both modes. Open **Syntax guide** from either Playground or Learn for runnable examples. The existing Learn exercises keep their original Faculté indexing.
+
+[The edition reference](docs/EDITIONS.md) covers declaration formats, indexing, built-ins and virtual files. The CLI accepts `--school` for Lycée execution with inline declarations.
+
 After a failed run, **Go to error** selects the reported location in the editor. **Tab** inserts four spaces, **Shift+Tab** removes indentation, and **Esc** followed by **Tab** moves focus out of the editor.
 
 Choose **Learn** to explore the bilingual skill map. Each topic offers guided exercises and a challenge you can open directly. The syntax guide includes short Algorithme programs you can edit and run during an exercise.

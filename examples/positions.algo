@@ -1,0 +1,13 @@
+Algorithme Positions
+var
+    texte: chaine
+    i: entier
+Début
+    texte ← "Algo en Tunisie"
+    i ← Pos(" ", texte)
+    Si i ≠ -1 alors
+        Écrire(texte[0], Sous_chaine(texte, 0, i))
+        Effacer(texte, i, i + 1)
+        Écrire(texte)
+    Fin si
+Fin

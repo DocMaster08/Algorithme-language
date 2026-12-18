@@ -1,7 +1,7 @@
 import "./styles.css";
 import markup from "./workspace.html?raw";
 import { indentation } from "./indent.js";
-import { type SourceSpan, normalizeKeyword } from "@algo/core";
+import { type SourceSpan, normalizeKeyword, builtinNames } from "@algo/core";
 import { startExecution } from "../execution/runner.js";
 import type { RunRequest, RunResult } from "../execution/protocol.js";
 import { describeRunFailure, editorText, type Language } from "./text.js";
@@ -12,11 +12,11 @@ const keywords = new Set(
   ),
 );
 const types = new Set(
-  "entier reel booleen caractere chaine tableau enregistrement structure".split(
+  "entier reel booleen caractere chaine tableau fichier texte enregistrement structure".split(
     " ",
   ),
 );
-const builtins = new Set(["ecrire", "lire", "allouer"]);
+const builtins = new Set(["ecrire", "lire", "allouer", ...builtinNames]);
 const literals = new Set(["vrai", "faux", "nil"]);
 const tokens =
   /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[\p{L}_][\p{L}\p{M}\p{N}_]*(?:'[\p{L}\p{M}]+)?|\d+(?:\.\d+)?/gu;
@@ -28,6 +28,8 @@ export function mountWorkspace(
   runButton: HTMLButtonElement,
   options: {
     language: Language;
+    declarations?(): NonNullable<RunRequest["declarations"]> | undefined;
+    markRow?(index: number | undefined): void;
     onChange?(draft: RunRequest, field: keyof RunRequest): void;
     onFinish?(result: RunResult, output: string, request: RunRequest): void;
   },
@@ -171,6 +173,7 @@ export function mountWorkspace(
   }
 
   function clearOutput() {
+    options.markRow?.(undefined);
     clearIssue();
     output.textContent = "";
     diagnostic.textContent = "";
@@ -231,7 +234,12 @@ export function mountWorkspace(
   }
 
   function getDraft(): RunRequest {
-    return { source: source.value, input: stdin.value };
+    const declarations = options.declarations?.();
+    return {
+      source: source.value,
+      input: stdin.value,
+      ...(declarations ? { declarations } : {}),
+    };
   }
 
   function stopRun() {
@@ -280,6 +288,9 @@ export function mountWorkspace(
               "success",
               text.finished(Math.round(performance.now() - started)),
             );
+          } else if (result.kind === "diagnostic" && result.row !== undefined) {
+            options.markRow?.(result.row);
+            showError(describeRunFailure(result, options.language));
           } else {
             showError(
               describeRunFailure(result, options.language),
@@ -394,7 +405,11 @@ export function mountWorkspace(
   document.addEventListener(
     "keydown",
     (event) => {
-      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      if (
+        !document.querySelector("dialog[open]") &&
+        event.key === "Enter" &&
+        (event.ctrlKey || event.metaKey)
+      ) {
         event.preventDefault();
         if (!cancelExecution && !event.repeat) runProgram();
       }

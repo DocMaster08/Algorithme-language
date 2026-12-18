@@ -25,9 +25,12 @@ export interface CompositeValue {
   readonly entries: Map<string, Value>;
 }
 
-export type Value = PrimitiveValue | CompositeValue | PointerValue | null;
+import type { FileHandle } from "./files.js";
+export type Value =
+  FileHandle | PrimitiveValue | CompositeValue | PointerValue | null;
 
 export function initialValue(type: AlgoType): Value | undefined {
+  if (type.kind === "file") return { kind: "file", type };
   if (type.kind === "pointer") return null;
   if (
     type.kind === "record" ||
@@ -67,6 +70,20 @@ function copyValue(value: Value): Value {
   return { kind: "composite", type: value.type, entries };
 }
 
+export function checkLimit(value: Value, type: AlgoType, span: SourceSpan) {
+  if (type.kind !== "primitive") return;
+  if (type.unsigned && typeof value === "bigint" && value < 0n)
+    throw new RuntimeError("An entier non signé cannot be negative.", span);
+  if (
+    type.maxLength !== undefined &&
+    typeof value === "string" &&
+    [...value].length > type.maxLength
+  )
+    throw new RuntimeError(
+      `This string can hold at most ${type.maxLength} characters.`,
+      span,
+    );
+}
 export function storeValue(
   value: Value,
   type: AlgoType,
@@ -80,5 +97,18 @@ export function storeValue(
     return finiteReal(Number(value), span);
   }
 
+  if (
+    type.kind === "primitive" &&
+    type.name === "ENTIER" &&
+    typeof value === "number"
+  ) {
+    if (!Number.isSafeInteger(value))
+      throw new RuntimeError(
+        "Expected a whole number. Use Ent or Arrondi.",
+        span,
+      );
+    value = BigInt(value);
+  }
+  checkLimit(value, type, span);
   return copyValue(value);
 }

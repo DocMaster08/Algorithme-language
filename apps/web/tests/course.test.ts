@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { compile, run } from "../../../packages/algo-core/src/index.js";
+import {
+  compile,
+  run,
+  assembleDeclarations,
+  splitDeclarations,
+  type Edition,
+} from "../../../packages/algo-core/src/index.js";
 import { problems } from "../src/features/learn/course.js";
 import { examples } from "../src/features/learn/library.js";
 
@@ -79,8 +85,12 @@ const repairs: Record<string, [string, string]> = {
     fin tant que`,
   ],
 };
-async function execute(source: string, input: string) {
-  const result = compile(source);
+async function execute(
+  source: string,
+  input: string,
+  edition: Edition = "university",
+) {
+  const result = compile(source, edition);
   if (!result.ok) throw Error(result.diagnostic.message);
   const lines = input.split("\n");
   const output: string[] = [];
@@ -104,3 +114,14 @@ it.each(problems.filter((p) => p.id !== "find9"))(
 it.each(examples)("runs guide example $title.0", async (example) => {
   expect(await execute(example.source, example.input ?? "")).not.toBe("");
 });
+it.each(examples)(
+  "runs the Lycée guide example $title.0 with declaration tables",
+  async (example) => {
+    const split = splitDeclarations(example.schoolSource ?? example.source);
+    const assembled = assembleDeclarations(split.source, split.rows);
+    expect(assembled.issue).toBeUndefined();
+    expect(
+      await execute(assembled.source, example.input ?? "", "school"),
+    ).not.toBe("");
+  },
+);

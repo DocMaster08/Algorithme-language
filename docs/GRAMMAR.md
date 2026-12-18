@@ -4,7 +4,7 @@ Informal EBNF for the Algo language.
 _(Note: keywords below are matched case-insensitively and accent-insensitively.)_
 
 ```ebnf
-program        = { subprogram } main_algo ;
+program        = { subprogram } main_algo { subprogram } ;
 
 main_algo      = "algorithme" IDENT NEWLINE
                  [ type_section ]
@@ -24,8 +24,8 @@ proc_decl      = "procedure" IDENT "(" [ param_list ] ")" NEWLINE
                  [ var_section ]
                  block ;
 
-param_list     = param_group { "," param_group } ;
-param_group    = [ "var" ] IDENT { "," IDENT } ":" type_ref ;
+param_list     = param_group { ( "," | ";" ) param_group } ;
+param_group    = [ "var" | "@" ] IDENT { "," IDENT } ":" type_ref ;
 
 type_section   = "type" NEWLINE { type_decl } ;
 type_decl      = IDENT ( ":" | "=" ) type_def NEWLINE ;
@@ -38,8 +38,10 @@ const_decl     = IDENT ":" type_ref "=" expr NEWLINE ;
 var_section    = "var" NEWLINE { var_decl } ;
 var_decl       = IDENT { "," IDENT } ":" type_ref NEWLINE ;
 
-type_ref       = primitive_type | array_type | pointer_type | IDENT ;
-primitive_type = "entier" | "reel" | "booleen" | "caractere" | "chaine" ;
+type_ref       = primitive_type | array_type | pointer_type | file_type | IDENT ;
+file_type      = "fichier" ( "texte" | "de" type_ref ) ;
+primitive_type = "entier" [ "non" "signe" ] | "reel" | "booleen" | "caractere"
+               | "chaine" [ "de" [ INT ] "caracteres" ] ;
 
 pointer_type = "^" ( type_ref | open_array_type ) ;
 open_array_type = "tableau" "de" type_ref ;
@@ -49,7 +51,7 @@ signed_integer = [ "-" ] INT ;
 
 record_type    = ( "enregistrement" | "structure" ) NEWLINE
                  { var_decl }
-                 "fin" [ "enregistrement" | "structure" ] ;
+                 "fin" [ "enregistrement" | "structure" | IDENT ] ;
 
 block          = "debut" NEWLINE { stmt } "fin" NEWLINE ;
 
@@ -64,7 +66,7 @@ stmt           = assign_stmt
                | alloc_stmt
                | io_stmt ;
 
-assign_stmt    = lvalue "<-" expr STMT_END ;
+assign_stmt    = lvalue ( "<-" | "←" ) expr STMT_END ;
 call_stmt      = IDENT "(" [ arg_list ] ")" STMT_END ;
 return_stmt    = "retourner" [ expr ] STMT_END ;
 alloc_stmt     = "allouer" "(" lvalue [ "," expr ] ")" STMT_END ;
@@ -84,7 +86,7 @@ case_item      = expr [ ".." expr ] ;
 while_stmt     = "tant" "que" expr "faire" NEWLINE { stmt } "fin" "tant" "que" STMT_END ;
 repeat_stmt    = "repeter" NEWLINE { stmt } "jusqu'a" expr STMT_END ;
 for_stmt       = "pour" IDENT "de" expr "a" expr [ "pas" expr ] "faire" NEWLINE
-                 { stmt } "fin" "pour" STMT_END ;
+                 { stmt } "fin" "pour" [ "(" IDENT ")" ] STMT_END ;
 
 io_stmt = "ecrire" "(" [ arg_list ] ")" STMT_END
         | "lire" "(" lvalue { "," lvalue } ")" STMT_END ;
@@ -113,6 +115,8 @@ arg_list       = expr { "," expr } ;
 
 STMT_END       = NEWLINE | ";" [ NEWLINE ] ;
 ```
+
+See [Lycée and Faculté](EDITIONS.md) for the table representation, compact keywords, Unicode operators and Lycée range tests.
 
 In expressions, a caret followed by a token that can start a unary expression
 is parsed as exponentiation. Otherwise it is a postfix dereference. Write

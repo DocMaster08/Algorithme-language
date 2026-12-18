@@ -458,54 +458,6 @@ h3 {
   padding-left: 18px;
   font-size: 14px;
 }
-#guide {
-  width: min(560px, 100%);
-  max-width: 100%;
-  height: 100dvh;
-  max-height: 100dvh;
-  margin: 0 0 0 auto;
-  border: 0;
-  padding: 26px;
-  background: var(--paper);
-  color: var(--ink);
-}
-#guide::backdrop {
-  background: #0a222970;
-}
-#guide input,
-#sample-input {
-  margin-top: 10px;
-  padding: 10px;
-  font: 14px system-ui;
-  width: 100%;
-  border-radius: 8px;
-  border: 1px solid var(--edge);
-}
-#chapters button {
-  padding: 6px 9px;
-  font-size: 12px;
-}
-#guide article {
-  margin-top: 20px;
-}
-#demo {
-  height: 240px;
-  resize: vertical;
-  border-radius: 9px;
-  margin: 14px 0;
-}
-#guide label {
-  font-size: 13px;
-}
-#guide pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  background: #edf4ec;
-  padding: 12px;
-}
-#guide pre:empty {
-  display: none;
-}
 @media (max-width: 990px) {
   .dashboard {
     grid-template-columns: 1fr;

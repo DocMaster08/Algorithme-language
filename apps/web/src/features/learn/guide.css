@@ -1,0 +1,149 @@
+#guide {
+  width: min(560px, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border: 0;
+  padding: 26px;
+  background: var(--paper);
+  color: var(--ink);
+}
+#guide::backdrop {
+  background: #0a222970;
+}
+#guide input,
+#sample-input {
+  margin-top: 10px;
+  padding: 10px;
+  font: 14px system-ui;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+}
+#chapters button {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+#guide article {
+  margin-top: 20px;
+}
+#demo {
+  height: 240px;
+  resize: vertical;
+  border-radius: 9px;
+  margin: 14px 0;
+}
+#guide label {
+  font-size: 13px;
+}
+#guide pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #edf4ec;
+  padding: 12px;
+}
+#guide pre:empty {
+  display: none;
+}
+
+#guide .guide-head,
+#guide .actions,
+#guide #chapters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+#guide .guide-head {
+  justify-content: space-between;
+}
+#guide .guide-head h2 {
+  margin: 0;
+  font-size: 22px;
+}
+#guide #chapters {
+  margin-top: 12px;
+}
+#guide #demo {
+  width: 100%;
+  font: 14px/1.6 var(--mono);
+  background: var(--editor, #192d32);
+  border: 0;
+  padding: 14px 16px;
+  color: #f0f6f8;
+  display: block;
+  tab-size: 4;
+}
+#guide #sample-input {
+  display: block;
+  margin-bottom: 14px;
+}
+#guide select {
+  min-width: 0;
+  font: 13px system-ui;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 6px;
+}
+#guide p {
+  font: 14px/1.5 system-ui;
+  color: var(--muted);
+}
+#guide .plain,
+#guide .actions button {
+  font-weight: 600;
+  color: var(--teal);
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+}
+#guide .actions button {
+  font-size: 14px;
+  padding: 9px 13px;
+}
+#guide .actions .primary,
+#guide .plain[aria-pressed="true"] {
+  background: var(--teal);
+  color: white;
+}
+#guide #close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 19px;
+}
+#guide .guide-edition {
+  font: 600 13px system-ui;
+  color: var(--teal);
+  margin: 10px 0 4px;
+}
+#guide .guide-edition button {
+  padding: 5px 10px;
+  cursor: pointer;
+}
+#guide .guide-edition button + button {
+  margin-left: 6px;
+}
+#guide .guide-edition span {
+  margin-left: 10px;
+}
+#guide .declaration-tables h3 {
+  margin: 0;
+  font: 600 14px system-ui;
+}
+#guide .declaration-tables header {
+  position: static;
+}
+#guide .declaration-tables table {
+  background: transparent;
+}
+#guide .declaration-tables td textarea {
+  font: 13px/20px var(--mono);
+  padding: 8px 12px;
+}
+@media (max-width: 540px) {
+  #guide {
+    padding: 16px;
+  }
+}

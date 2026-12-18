@@ -4,6 +4,8 @@ export type PrimitiveTypeName =
 export interface PrimitiveAlgoType {
   readonly kind: "primitive";
   readonly name: PrimitiveTypeName;
+  readonly maxLength?: bigint;
+  readonly unsigned?: boolean;
 }
 
 export const INTEGER_TYPE: PrimitiveAlgoType = {
@@ -74,14 +76,29 @@ export interface RecordAlgoType {
   readonly fields: ReadonlyMap<string, RecordField>;
 }
 
+export interface FileAlgoType {
+  readonly kind: "file";
+  readonly elementType: DeclaredAlgoType | null;
+}
 export type DeclaredAlgoType =
-  PrimitiveAlgoType | ArrayAlgoType | RecordAlgoType | PointerAlgoType;
+  | FileAlgoType
+  | PrimitiveAlgoType
+  | ArrayAlgoType
+  | RecordAlgoType
+  | PointerAlgoType;
 
 export type AlgoType = DeclaredAlgoType | NilAlgoType;
 
 export function typeName(type: AlgoType): string {
   switch (type.kind) {
+    case "file":
+      return type.elementType
+        ? "fichier de " + typeName(type.elementType)
+        : "fichier texte";
     case "primitive":
+      if (type.unsigned) return "entier non signé";
+      if (type.maxLength !== undefined)
+        return "chaîne de " + type.maxLength + " caractères";
       return type.name.toLowerCase();
     case "record":
       return type.name;
@@ -109,6 +126,13 @@ export function areEquivalentTypes(left: AlgoType, right: AlgoType): boolean {
   }
 
   switch (left.kind) {
+    case "file":
+      return (
+        right.kind === "file" &&
+        (left.elementType && right.elementType
+          ? areEquivalentTypes(left.elementType, right.elementType)
+          : left.elementType === right.elementType)
+      );
     case "nil":
       return true;
 

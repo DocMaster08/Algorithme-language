@@ -6,7 +6,12 @@ export interface Guidance {
   readonly fr: string;
 }
 
-export function undeclaredVariable(name: string): Guidance {
+export function undeclaredVariable(name: string, school = false): Guidance {
+  if (school)
+    return {
+      en: `“${name}” is unknown here. Check its spelling or add it to TDO in the correct scope.`,
+      fr: `« ${name} » est inconnu ici. Vérifiez son nom ou ajoutez-le au TDO dans la bonne portée.`,
+    };
   return {
     en: `There is no variable named “${name}” here. Check the spelling or declare it in the var section before debut.`,
     fr: `La variable « ${name} » est inconnue ici. Vérifiez son nom ou déclarez-la dans la section var avant debut.`,

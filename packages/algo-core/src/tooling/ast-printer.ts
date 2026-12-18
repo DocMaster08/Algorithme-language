@@ -58,9 +58,20 @@ function formatCharacterLiteral(value: string): string {
 function formatTypeReference(type: TypeReference): string {
   switch (type.kind) {
     case "PrimitiveType":
-      return type.name;
+      return (
+        type.name +
+        (type.unsigned
+          ? " non signé"
+          : type.maxLength !== undefined
+            ? " de " + type.maxLength + " caractères"
+            : "")
+      );
     case "NamedType":
       return type.name;
+    case "FileType":
+      return type.elementType
+        ? "fichier de " + formatTypeReference(type.elementType)
+        : "fichier texte";
     case "PointerType":
       return `^${formatTypeReference(type.target)}`;
     case "ArrayType": {

@@ -84,7 +84,10 @@ const COMPARISON_OPERATORS = new Set<TokenKind>([
 export class Parser {
   private current = 0;
 
-  constructor(private readonly tokens: readonly Token[]) {
+  constructor(
+    private readonly tokens: readonly Token[],
+    private readonly school = false,
+  ) {
     // The lexer must always provide an EOF token.
     if (tokens.at(-1)?.kind !== "EOF") {
       throw new Error("Parser requires an EOF token.");
@@ -96,35 +99,28 @@ export class Parser {
 
     const subprograms: SubprogramDeclaration[] = [];
 
-    // Parse all functions and procedures first.
-    while (this.check("FONCTION") || this.check("PROCEDURE")) {
-      if (this.check("FONCTION")) {
-        subprograms.push(this.parseFunctionDeclaration());
-      } else {
-        subprograms.push(this.parseProcedureDeclaration());
+    const start = this.peek().span.start;
+    const modules = () => {
+      while (this.check("FONCTION") || this.check("PROCEDURE")) {
+        subprograms.push(
+          this.check("FONCTION")
+            ? this.parseFunctionDeclaration()
+            : this.parseProcedureDeclaration(),
+        );
+        this.skipSeparators();
       }
-
-      this.skipSeparators();
-    }
-
-    // Exactly one main algorithm is required.
-    const main = this.parseMainAlgorithm();
-
-    this.skipSeparators();
-
-    this.consume("EOF", "Unexpected content after the main algorithm.");
-
-    const firstNode = subprograms[0] ?? main;
-
-    return {
-      kind: "Program",
-      subprograms,
-      main,
-      span: {
-        start: firstNode.span.start,
-        end: main.span.end,
-      },
     };
+    modules();
+    const main = this.parseMainAlgorithm();
+    this.skipSeparators();
+    modules();
+    this.consume("EOF", "Unexpected content after the main algorithm.");
+    const last = subprograms.at(-1);
+    const end =
+      last && last.span.end.offset > main.span.end.offset
+        ? last.span.end
+        : main.span.end;
+    return { kind: "Program", subprograms, main, span: { start, end } };
   }
 
   private parseFunctionDeclaration(): FunctionDeclaration {
@@ -382,6 +378,26 @@ export class Parser {
         COMPARISON_OPERATORS.has(operator.kind) &&
         COMPARISON_OPERATORS.has(this.peek().kind)
       ) {
+        // A variable between the bounds is safe to read twice.
+        if (this.school && right.kind === "Identifier") {
+          const next = this.advance();
+          const upper = this.parsePrecedence(precedence + 1);
+          const comparison: Expression = {
+            kind: "BinaryExpression",
+            operator: next.kind,
+            left: right,
+            right: upper,
+            span: { start: right.span.start, end: upper.span.end },
+          };
+          left = {
+            kind: "BinaryExpression",
+            operator: "ET",
+            left,
+            right: comparison,
+            span: { start: left.span.start, end: upper.span.end },
+          };
+          continue;
+        }
         throw new ParseError(
           "Comparison operators cannot be chained.",
           this.peek().span,
@@ -984,6 +1000,13 @@ export class Parser {
     this.consume("FIN", "Expected 'fin' to close the loop.");
 
     const closing = this.consume("POUR", "Expected 'pour' after 'fin'.");
+    if (this.match("LEFT_PAREN")) {
+      this.consumeContextualKeyword(
+        normalizeKeyword(variable.lexeme),
+        "Expected the same loop variable.",
+      );
+      this.consume("RIGHT_PAREN", "Expected ')' after loop variable.");
+    }
 
     this.consumeStatementEnd();
 
@@ -1173,7 +1196,7 @@ export class Parser {
       });
 
       // Another comma starts another parameter group.
-      if (!this.match("COMMA")) {
+      if (!this.match("COMMA") && !this.match("SEMICOLON")) {
         break;
       }
 
@@ -1237,7 +1260,7 @@ export class Parser {
     };
   }
 
-  private parseRecordTypeDefinition(): RecordTypeDefinition {
+  private parseRecordTypeDefinition(recordName: string): RecordTypeDefinition {
     const start = this.advance(); // ENREGISTREMENT or STRUCTURE
 
     this.consumeHeaderNewline();
@@ -1252,7 +1275,9 @@ export class Parser {
 
     let end: Token = this.tokens[this.current - 1]!;
 
-    if (this.match("ENREGISTREMENT") || this.match("STRUCTURE")) {
+    if (this.peek().normalizedIdentifier === recordName) {
+      end = this.advance();
+    } else if (this.match("ENREGISTREMENT") || this.match("STRUCTURE")) {
       end = this.tokens[this.current - 1]!;
     }
 
@@ -1268,9 +1293,9 @@ export class Parser {
     };
   }
 
-  private parseTypeDefinition(): TypeDefinition {
+  private parseTypeDefinition(name: string): TypeDefinition {
     if (this.check("ENREGISTREMENT") || this.check("STRUCTURE")) {
-      return this.parseRecordTypeDefinition();
+      return this.parseRecordTypeDefinition(name);
     }
 
     const type = this.parseTypeReference();
@@ -1290,7 +1315,7 @@ export class Parser {
       );
     }
 
-    const definition = this.parseTypeDefinition();
+    const definition = this.parseTypeDefinition(name.normalizedName);
 
     return {
       name,
@@ -1380,6 +1405,35 @@ export class Parser {
       case "BOOLEEN":
       case "CARACTERE":
       case "CHAINE":
+        if (token.kind === "CHAINE" && this.match("DE")) {
+          const length = this.check("INTEGER_LITERAL")
+            ? this.parseSignedInteger().value
+            : undefined;
+          if (!/^caracteres?$/.test(normalizeKeyword(this.peek().lexeme)))
+            throw new ParseError(
+              "Expected caractères after chaîne de.",
+              this.peek().span,
+            );
+          const end = this.advance().span.end;
+          return {
+            kind: "PrimitiveType",
+            name: token.kind,
+            ...(length !== undefined ? { maxLength: length } : {}),
+            span: { start: token.span.start, end },
+          };
+        }
+        if (token.kind === "ENTIER" && this.match("NON")) {
+          const end = this.consumeContextualKeyword(
+            "signe",
+            "Expected signé after entier non.",
+          );
+          return {
+            kind: "PrimitiveType",
+            name: token.kind,
+            unsigned: true,
+            span: { start: token.span.start, end: end.span.end },
+          };
+        }
         return {
           kind: "PrimitiveType",
           name: token.kind,
@@ -1387,6 +1441,22 @@ export class Parser {
         };
 
       case "IDENTIFIER":
+        if (normalizeKeyword(token.lexeme) === "caracteres")
+          return { kind: "PrimitiveType", name: "CARACTERE", span: token.span };
+        if (
+          token.normalizedIdentifier === "fichier" &&
+          (this.check("DE") || this.peek().normalizedIdentifier === "texte")
+        ) {
+          const elementType = this.match("DE")
+            ? this.parseTypeReference()
+            : null;
+          const end = elementType?.span.end ?? this.advance().span.end;
+          return {
+            kind: "FileType",
+            elementType,
+            span: { start: token.span.start, end },
+          };
+        }
         if (token.normalizedIdentifier === null) {
           throw new ParseError("Invalid type identifier.", token.span);
         }

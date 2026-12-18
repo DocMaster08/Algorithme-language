@@ -29,6 +29,14 @@ const ESCAPE_SEQUENCES: Readonly<Record<string, string>> = {
   '"': '"',
 };
 
+const COMPOUND_KEYWORDS = new Map<string, TokenKind[]>([
+  ["finsi", ["FIN", "SI"]],
+  ["sinonsi", ["SINON", "SI"]],
+  ["finpour", ["FIN", "POUR"]],
+  ["finselon", ["FIN", "SELON"]],
+  ["tantque", ["TANT", "QUE"]],
+  ["fintantque", ["FIN", "TANT", "QUE"]],
+]);
 const KEYWORDS = new Map<string, TokenKind>([
   // Program structure
   ["algorithme", "ALGORITHME"],
@@ -218,6 +226,39 @@ export class Lexer {
         this.addToken("CARET");
         return;
 
+      case "@":
+        if (
+          !isIdentifierStart(this.peek()) &&
+          !/^[ \t]+[\p{ID_Start}_]/u.test(this.source.slice(this.current))
+        )
+          this.fail("Expected a parameter name after @.");
+        this.addToken("VAR");
+        return;
+      case "←":
+      case "":
+        this.addToken("ASSIGN");
+        return;
+      case "≠":
+        this.addToken("NOT_EQUAL");
+        return;
+      case "≥":
+        this.addToken("GREATER_EQUAL");
+        return;
+      case "≤":
+        this.addToken("LESS_EQUAL");
+        return;
+      case "×":
+        this.addToken("STAR");
+        return;
+      case "{":
+        while (!this.isAtEnd() && this.peek() !== "}") {
+          if (this.peek() === "\n" || this.peek() === "\r")
+            this.scanCommentNewline();
+          else this.advance();
+        }
+        if (this.isAtEnd()) this.fail("Expected } after comment.");
+        this.advance();
+        return;
       case "=":
         this.addToken("EQUAL");
         return;
@@ -436,7 +477,7 @@ export class Lexer {
 
     // Special handling for the keyword "jusqu'à".
     if (normalizeKeyword(identifier) === "jusqu") {
-      const suffix = /^'(?:a\p{M}*|à)(?!\p{ID_Continue})/iu;
+      const suffix = /^['’](?:a\p{M}*|à)(?!\p{ID_Continue})/iu;
 
       if (suffix.test(this.source.slice(this.current))) {
         this.advance(); // Apostrophe
@@ -446,7 +487,12 @@ export class Lexer {
 
     const lexeme = this.source.slice(this.start, this.current);
 
-    const normalizedKeyword = normalizeKeyword(lexeme);
+    const normalizedKeyword = normalizeKeyword(lexeme).replace("’", "'");
+    const compound = COMPOUND_KEYWORDS.get(normalizedKeyword);
+    if (compound) {
+      for (const kind of compound) this.addToken(kind);
+      return;
+    }
     const keywordKind = KEYWORDS.get(normalizedKeyword);
 
     if (keywordKind === "TRUE") {
@@ -478,7 +524,7 @@ export class Lexer {
     if (
       this.peek() === "." &&
       this.peekNext() !== "." &&
-      isDigit(this.peekNext())
+      (isDigit(this.peekNext()) || !isIdentifierStart(this.peekNext()))
     ) {
       this.advance(); // Consume the decimal point.
 
