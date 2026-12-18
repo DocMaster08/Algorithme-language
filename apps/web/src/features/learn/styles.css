@@ -1,222 +1,392 @@
+:root:has(#learn-app) {
+  --accent: #185c49;
+  --surface: #fffef9;
+  --border: #d6dcd1;
+  --muted: #52645d;
+  --ink: #183d35;
+  --serif: Georgia, "Times New Roman", serif;
+  color: var(--ink);
+  background: #f7f7ef;
+}
+body:has(#learn-app) .topbar {
+  background: #fcfcf5;
+}
+body:has(#learn-app) .topbar-inner,
 #learn-app {
-  width: min(1200px, calc(100% - 88px));
-  padding-top: clamp(29px, 5vw, 65px);
+  width: min(1200px, calc(100% - 80px));
+}
+body:has(#learn-app) .topbar-inner {
+  min-height: 67px;
+}
+body:has(#learn-app) .brand-icon {
+  background: #184f43;
+  color: #fff3b8;
 }
 .language-switch {
   display: flex;
-  gap: 2px;
   padding: 3px;
-  height: 35px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #f5f6f1;
+  border-radius: 24px;
+  background: #eaece2;
 }
 .language-switch button {
-  padding: 0 9px;
-  border: 0;
-  border-radius: 5px;
+  border: none;
+  border-radius: 18px;
+  padding: 6px 11px;
   background: transparent;
   color: var(--muted);
   font: 650 12px var(--mono);
 }
 .language-switch button[aria-pressed="true"] {
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: 0 1px 3px #1622371c;
+  background: #fffef8;
+  color: var(--ink);
+  box-shadow: 0 1px 3px #183c3325;
 }
-#learn-app h1:focus-visible {
+#learn-app {
+  padding: 30px 0 60px;
+}
+#learn-app h1:focus {
   outline: none;
 }
-.road-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(255px, 0.42fr);
+.trail-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  color: #fffbed;
+  background: #103d39;
+}
+.trail-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 39%;
+  background: url("./assets/trail.webp") 60% 56% / cover no-repeat;
+}
+.trail-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #103d39 29%,
+    #103d39f5 40%,
+    #103d3988 52%,
+    transparent 70%
+  );
+}
+.hero-copy {
+  max-width: 59%;
+  padding: clamp(28px, 4.1vw, 57px);
+}
+.eyebrow,
+.activity-count {
+  font: 700 11px/1.5 var(--mono);
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+}
+.hero-kicker {
+  display: flex;
   align-items: center;
-  gap: 32px;
-  padding: 0 0 32px;
-  border-bottom: 1px solid var(--border);
+  gap: 10px;
+  margin: 0 0 15px;
+  color: #f8dd95;
 }
-.road-hero h1 {
-  font-size: clamp(39px, 5.2vw, 66px);
+.map-pin {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
 }
-.road-hero > div > p,
-.activity-header > p:last-child {
-  max-width: 560px;
-  margin: 13px 0 19px;
-  line-height: 1.55;
-  color: var(--muted);
-  font-size: 15px;
+#learn-app h1,
+.road-heading h2,
+.trail-journal h2,
+.trail-card strong,
+.instruction-card h2 {
+  font-family: var(--serif);
+  font-weight: 500;
 }
-.road-hero .button {
+#learn-app .trail-hero h1 {
+  font-size: clamp(46px, 5.5vw, 78px);
+  letter-spacing: -0.059em;
+  line-height: 1.02;
+}
+.hero-summary {
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 16px 0 23px;
+  color: #e1eee3;
+  max-width: 440px;
+}
+.hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+.trail-button {
   display: inline-flex;
-  height: 41px;
-  padding: 0 14px;
-  gap: 17px;
-}
-.road-progress {
-  padding: 18px 20px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  background: var(--surface);
-  box-shadow: 0 2px 6px #17203307;
-}
-.road-progress h2 {
-  margin: 0;
+  gap: 18px;
+  align-items: center;
+  padding: 12px 17px;
+  background: #f9da89;
+  color: #173e34;
+  border-radius: 8px;
+  font-weight: 720;
   font-size: 14px;
+  text-decoration: none;
 }
-.road-progress p {
-  margin: 10px 0 14px;
+.trail-button:hover {
+  background: #ffe6a8;
+}
+.skip {
+  color: #fcf9e8;
+  text-underline-offset: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.road-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.42fr);
+  align-items: start;
+  gap: clamp(25px, 4vw, 58px);
+  margin: 33px 0 0;
+}
+.road-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-bottom: 18px;
+}
+.road-heading h2,
+.trail-journal h2 {
+  font-size: 34px;
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+.road-heading > span,
+.journal-line {
   color: var(--muted);
   font-size: 13px;
 }
-.road-progress strong {
-  font-size: 28px;
-  letter-spacing: -0.05em;
-  color: #172033;
-  margin-right: 4px;
-}
-.road-progress strong span {
-  color: #6b7280;
-  font-size: 18px;
-}
-.road-progress progress {
-  display: block;
-  width: 100%;
-  height: 7px;
-  margin-bottom: 12px;
-  border: 0;
-  border-radius: 999px;
-  overflow: hidden;
-  accent-color: var(--accent);
-  background: #e6e9f4;
-}
-.road-progress progress::-webkit-progress-bar {
-  background: #e6e9f4;
-}
-.road-progress progress::-webkit-progress-value {
-  background: var(--accent);
-}
-.challenge-status {
-  display: block;
-  color: var(--muted);
-  font-size: 12px;
-}
-.challenge-status[data-passed="true"] {
-  color: #266442;
-}
-.road-grid {
+.trail-list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(255px, 0.42fr);
-  gap: 32px;
-  align-items: start;
-  margin-top: 25px;
-}
-.section-title {
-  margin: 0 0 14px;
-  font-size: 22px;
-  letter-spacing: -0.035em;
-}
-.road-lessons {
-  display: grid;
-  gap: 12px;
+  gap: 14px;
   padding: 0;
   margin: 0;
   list-style: none;
 }
-.road-lesson {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  min-height: 82px;
-  padding: 13px 14px;
+.trail-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.trail-stop:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 34px;
+  bottom: -42px;
+  border-left: 2px dashed #b5c4b7;
+}
+.trail-node {
+  display: grid;
+  place-items: center;
+  position: relative;
+  margin-top: 19px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #bdcaba;
+  background: #e9eee1;
+  color: #415c4a;
+  font: 650 13px var(--mono);
+}
+.trail-stop[data-current="true"] .trail-node,
+.trail-stop[data-done="true"] .trail-node {
+  color: #fff8df;
+  background: #22624f;
+  border-color: #22624f;
+}
+.trail-card {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 17px 21px 13px;
+  background: var(--surface);
   color: inherit;
   text-decoration: none;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--surface);
 }
-.road-lesson:hover {
-  border-color: #9babee;
-  background: #fdfdff;
+.trail-stop[data-current="true"] .trail-card {
+  border: 1px solid #58816a;
+  background: #f0f5e9;
+  box-shadow: inset 3px 0 #48775c;
 }
-.road-node {
-  display: grid;
-  place-items: center;
-  flex: 0 0 34px;
-  height: 34px;
-  background: #e9eeff;
-  color: #2544af;
-  border-radius: 50%;
-  font: 700 14px var(--mono);
+.trail-card:hover {
+  box-shadow: 0 3px 12px #16392b16;
+  border-color: #78947e;
 }
-.road-lesson[data-done="true"] .road-node {
-  background: #e5f2e4;
-  color: #28643f;
+.trail-card-top,
+.card-footer,
+.journal-line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
-.road-lesson-copy {
-  display: grid;
-  gap: 4px;
-  flex: 1;
+.trail-card-top {
+  justify-content: space-between;
+  color: #47664e;
+  min-height: 19px;
 }
-.road-lesson-copy strong {
-  font-size: 15px;
+.stop-state {
+  color: #325c45;
+  font:
+    600 11px system-ui,
+    sans-serif;
+  background: #dfead5;
+  border-radius: 10px;
+  padding: 3px 9px;
 }
-.road-lesson-copy > span,
-.lesson-status {
+.trail-card strong {
+  display: block;
+  font-size: 26px;
+  letter-spacing: -0.035em;
+  margin: 4px 0;
+}
+.card-summary {
+  display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.45;
 }
-.lesson-status {
-  white-space: nowrap;
+.card-footer {
+  margin-top: 13px;
+  font: 11px var(--mono);
+  color: #52645a;
 }
-.road-arrow {
-  color: var(--accent);
+.card-footer b {
+  margin-left: auto;
+  font: 20px/1 system-ui;
 }
-.road-challenge {
-  margin-top: 38px;
-  padding: 23px 24px;
-  border-radius: 11px;
-  background: #19244a;
-  color: #f8faff;
-  box-shadow: 0 12px 24px #17203313;
-}
-.challenge-icon {
-  display: grid;
-  place-items: center;
-  width: 35px;
-  height: 35px;
-  color: #d3ddff;
-  background: #334477;
-  border-radius: 7px;
-  font: 700 15px var(--mono);
-}
-.challenge-label {
-  margin: 15px 0 4px;
-  color: #c3d0ff;
-  font-size: 12px;
-  font-weight: 650;
-}
-.road-challenge h2 {
-  margin: 0;
-  font-size: 24px;
-  letter-spacing: -0.04em;
-}
-.road-challenge h2 + p {
-  color: #d9e1fa;
-  font-size: 14px;
-  line-height: 1.5;
-  margin: 9px 0 18px;
-}
-.road-challenge .button {
+.mini-steps {
   display: inline-flex;
-  background: #f6f8ff;
-  color: #19244a;
-  gap: 12px;
+  gap: 2px;
 }
-.road-challenge .button:hover {
-  background: #dfe7ff;
+.mini-steps i {
+  width: 9px;
+  height: 5px;
+  border-radius: 2px;
+  background: #d3dbcf;
 }
-
+.mini-steps i.earned {
+  background: #428265;
+}
+.summit .trail-node,
+.summit .stop-state {
+  background: #f5dda5;
+  color: #664d1c;
+}
+.summit .trail-card {
+  background: #fff8e7;
+  border-color: #e0cfa2;
+}
+.trail-journal {
+  border: 1px solid #cdd7c8;
+  border-top: 4px solid #68816a;
+  border-radius: 5px 5px 12px 12px;
+  padding: 23px;
+  background: #eef1e6;
+}
+.trail-journal h2 {
+  font-size: 28px;
+}
+.journal-count {
+  margin-top: 18px;
+  font: 19px var(--mono);
+  color: #556c59;
+}
+.journal-count strong {
+  color: #224d39;
+  font: 500 45px/1 var(--serif);
+}
+.trail-journal label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.trail-journal progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin: 12px 0 19px;
+  appearance: none;
+  border: none;
+  background: #d5dfcd;
+  border-radius: 5px;
+  overflow: hidden;
+}
+progress::-webkit-progress-bar {
+  background: #d5dfcd;
+}
+progress::-webkit-progress-value {
+  background: #487a57;
+}
+progress::-moz-progress-bar {
+  background: #487a57;
+}
+.journal-line {
+  justify-content: space-between;
+  margin-top: 9px;
+}
+.journal-line b {
+  color: #2b513e;
+}
+.journal-next {
+  margin-top: 19px;
+  padding-top: 16px;
+  border-top: 1px solid #cbd6c5;
+}
+.journal-next a {
+  display: block;
+  color: var(--ink);
+  text-underline-offset: 4px;
+  margin-top: 5px;
+  font-size: 14px;
+}
+.unit-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 20px;
+  padding: 6px;
+  background: #e7ecdf;
+  border-radius: 10px;
+}
+.unit-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: 6px;
+}
+.unit-nav a span {
+  font: 12px var(--mono);
+}
+.unit-nav a[aria-current] {
+  color: #fff;
+  background: #285b49;
+}
+.unit-nav a:hover {
+  text-decoration: underline;
+}
 .back-link {
   display: inline-flex;
   gap: 8px;
@@ -316,6 +486,7 @@
   accent-color: var(--accent);
 }
 .instruction-card .lesson-feedback {
+  white-space: pre-line;
   margin: 14px 0;
   padding: 9px;
   border-radius: 6px;
@@ -440,29 +611,10 @@
   #learn-app {
     width: calc(100% - 40px);
   }
-  .road-hero,
-  .road-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-  .road-challenge {
-    margin-top: 0;
-  }
 }
 @media (max-width: 575px) {
   #learn-app {
     width: calc(100% - 28px);
-  }
-  .road-lesson {
-    gap: 9px;
-  }
-  .road-arrow {
-    display: none;
-  }
-  .road-node {
-    width: 27px;
-    height: 27px;
-    flex-basis: 27px;
   }
   .learn-workspace .workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -479,41 +631,143 @@
   }
 }
 
-.road-lessons li {
-  position: relative;
+#learn-app .activity-header h1 {
+  line-height: 1.07;
 }
-.road-lessons li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 32px;
-  height: 12px;
-  width: 1px;
-  background: #aebdec;
+.instruction-card {
+  border-top: 4px solid #5c7961;
+  padding: 21px;
+  border-radius: 5px 5px 11px 11px;
 }
-.mobile-challenge {
+.instruction-card h2 {
+  font-size: 27px;
+}
+.instruction-card .step-caption {
+  color: var(--accent);
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+.instruction-card .activity-task {
+  padding: 12px 14px;
+  background: #f0f3e8;
+  border-left: 3px solid #97ad8f;
+  color: var(--ink);
+}
+.step-meter span[data-current="true"] {
+  background: #b37a27;
+}
+.step-meter span[data-complete="true"] {
+  background: #477959;
+}
+#learn-app .button-run:hover,
+.button-check:hover {
+  background: #174c3b;
+}
+.button-check {
+  background: #264f40;
+}
+#learn-app .button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.prediction-option:has(input:checked) {
+  background: #e9f1e3;
+  border-color: #759477;
+}
+@media (max-width: 760px) {
+  body:has(#learn-app) .topbar-inner,
+  #learn-app {
+    width: calc(100% - 32px);
+  }
+  .road-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin-top: 24px;
+  }
+  .hero-copy {
+    max-width: 75%;
+    padding: 28px;
+  }
+  .trail-journal {
+    padding: 20px;
+  }
+}
+@media (max-width: 575px) {
+  #learn-app {
+    padding-top: 16px;
+  }
+  .hero-copy {
+    max-width: 100%;
+    padding: 96px 22px 24px;
+  }
+  .trail-hero::before {
+    inset: 0 0 auto 0;
+    height: 170px;
+    background-position: 65% 43%;
+  }
+  .trail-hero::after {
+    background: linear-gradient(
+      to top,
+      #103d39 0%,
+      #103d39 53%,
+      transparent 90%
+    );
+  }
+  .hero-kicker {
+    margin-bottom: 8px;
+  }
+  .hero-summary {
+    font-size: 14px;
+    margin: 10px 0 18px;
+  }
+  .hero-actions {
+    gap: 12px;
+  }
+  .road-heading h2 {
+    font-size: 29px;
+  }
+  .trail-stop {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .trail-node {
+    height: 32px;
+  }
+  .trail-stop:not(:last-child)::before {
+    left: 15px;
+  }
+  .trail-card {
+    padding: 13px 14px;
+  }
+  .trail-card strong {
+    font-size: 23px;
+  }
+  .unit-nav {
+    gap: 2px;
+  }
+  .unit-nav a {
+    padding: 6px 8px;
+  }
+}
+body:has(#learn-app) .site-nav a[aria-current="page"] {
+  background: #e5eede;
+}
+.mobile-progress {
   display: none;
 }
-
+.check-feedback .back-link {
+  margin-top: 10px;
+}
 @media (max-width: 760px) {
-  .mobile-challenge {
-    display: inline-block;
-    margin: 8px 0 0 12px;
-    color: var(--accent);
+  .mobile-progress {
+    display: block;
+    color: var(--muted);
     font-size: 13px;
-    font-weight: 650;
-    text-decoration: none;
-  }
-  .mobile-challenge:hover {
-    text-decoration: underline;
-  }
-  .road-challenge .card-challenge-link {
-    display: none;
+    margin: -9px 0 16px;
   }
 }
-
 @media (max-width: 575px) {
-  .road-lessons li:not(:last-child)::after {
-    left: 28px;
+  .trail-hero::before {
+    mask-image: linear-gradient(to bottom, black 45%, transparent 100%);
   }
 }

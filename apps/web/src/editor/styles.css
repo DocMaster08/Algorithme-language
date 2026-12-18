@@ -633,3 +633,30 @@ a.button {
     font-size: 12px;
   }
 }
+
+.error-token {
+  background: #f6797140;
+  color: inherit;
+  text-decoration: underline wavy #ffaaa2;
+  text-underline-offset: 3px;
+}
+.error-token:empty::before {
+  content: "";
+  border-left: 2px solid #ffaaa2;
+  position: absolute;
+  height: 1.3em;
+}
+.error-number {
+  color: #ffb8ab;
+  background: #6c353b;
+  border-radius: 3px;
+}
+#jump-error {
+  margin: 10px 0;
+  height: 32px;
+}
+#editor-keys {
+  font:
+    11px/1.3 system-ui,
+    sans-serif;
+}

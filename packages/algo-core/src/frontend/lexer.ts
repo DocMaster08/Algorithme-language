@@ -1,3 +1,4 @@
+import { unclosedQuote, type Guidance } from "../diagnostics/guidance.js";
 import { LexicalError } from "../diagnostics/lexical-error.js";
 import { normalizeIdentifier, normalizeKeyword } from "./normalization.js";
 import type {
@@ -297,7 +298,10 @@ export class Lexer {
           return;
         }
 
-        this.fail(`Unexpected character '${char}'`);
+        this.fail(`Unexpected character '${char}'`, {
+          en: `Algo cannot read “${char}” here. Remove it, or put it inside quotation marks if it is text to print.`,
+          fr: `Algo ne reconnaît pas « ${char} » ici. Supprimez-le ou placez-le entre guillemets pour l’afficher.`,
+        });
     }
   }
 
@@ -506,6 +510,10 @@ export class Lexer {
     if (Array.from(value).length !== 1) {
       this.fail(
         "A character literal must contain exactly one Unicode code point.",
+        {
+          en: "Single quotes hold one character, such as 'a'. Use double quotes around a message.",
+          fr: "Les apostrophes encadrent un seul caractère, par exemple 'a'. Utilisez des guillemets doubles pour un message.",
+        },
       );
     }
 
@@ -525,7 +533,10 @@ export class Lexer {
       const char = this.advance();
 
       if (char === "\n" || char === "\r") {
-        this.fail("Newlines are not allowed inside quoted literals.");
+        this.fail(
+          "Newlines are not allowed inside quoted literals.",
+          unclosedQuote,
+        );
       }
 
       if (char === "\\") {
@@ -548,7 +559,7 @@ export class Lexer {
     }
 
     if (this.isAtEnd()) {
-      this.fail("Unterminated quoted literal.");
+      this.fail("Unterminated quoted literal.", unclosedQuote);
     }
 
     // Consume the closing quote.
@@ -610,16 +621,20 @@ export class Lexer {
     }
   }
 
-  private fail(message: string): never {
+  private fail(message: string, guidance?: Guidance): never {
     const start: SourcePosition = {
       offset: this.start,
       line: this.startLine,
       column: this.startColumn,
     };
 
-    throw new LexicalError(message, {
-      start,
-      end: this.currentPosition(),
-    });
+    throw new LexicalError(
+      message,
+      {
+        start,
+        end: this.currentPosition(),
+      },
+      guidance,
+    );
   }
 }

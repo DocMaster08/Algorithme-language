@@ -56,58 +56,86 @@ function renderRoad() {
       : progress.lastActivity
         ? t("Continue learning", "Reprendre le parcours")
         : t("Start lesson 1", "Commencer la leçon 1");
-
+  const totalSteps = lessons.reduce(
+    (sum, lesson) => sum + lesson.activities.length,
+    0,
+  );
+  const completed = progress.completed.length;
+  const activeLesson = lessons.find((lesson) => lesson.id === resume);
+  const nextStep =
+    activeLesson?.activities[progress.steps[activeLesson.id] ?? 0];
   app.innerHTML = `
-    <div class="road-hero">
-      <div>
+    <section class="trail-hero">
+      <div class="hero-copy">
+        <p class="eyebrow hero-kicker"><span class="map-pin" aria-hidden="true"></span>${t("Unit 01 / Foundations", "Unité 01 / Les bases")}</p>
         <h1 tabindex="-1">${t("First programs", "Premiers programmes")}</h1>
-        <p>${t("Write your first Algorithme program, then put what you learn together in a short challenge.", "Écrivez votre premier programme en Algorithme, puis mettez en pratique vos acquis dans un court défi.")}</p>
-        <a class="button button-run" href="#${resume}">${continueLabel} <span aria-hidden="true">→</span></a>
-        ${resume !== "challenge" ? `<a href="#challenge" class="mobile-challenge">${t("Jump to challenge", "Aller directement au défi")} <span aria-hidden="true">→</span></a>` : ""}
+        <p class="hero-summary">${t("Turn a few lines of code into a working program. Write a message, read a value, and build an order calculator.", "Transformez quelques lignes de code en programme. Affichez un message, lisez une valeur et calculez le total d’une commande.")}</p>
+        <div class="hero-actions"><a class="trail-button" href="#${resume}">${continueLabel} <span aria-hidden="true">→</span></a>
+        ${resume !== "challenge" ? `<a class="skip" href="#challenge">${t("Jump to challenge", "Aller directement au défi")} <span aria-hidden="true">→</span></a>` : ""}</div>
       </div>
-      <section class="road-progress" aria-labelledby="progress-title">
-        <h2 id="progress-title">${t("Your progress", "Votre progression")}</h2>
-        <p><strong>${count}<span> / ${lessons.length}</span></strong> ${t("lessons completed", "leçons terminées")}</p>
-        <progress value="${count}" max="${lessons.length}" aria-labelledby="progress-title"></progress>
-        <span class="challenge-status" data-passed="${progress.passedChallenge}">${progress.passedChallenge ? t("Stop complete · Challenge passed", "Étape terminée · Défi réussi") : t("Pass the challenge to complete this stop.", "Réussissez le défi pour terminer cette étape.")}</span>
+    </section>
+    <div class="road-layout">
+      <section class="itinerary" aria-labelledby="road-title">
+        <div class="road-heading"><h2 id="road-title">${t("Learning trail", "Parcours")}</h2>
+        <span>${lessons.length} ${t("lessons · 1 challenge", "leçons · 1 défi")}</span></div>
+        <p class="mobile-progress">${completed} / ${totalSteps} ${t("activities completed", "activités terminées")}</p>
+        <ol class="trail-list">${lessons
+          .map((lesson, index) => {
+            const earned = lesson.activities.filter((a) =>
+              progress.completed.includes(activityKey(lesson.id, a.id)),
+            ).length;
+            const done = lessonDone(lesson);
+            const current = resume === lesson.id;
+            return `<li class="trail-stop" data-current="${current}" data-done="${done}">
+            <span class="trail-node" aria-hidden="true">${done ? "✓" : String(index + 1).padStart(2, "0")}</span>
+            <a class="trail-card" href="#${lesson.id}">
+              <span class="trail-card-top"><span class="eyebrow">${local(lesson.topic)}</span>
+              ${done || current || earned ? `<span class="stop-state">${done ? t("Complete", "Terminée") : earned ? t("In progress", "En cours") : t("Up next", "À suivre")}</span>` : ""}</span>
+              <strong>${local(lesson.title)}</strong><span class="card-summary">${local(lesson.summary)}</span>
+              <span class="card-footer"><span class="mini-steps" aria-hidden="true">${lesson.activities.map((a) => `<i class="${progress.completed.includes(activityKey(lesson.id, a.id)) ? "earned" : ""}"></i>`).join("")}</span>
+              ${earned} / ${lesson.activities.length} ${t("activities", "activités")} <b aria-hidden="true">→</b></span>
+            </a></li>`;
+          })
+          .join("")}
+        <li class="trail-stop summit" data-current="${resume === "challenge"}" data-done="${progress.passedChallenge}">
+          <span class="trail-node" aria-hidden="true">⚑</span>
+          <a class="trail-card" href="#challenge">
+            <span class="trail-card-top"><span class="eyebrow">${t("Unit challenge", "Défi de l’unité")}</span><span class="stop-state">${progress.passedChallenge ? t("Passed", "Réussi") : t("Open", "Accessible")}</span></span>
+            <strong>${local(challenge.title)}</strong><span class="card-summary">${t("Read a quantity and a price, then print the total. Test your solution against four orders.", "Lisez une quantité et un prix, puis affichez le total. Testez votre solution avec quatre commandes.")}</span>
+          </a></li></ol>
       </section>
-    </div>
-    <div class="road-grid">
-      <section aria-labelledby="lessons-title">
-        <h2 id="lessons-title" class="section-title">${t("Learning road", "Parcours")}</h2>
-        <ol class="road-lessons">
-          ${lessons
-            .map((lesson, index) => {
-              const done = lessonDone(lesson);
-              const started =
-                (progress.steps[lesson.id] ?? 0) > 0 ||
-                lesson.activities.some(
-                  ({ id }) =>
-                    progress.completed.includes(activityKey(lesson.id, id)) ||
-                    activityKey(lesson.id, id) in progress.drafts,
-                );
-              return `
-              <li><a href="#${lesson.id}" class="road-lesson" data-done="${done}">
-                <span class="road-node" aria-hidden="true">${done ? "✓" : index + 1}</span>
-                <span class="road-lesson-copy">
-                  <strong>${local(lesson.title)}</strong>
-                  <span>${local(lesson.summary)}</span>
-                </span>
-                <span class="lesson-status">${done ? t("Complete", "Terminée") : started ? t("In progress", "En cours") : t("Ready", "À faire")}</span>
-                <span class="road-arrow" aria-hidden="true">→</span>
-              </a></li>`;
-            })
-            .join("")}
-        </ol>
-      </section>
-      <aside class="road-challenge" aria-labelledby="road-challenge-title">
-        <span class="challenge-icon" aria-hidden="true">&gt;_</span>
-        <p class="challenge-label">${t("Challenge", "Défi")}</p>
-        <h2 id="road-challenge-title">${local(challenge.title)}</h2>
-        <p>${t("Read two numbers, calculate a total, and check your program against four examples.", "Lisez deux nombres, calculez le total et vérifiez votre programme avec quatre exemples.")}</p>
-        <a href="#challenge" class="button card-challenge-link">${t("Jump to challenge", "Aller directement au défi")} <span aria-hidden="true">→</span></a>
+      <aside class="trail-journal" aria-labelledby="journal-title">
+        <h2 id="journal-title">${t("Trail journal", "Carnet de parcours")}</h2>
+        <div class="journal-count"><strong>${completed}</strong><span> / ${totalSteps}</span></div>
+        <label for="road-meter">${t("activities completed", "activités terminées")}</label>
+        <progress id="road-meter" max="${totalSteps}" value="${completed}"></progress>
+        <div class="journal-line"><span>${t("Lessons completed", "Leçons terminées")}</span><b>${count} / ${lessons.length}</b></div>
+        <div class="journal-line"><span>${t("Unit challenge", "Défi de l’unité")}</span><b class="challenge-status">${progress.passedChallenge ? t("Passed", "Réussi") : t("To do", "À faire")}</b></div>
+        <div class="journal-next"><span class="eyebrow">${progress.passedChallenge && !next ? t("Review", "Révision") : t("Next activity", "Prochaine activité")}</span>
+          <a href="#${resume}">${nextStep ? local(nextStep.title) : local(challenge.title)} <span aria-hidden="true">→</span></a></div>
       </aside>
     </div>`;
+}
+
+function lessonNavigation(current: string) {
+  const entries = [
+    ...lessons.map((lesson) => ({
+      id: lesson.id,
+      label: local(lesson.topic),
+      done: lessonDone(lesson),
+    })),
+    {
+      id: "challenge",
+      label: t("Challenge", "Défi"),
+      done: progress.passedChallenge,
+    },
+  ];
+  return `<nav class="unit-nav" aria-label="${t("Unit lessons", "Leçons de l’unité")}">${entries
+    .map(
+      (entry, i) =>
+        `<a href="#${entry.id}" ${current === entry.id ? 'aria-current="step"' : ""}><span aria-hidden="true">${entry.done ? "✓" : i === lessons.length ? "⚑" : i + 1}</span> ${entry.label}</a>`,
+    )
+    .join("")}</nav>`;
 }
 
 function renderLesson(lesson: Lesson) {
@@ -126,8 +154,10 @@ function renderLesson(lesson: Lesson) {
       <h1 tabindex="-1">${local(lesson.title)}</h1>
       <p>${local(lesson.summary)}</p>
     </header>
+    ${lessonNavigation(lesson.id)}
     <div class="activity-grid">
       <section class="instruction-card" aria-labelledby="activity-title">
+        <p class="eyebrow step-caption">${t("Activity", "Activité")} ${stepIndex + 1} / ${lesson.activities.length}</p>
         <div class="step-meter" aria-label="${t("Activity", "Activité")} ${stepIndex + 1} / ${lesson.activities.length}">
           ${lesson.activities.map((item, index) => '<span aria-hidden="true" data-current="' + (index === stepIndex) + '" data-complete="' + progress.completed.includes(activityKey(lesson.id, item.id)) + '"></span>').join("")}
         </div>
@@ -194,24 +224,22 @@ function renderLesson(lesson: Lesson) {
           return;
         }
 
-        if (
-          result.kind !== "done" ||
-          !matchesOutput(output, activity.expected)
-        ) {
-          showFeedback(
-            activity.hint
-              ? local(activity.hint)
-              : result.kind === "done"
-                ? t(
-                    "Compare your output with the exercise and try again.",
-                    "Comparez le résultat avec la consigne et réessayez.",
-                  )
-                : t(
-                    "Read the message in the output panel and try again.",
-                    "Lisez le message dans le panneau de résultat, puis réessayez.",
-                  ),
-            false,
-          );
+        if (result.kind !== "done") {
+          showFeedback(describeRunFailure(result, progress.language), false);
+          return;
+        }
+        if (!matchesOutput(output, activity.expected)) {
+          const expected =
+            t("Expected output", "Résultat attendu") +
+            " · " +
+            activity.expected;
+          const hint = activity.hint
+            ? local(activity.hint)
+            : t(
+                "Check the output, edit your program and run it again.",
+                "Vérifiez le résultat, modifiez le programme et relancez-le.",
+              );
+          showFeedback(expected + "\n" + hint, false);
           return;
         }
 
@@ -248,6 +276,9 @@ function renderLesson(lesson: Lesson) {
         app
           .querySelectorAll(".step-meter [data-current=true]")
           .forEach((marker) => marker.setAttribute("data-complete", "true"));
+        if (lessonDone(lesson)) {
+          app.querySelector(".unit-nav [aria-current] span")!.textContent = "✓";
+        }
         forward.disabled = false;
       },
     },
@@ -291,6 +322,7 @@ function renderChallenge() {
       <p class="activity-count">${t("Challenge", "Défi")}</p>
       <h1 tabindex="-1">${local(challenge.title)}</h1>
     </header>
+    ${lessonNavigation("challenge")}
     <div class="activity-grid challenge-grid">
       <section class="instruction-card" aria-labelledby="challenge-instructions">
         <h2 id="challenge-instructions">${t("Your task", "Votre mission")}</h2>
@@ -355,6 +387,17 @@ function renderChallenge() {
     feedback.dataset.result = state;
     outcome.textContent = message;
     details.replaceChildren();
+    if (state === "passed") {
+      app.querySelector(".unit-nav [aria-current] span")!.textContent = "✓";
+      const link = document.createElement("a");
+      link.href = "#road";
+      link.className = "back-link";
+      link.textContent = t(
+        "View your learning trail →",
+        "Voir votre parcours →",
+      );
+      details.append(link);
+    }
   }
 
   if (progress.passedChallenge) {
@@ -437,6 +480,15 @@ function renderChallenge() {
               )
             : describeRunFailure(result, progress.language);
         details.append(guidance);
+        if (
+          result.kind === "diagnostic" &&
+          workspace.getDraft().source === submitted.source
+        ) {
+          workspace.showError(
+            describeRunFailure(result, progress.language),
+            result.diagnostic.span,
+          );
+        }
         return;
       }
 

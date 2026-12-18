@@ -13,6 +13,7 @@
       <pre id="highlight" aria-hidden="true"></pre>
       <textarea
         id="source"
+        aria-describedby="editor-keys"
         aria-label="Algo source code"
         spellcheck="false"
         autocomplete="off"
@@ -21,7 +22,7 @@
       ></textarea>
     </div>
     <div class="editor-footer">
-      <span>Algorithme</span>
+      <span id="editor-keys"></span>
       <span id="position">Ln 1, Col 1</span>
     </div>
   </section>
@@ -45,7 +46,13 @@
       >
         <p id="empty-output">Run your code to see output.</p>
         <pre id="output"></pre>
-        <pre id="diagnostic" hidden></pre>
+        <pre id="diagnostic" role="alert" hidden></pre>
+        <button
+          type="button"
+          id="jump-error"
+          class="button button-open"
+          hidden
+        ></button>
       </div>
       <div class="output-footer" id="status" role="status" data-state="ready">
         <span class="status-dot" aria-hidden="true"></span>

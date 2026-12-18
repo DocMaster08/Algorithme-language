@@ -1,3 +1,4 @@
+import { missingToken } from "../diagnostics/guidance.js";
 import type { SourceSpan, Token, TokenKind } from "./token.js";
 import { isAssignableExpression } from "./ast.js";
 import type {
@@ -503,6 +504,10 @@ export class Parser {
         throw new ParseError(
           `Expected an expression, found '${token.lexeme || token.kind}'.`,
           token.span,
+          {
+            en: "Supply a value here, such as a number, a quoted message, or a variable name.",
+            fr: "Saisissez une valeur ici, par exemple un nombre, un texte entre guillemets ou un nom de variable.",
+          },
         );
     }
   }
@@ -626,10 +631,19 @@ export class Parser {
     }
 
     // Require the closing delimiter.
-    const closing = this.consume(
-      closingKind,
-      `Expected closing delimiter '${closingKind}'.`,
-    );
+    if (!this.check(closingKind)) {
+      const symbol = closingKind === "RIGHT_PAREN" ? ")" : "]";
+      const end = expressions[expressions.length - 1]!.span.end;
+      throw new ParseError(
+        `Missing “${symbol}” after the last value.`,
+        { start: end, end },
+        {
+          en: `Add “${symbol}” here to close the list, or a comma to supply another value.`,
+          fr: `Ajoutez « ${symbol} » ici pour fermer la liste, ou une virgule pour ajouter une valeur.`,
+        },
+      );
+    }
+    const closing = this.advance();
 
     return {
       expressions,
@@ -676,6 +690,12 @@ export class Parser {
       };
     }
 
+    if (this.check("EQUAL")) {
+      throw new ParseError("Use <- to assign a value.", this.peek().span, {
+        en: "Use the assignment arrow <- here. For example, total <- 3 stores 3 in total.",
+        fr: "Utilisez la flèche <- ici. Par exemple, total <- 3 stocke 3 dans total.",
+      });
+    }
     throw new ParseError(
       "Expected an assignment or procedure call.",
       expression.span,
@@ -721,6 +741,10 @@ export class Parser {
         throw new ParseError(
           "Expected an assignable target in 'lire'.",
           expression.span,
+          {
+            en: `Give lire a place to store the value, for example lire(prix) with prix declared in var.`,
+            fr: `Donnez à lire un emplacement où stocker la valeur, par exemple lire(prix) avec prix déclaré dans var.`,
+          },
         );
       }
 
@@ -1390,6 +1414,10 @@ export class Parser {
         throw new ParseError(
           `Expected a type, found '${token.lexeme}'.`,
           token.span,
+          {
+            en: `Give the declaration a type, such as entier for whole numbers or chaine for text.`,
+            fr: `Donnez un type à la déclaration, par exemple entier pour un nombre entier ou chaine pour du texte.`,
+          },
         );
     }
   }
@@ -1458,7 +1486,11 @@ export class Parser {
       return this.advance();
     }
 
-    throw new ParseError(message, this.peek().span);
+    throw new ParseError(
+      message,
+      this.peek().span,
+      missingToken(kind, this.peek()),
+    );
   }
 
   private consumeContextualKeyword(keyword: string, message: string): Token {
@@ -1493,6 +1525,10 @@ export class Parser {
     throw new ParseError(
       "Expected a newline or semicolon after statement.",
       this.peek().span,
+      {
+        en: `Start the next instruction on its own line, or separate the two instructions with a semicolon.`,
+        fr: `Écrivez l’instruction suivante sur une nouvelle ligne ou séparez les deux instructions par un point-virgule.`,
+      },
     );
   }
 

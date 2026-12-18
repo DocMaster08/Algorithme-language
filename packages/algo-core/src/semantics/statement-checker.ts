@@ -97,6 +97,10 @@ export class StatementChecker {
           throw new SemanticError(
             "allouer requires a length for an open array.",
             statement.span,
+            {
+              en: `Supply the number of elements as the second argument, for example allouer(p, 10).`,
+              fr: `Indiquez le nombre d’éléments en deuxième argument, par exemple allouer(p, 10).`,
+            },
           );
         }
         if (statement.length !== null) {
@@ -301,6 +305,10 @@ export class StatementChecker {
       throw new SemanticError(
         "A condition must have type BOOLEEN.",
         expression.span,
+        {
+          en: `A condition must evaluate to vrai or faux. Try a comparison such as quantite > 0.`,
+          fr: `La condition doit donner vrai ou faux. Essayez une comparaison comme quantite > 0.`,
+        },
       );
     }
   }

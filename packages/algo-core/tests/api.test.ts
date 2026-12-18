@@ -74,3 +74,24 @@ fin`;
   });
   expect(compile(source).ok).toBe(false);
 });
+
+it("locates a missing parenthesis immediately after the value, including UTF-16 characters", () => {
+  const line = '    ecrire("🌲"';
+  const source = "Algorithme Test\ndebut\n" + line + "\nfin";
+  const result = compile(source);
+  if (result.ok) throw Error("Expected a missing parenthesis");
+  const { span } = result.diagnostic;
+  expect(span.start).toEqual(span.end);
+  expect(span.start.offset).toBe(source.indexOf("\nfin"));
+  expect(result.diagnostic.guidance?.fr).toContain("Ajoutez « ) » ici");
+});
+
+it("explains the declared and supplied types in both languages", () => {
+  const result = compile(
+    'Algorithme Test\nvar\n  n: entier\ndebut\n  n <- "deux"\nfin',
+  );
+  if (result.ok) throw Error("Expected a type mismatch");
+  for (const language of ["en", "fr"] as const) {
+    expect(result.diagnostic.guidance?.[language]).toMatch(/entier.*chaine/);
+  }
+});

@@ -1,3 +1,4 @@
+import type { Guidance } from "./diagnostics/guidance.js";
 import { LexicalError } from "./diagnostics/lexical-error.js";
 import { ParseError } from "./diagnostics/parse-error.js";
 import { RuntimeError } from "./diagnostics/runtime-error.js";
@@ -15,6 +16,7 @@ export type { SourcePosition, SourceSpan } from "./frontend/token.js";
 export type { InterpreterIO } from "./runtime/io.js";
 
 export interface Diagnostic {
+  readonly guidance?: Guidance;
   readonly phase: "lexical" | "syntax" | "semantic" | "runtime";
   readonly message: string;
   readonly span: SourceSpan;
@@ -111,7 +113,12 @@ function failure(error: unknown): { ok: false; diagnostic: Diagnostic } {
             : "runtime";
     return {
       ok: false,
-      diagnostic: { phase, message: error.message, span: error.span },
+      diagnostic: {
+        phase,
+        message: error.message,
+        span: error.span,
+        ...(error.guidance && { guidance: error.guidance }),
+      },
     };
   }
 

@@ -6,6 +6,7 @@ import type {
 } from "../frontend/ast.js";
 import { isAssignableExpression } from "../frontend/ast.js";
 
+import { undeclaredVariable } from "../diagnostics/guidance.js";
 import { SemanticError } from "../diagnostics/semantic-error.js";
 
 import { TypeResolver } from "./type-resolver.js";
@@ -22,6 +23,7 @@ import {
   areEquivalentTypes,
   areOrderedComparable,
   isAssignable,
+  typeName,
   type AlgoType,
   type PrimitiveAlgoType,
 } from "./types.js";
@@ -48,6 +50,10 @@ export class TypeChecker {
       throw new SemanticError(
         "Cannot assign an incompatible value to this target.",
         value.span,
+        {
+          en: `This assignment needs a value of type ${typeName(targetType)}. The expression produces ${typeName(valueType)}. Change the expression or the declaration.`,
+          fr: `Cette affectation attend une valeur de type ${typeName(targetType)}. L’expression produit une valeur de type ${typeName(valueType)}. Modifiez l’expression ou la déclaration.`,
+        },
       );
     }
   }
@@ -82,6 +88,7 @@ export class TypeChecker {
           throw new SemanticError(
             `Variable '${expression.name}' is not declared.`,
             expression.span,
+            undeclaredVariable(expression.name),
           );
         }
 
@@ -112,6 +119,10 @@ export class TypeChecker {
           throw new SemanticError(
             "Dereference requires a pointer.",
             expression.span,
+            {
+              en: `Only a pointer can be followed with ^. This expression has type ${typeName(pointer)}.`,
+              fr: `Seul un pointeur peut être suivi de ^. Cette expression est de type ${typeName(pointer)}.`,
+            },
           );
         }
         return pointer.target;
@@ -214,6 +225,10 @@ export class TypeChecker {
     throw new SemanticError(
       `Operator '${expression.operator}' cannot be applied to these operand types.`,
       expression.span,
+      {
+        en: `The left value has type ${typeName(leftType)} and the right value has type ${typeName(rightType)}. Check the operator and the types on both sides.`,
+        fr: `À gauche, la valeur est de type ${typeName(leftType)}. À droite, elle est de type ${typeName(rightType)}. Vérifiez l’opérateur et les types des deux valeurs.`,
+      },
     );
   }
 
@@ -238,6 +253,10 @@ export class TypeChecker {
           throw new SemanticError(
             "Array indices must have type ENTIER.",
             index.span,
+            {
+              en: `Use a whole number inside the brackets. The index you supplied has type ${typeName(indexType)}.`,
+              fr: `Utilisez un entier entre les crochets. L’indice fourni est de type ${typeName(indexType)}.`,
+            },
           );
         }
       }
@@ -260,6 +279,10 @@ export class TypeChecker {
         throw new SemanticError(
           "String indices must have type ENTIER.",
           expression.indices[0]!.span,
+          {
+            en: `Use a whole number inside the brackets. The index you supplied has type ${typeName(indexType)}.`,
+            fr: `Utilisez un entier entre les crochets. L’indice fourni est de type ${typeName(indexType)}.`,
+          },
         );
       }
 
@@ -414,12 +437,20 @@ export class TypeChecker {
           throw new SemanticError(
             `Argument '${parameter.name}' requires an exact type match.`,
             argument.span,
+            {
+              en: `Parameter “${parameter.name}” expects ${typeName(parameter.type)}. This argument has type ${typeName(argumentType)}.`,
+              fr: `Le paramètre « ${parameter.name} » attend une valeur de type ${typeName(parameter.type)}. Cet argument est de type ${typeName(argumentType)}.`,
+            },
           );
         }
       } else if (!isAssignable(argumentType, parameter.type)) {
         throw new SemanticError(
           `Argument '${parameter.name}' has an incompatible type.`,
           argument.span,
+          {
+            en: `Parameter “${parameter.name}” expects ${typeName(parameter.type)}. This argument has type ${typeName(argumentType)}.`,
+            fr: `Le paramètre « ${parameter.name} » attend une valeur de type ${typeName(parameter.type)}. Cet argument est de type ${typeName(argumentType)}.`,
+          },
         );
       }
     }
@@ -467,6 +498,7 @@ export class TypeChecker {
         throw new SemanticError(
           `Variable '${target.name}' is not declared.`,
           target.span,
+          undeclaredVariable(target.name),
         );
       }
 
@@ -474,6 +506,10 @@ export class TypeChecker {
         throw new SemanticError(
           `Cannot modify constant '${target.name}'.`,
           target.span,
+          {
+            en: `“${target.name}” is a constant. Declare a variable in var if its value needs to change.`,
+            fr: `« ${target.name} » est une constante. Déclarez une variable dans var si sa valeur doit changer.`,
+          },
         );
       }
 

@@ -85,10 +85,17 @@ async function main(): Promise<void> {
   }
 }
 
-function reportDiagnostic({ phase, span, message }: Diagnostic): void {
+function reportDiagnostic({
+  phase,
+  span,
+  message,
+  guidance,
+}: Diagnostic): void {
   const name = phase[0]!.toUpperCase() + phase.slice(1);
   const { line, column } = span.start;
-  console.error(`${name} Error [Line ${line}, Column ${column}]\n${message}`);
+  console.error(
+    `${name} Error [Line ${line}, Column ${column}]\n${message}${guidance ? "\n" + guidance.en : ""}`,
+  );
   process.exitCode = 1;
 }
 

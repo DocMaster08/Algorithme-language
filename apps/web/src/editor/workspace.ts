@@ -1,6 +1,7 @@
 import "./styles.css";
 import markup from "./workspace.html?raw";
-import { normalizeKeyword } from "@algo/core";
+import { indentation } from "./indent.js";
+import { type SourceSpan, normalizeKeyword } from "@algo/core";
 import { startExecution } from "../execution/runner.js";
 import type { RunRequest, RunResult } from "../execution/protocol.js";
 import { describeRunFailure, editorText, type Language } from "./text.js";
@@ -68,6 +69,11 @@ export function mountWorkspace(
   stdin.placeholder = text.placeholder;
   clearButton.textContent = text.clear;
 
+  container.querySelector("#editor-keys")!.textContent = text.keyboard;
+  const jump = container.querySelector<HTMLButtonElement>("#jump-error")!;
+  jump.textContent = text.jump;
+  let issue: SourceSpan | undefined;
+  let releaseTab = false;
   let cancelExecution: (() => void) | undefined;
 
   function tokenClass(token: string): string {
@@ -97,35 +103,62 @@ export function mountWorkspace(
 
   function renderSource() {
     const text = source.value;
-    numbers.textContent = text
-      .split("\n")
-      .map((_, index) => index + 1)
-      .join("\n");
+    const lineNumbers = text.split("\n").map((_, i) => String(i + 1));
+    if (issue) {
+      const row = issue.start.line - 1;
+      const number = document.createElement("strong");
+      number.className = "error-number";
+      number.textContent = lineNumbers[row]!;
+      numbers.replaceChildren(
+        lineNumbers.slice(0, row).join("\n") + (row ? "\n" : ""),
+        number,
+        (row + 1 < lineNumbers.length ? "\n" : "") +
+          lineNumbers.slice(row + 1).join("\n"),
+      );
+    } else numbers.textContent = lineNumbers.join("\n");
 
-    // Keep the native editor responsive for unusually large pasted files.
-    if (text.length > 100_000) {
-      highlight.textContent = text + "\n";
-    } else {
-      const fragment = document.createDocumentFragment();
-      let offset = 0;
-      for (const match of text.matchAll(tokens)) {
-        const token = match[0];
-        fragment.append(text.slice(offset, match.index));
-        const style = tokenClass(token);
-        if (style) {
-          const span = document.createElement("span");
-          span.className = style;
-          span.textContent = token;
-          fragment.append(span);
-        } else {
-          fragment.append(token);
-        }
-        offset = match.index + token.length;
-      }
-      fragment.append(text.slice(offset) + "\n");
-      highlight.replaceChildren(fragment);
+    const fragment = document.createDocumentFragment();
+    let offset = 0;
+    function append(value: string, style = "") {
+      if (!value) return;
+
+      const start = issue ? Math.max(0, issue.start.offset - offset) : Infinity;
+      const end = issue ? Math.min(value.length, issue.end.offset - offset) : 0;
+      // Render a visible caret at a missing token or at the end of the file.
+      const point =
+        issue &&
+        issue.start.offset === issue.end.offset &&
+        offset <= issue.start.offset &&
+        start < value.length;
+      if (start < end || point) {
+        const element = document.createElement("span");
+        element.className = style;
+        const mark = document.createElement("mark");
+        mark.className = "error-token";
+        mark.textContent = value.slice(start, point ? start : end);
+        element.append(
+          value.slice(0, start),
+          mark,
+          value.slice(point ? start : end),
+        );
+        fragment.append(element);
+      } else if (style) {
+        const element = document.createElement("span");
+        element.className = style;
+        element.textContent = value;
+        fragment.append(element);
+      } else fragment.append(value);
+      offset += value.length;
     }
 
+    if (text.length <= 100_000) {
+      for (const match of text.matchAll(tokens)) {
+        append(text.slice(offset, match.index));
+        append(match[0], tokenClass(match[0]));
+      }
+    }
+    append(text.slice(offset) + "\n");
+    highlight.replaceChildren(fragment);
     syncScroll();
     updatePosition();
   }
@@ -138,6 +171,7 @@ export function mountWorkspace(
   }
 
   function clearOutput() {
+    clearIssue();
     output.textContent = "";
     diagnostic.textContent = "";
     diagnostic.hidden = true;
@@ -146,10 +180,50 @@ export function mountWorkspace(
     clearButton.disabled = true;
   }
 
-  function showError(message: string) {
+  function clearIssue() {
+    if (issue) {
+      issue = undefined;
+      source.removeAttribute("aria-invalid");
+      source.removeAttribute("aria-errormessage");
+      renderSource();
+    }
+    jump.hidden = true;
+  }
+
+  function markIssue(span: SourceSpan) {
+    issue = span;
+    source.setAttribute("aria-invalid", "true");
+    source.setAttribute("aria-errormessage", "diagnostic");
+    jump.hidden = false;
+    renderSource();
+  }
+
+  jump.addEventListener(
+    "click",
+    () => {
+      if (!issue) return;
+      source.focus();
+      source.setSelectionRange(issue.start.offset, issue.end.offset);
+      syncScroll();
+      const mark = highlight.querySelector("mark");
+      if (mark) {
+        const target = mark.getBoundingClientRect();
+        const box = source.getBoundingClientRect();
+        source.scrollTop += target.top - box.top - box.height / 3;
+        if (target.left < box.left || target.right > box.right)
+          source.scrollLeft += target.left - box.left - 24;
+        syncScroll();
+      }
+    },
+    { signal },
+  );
+
+  function showError(message: string, span?: SourceSpan) {
+    clearIssue();
     cancelExecution?.();
     cancelExecution = undefined;
     diagnostic.textContent = message;
+    if (span) markIssue(span);
     diagnostic.hidden = false;
     emptyOutput.hidden = true;
     clearButton.disabled = false;
@@ -207,7 +281,12 @@ export function mountWorkspace(
               text.finished(Math.round(performance.now() - started)),
             );
           } else {
-            showError(describeRunFailure(result, options.language));
+            showError(
+              describeRunFailure(result, options.language),
+              result.kind === "diagnostic" && request.source === source.value
+                ? result.diagnostic.span
+                : undefined,
+            );
           }
           options.onFinish?.(result, resultOutput, request);
         },
@@ -234,7 +313,11 @@ export function mountWorkspace(
   source.addEventListener(
     "input",
     () => {
-      renderSource();
+      if (issue) {
+        clearIssue();
+      } else {
+        renderSource();
+      }
       options.onChange?.(getDraft(), "source");
     },
     { signal },
@@ -245,6 +328,57 @@ export function mountWorkspace(
     {
       signal,
     },
+  );
+  source.addEventListener(
+    "blur",
+    () => {
+      releaseTab = false;
+    },
+    { signal },
+  );
+  source.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "Escape") {
+        releaseTab = true;
+        return;
+      }
+      if (event.key === "Shift") return;
+      const leave = releaseTab;
+      releaseTab = false;
+      if (
+        leave ||
+        event.key !== "Tab" ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.isComposing
+      )
+        return;
+      event.preventDefault();
+      const direction = source.selectionDirection;
+      const edit = indentation(
+        source.value,
+        source.selectionStart,
+        source.selectionEnd,
+        event.shiftKey,
+      );
+      if (
+        edit.replacement === source.value.slice(edit.from, edit.to) &&
+        event.shiftKey
+      )
+        return;
+      source.setSelectionRange(edit.from, edit.to);
+      // Native editing preserves the browser undo stack where supported.
+      const command = edit.replacement ? "insertText" : "delete";
+      if (!document.execCommand?.(command, false, edit.replacement)) {
+        source.setRangeText(edit.replacement, edit.from, edit.to, "end");
+        source.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      source.setSelectionRange(edit.start, edit.end, direction);
+      updatePosition();
+    },
+    { signal },
   );
   source.addEventListener("scroll", syncScroll, { signal });
   source.addEventListener("selectionchange", updatePosition, { signal });
