@@ -1,3 +1,5 @@
+import { isArrayStep } from "./array-steps.js";
+import { arrayActivity, arrayPrompt } from "./arrays.js";
 import { loopActivity, loopPrompt, isLoop } from "./loops.js";
 import { isProject } from "./projects.js";
 import {
@@ -53,6 +55,8 @@ export function feedback(id: StepId, attempt: Attempt, replay: boolean) {
     return local(step.retry ?? step.start);
   }
   if (attempt.hint) return local(step.hint);
+  if (attempt.position && isArrayStep(id))
+    return arrayPrompt(id, attempt.position) ?? local(step.start);
   if (attempt.position && isLoop(id))
     return loopPrompt(id, attempt.position) ?? local(step.start);
   if (attempt.position && isConditional(id))
@@ -143,6 +147,7 @@ export function activity(
   initial: number,
 ) {
   if (isProject(id)) throw new Error("Projects use the full editor");
+  if (isArrayStep(id)) return arrayActivity(id, attempt);
   if (isLoop(id)) return loopActivity(id, attempt);
   if (isConditional(id)) return conditionalActivity(id, attempt);
   const done = finished(id, attempt);

@@ -1,4 +1,10 @@
 import {
+  priceRequest,
+  priceCases,
+  weekType,
+  sum,
+} from "../src/features/learn/basics/price-program.js";
+import {
   divisorTrace,
   loopRequest,
   validateDemo,
@@ -245,6 +251,15 @@ it.each([
 });
 
 const solutions: Record<ProjectId, [string, string]> = {
+  reverseWeek: [
+    "i",
+    `Pour i de 0 à 6 Faire
+    Lire(T[i])
+  Fin Pour
+  Pour i de 6 à 0 Pas -1 Faire
+    Écrire(T[i])
+  Fin Pour`,
+  ],
   duration: [
     "m",
     `Lire(m)
@@ -284,7 +299,19 @@ it.each(Object.keys(solutions) as ProjectId[])(
 Début
  ${body}
 Fin`,
-      [{ name, definition: "entier", table: "TDO", scope: "" }],
+      [
+        { name, definition: "entier", table: "TDO", scope: "" },
+        ...(id === "reverseWeek"
+          ? [
+              {
+                name: "T",
+                definition: weekType,
+                table: "TDO" as const,
+                scope: "",
+              },
+            ]
+          : []),
+      ],
     );
     expect(program.issue).toBeUndefined();
     for (const [input, answer] of projectCases[id]) {
@@ -297,5 +324,27 @@ Fin`,
         ([, expected]) => expected !== projectCases[id][0]![1],
       ),
     ).toBe(true);
+  },
+);
+
+it.each([
+  ["weekProgram", "T[i]", 81965],
+  ["matrixProgram", "T[i,j]", 1190],
+] as const)(
+  "runs the %s price activity in Lycée mode",
+  async (id, cell, total) => {
+    const cases = priceCases(id);
+    expect(sum(cases[0]!)).toBe(total);
+    for (const values of cases) {
+      const request = priceRequest(id, [cell, "s + " + cell], values);
+      const assembled = assembleDeclarations(
+        request.source,
+        request.declarations!,
+      );
+      expect(assembled.issue).toBeUndefined();
+      expect(await execute(assembled.source, request.input, "school")).toBe(
+        String(sum(values)),
+      );
+    }
   },
 );

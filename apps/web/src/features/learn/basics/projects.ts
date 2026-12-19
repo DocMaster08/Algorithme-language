@@ -57,6 +57,17 @@ export const projectSteps = {
       "Compte séparément les mesures supérieures à zéro. Que vaut le compteur avant de lire la première température ?",
     ],
   ),
+  reverseWeek: project(
+    ["A week in reverse", "La semaine à l’envers"],
+    [
+      "Store seven daily prices in an integer array, one input per line. Display them from the last day to the first, one price per line, without labels.",
+      "Stocke sept prix journaliers dans un tableau d’entiers, à raison d’un prix par ligne. Affiche-les du dernier jour au premier, un prix par ligne, sans texte.",
+    ],
+    [
+      "Read all seven prices before printing. Which index holds the last day? Use Pas -1 before Faire to count down.",
+      "Lis les sept prix avant l’affichage. Quel indice correspond au dernier jour ? Place Pas -1 avant Faire pour décompter.",
+    ],
+  ),
 };
 export type ProjectId = keyof typeof projectSteps;
 export const isProject = (id: StepId): id is ProjectId =>
@@ -102,6 +113,16 @@ export const projectCases: Record<ProjectId, [string, string][]> = {
     ["59", "8"],
     ["60", "5"],
     ["83", "5"],
+  ],
+  reverseWeek: [
+    ["8\n3\n5\n6\n1\n9\n4", "4\n9\n1\n6\n5\n3\n8"],
+    ["1\n2\n3\n4\n5\n6\n7", "7\n6\n5\n4\n3\n2\n1"],
+    ["0\n0\n0\n0\n0\n0\n25", "25\n0\n0\n0\n0\n0\n0"],
+    ["23\n5\n23\n5\n0\n5\n0", "0\n5\n0\n5\n23\n5\n23"],
+    [
+      "12500\n5410\n3000\n4320\n10235\n44500\n2000",
+      "2000\n44500\n10235\n4320\n3000\n5410\n12500",
+    ],
   ],
   tally: [
     ["5\n3\n-2\n0\n4\n7", "3"],

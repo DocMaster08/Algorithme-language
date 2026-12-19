@@ -46,6 +46,11 @@ it("offers every step exactly once, in course order, with both translations", ()
     "repeat",
     "while",
     "project",
+    "arrays",
+    "week",
+    "matrices",
+    "products",
+    "project",
   ]);
   expect(path).toEqual(Object.keys(steps));
   for (const id of path) {
@@ -229,7 +234,7 @@ it("continues after the old 30-step course, with distinct chapter recaps and sta
   expect(first!.recap).toBe("#recap");
   expect(second!.recap).toBe("#recap/2");
   expect(second!.steps).toHaveLength(13);
-  expect(new Set(path).size).toBe(57);
+  expect(new Set(path).size).toBe(73);
   expect(chapterFor("upper")).toBe(first);
   expect(chapterFor("compareScore")).toBe(second);
   const progress = loadProgress();
@@ -285,6 +290,7 @@ it("restores independent projects without overwriting course exercises", () => {
     "duration",
     "ticket",
     "tally",
+    "reverseWeek",
   ]);
   progress.attempts.duration = {
     ...fresh(),
@@ -314,4 +320,35 @@ it("restores independent projects without overwriting course exercises", () => {
   expect(resume(restored)).toBe("ticket");
   pick("ticket", restored.attempts.ticket!, 0);
   expect(restored.attempts.ticket!.completed).toBe(false);
+});
+
+it("resumes at arrays after the first three chapters and restores matrix work", () => {
+  const progress = loadProgress();
+  for (const id of path.slice(0, 57))
+    progress.attempts[id] = {
+      position: steps[id].answer.length || 1,
+      completed: true,
+    };
+  progress.last = "tally";
+  saveProgress(progress);
+  expect(resume(loadProgress())).toBe("elementType");
+  const prices = Array(35).fill("1");
+  prices[34] = "92";
+  progress.last = "matrixProgram";
+  progress.attempts.matrixProgram = {
+    ...fresh(),
+    prices,
+    expressions: ["T[i,j]", "s + T"],
+  };
+  progress.attempts.coordinates = { ...fresh(), position: 1, mistake: 34 };
+  progress.attempts.weekProgram = { ...fresh(), prices };
+  saveProgress(progress);
+  const saved = loadProgress();
+  expect(resume(saved)).toBe("matrixProgram");
+  expect(saved.attempts.coordinates?.mistake).toBe(34);
+  expect(saved.attempts.matrixProgram).toMatchObject(
+    progress.attempts.matrixProgram,
+  );
+  expect(saved.attempts.weekProgram?.prices).toBeUndefined();
+  expect(saved.attempts.tally?.completed).toBe(true);
 });
