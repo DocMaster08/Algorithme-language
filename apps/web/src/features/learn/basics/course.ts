@@ -1,8 +1,8 @@
-import { parts, units } from "./bac/index.js";
+import { parts, units } from "./syllabus.js";
 import type { ReadingId } from "./readings.js";
 import {
   arithmeticSteps,
-  bacSteps,
+  unitSteps,
   recordSteps,
   fileSteps,
   arithmeticLessons,
@@ -327,10 +327,10 @@ export const steps = {
   lastEntry: projectSteps.lastEntry,
   ...(Object.fromEntries(
     parts.flatMap((p) => [
-      ...p.ids.map((k) => [k, bacSteps[k]]),
+      ...p.ids.map((k) => [k, unitSteps[k]]),
       [p.project, projectSteps[p.project]],
     ]),
-  ) as typeof bacSteps &
+  ) as typeof unitSteps &
     Pick<typeof projectSteps, (typeof parts)[number]["project"]>),
 } satisfies Record<string, Step>;
 export type StepId = keyof typeof steps;
@@ -533,12 +533,24 @@ const arrays: Lesson[] = [
   },
   project("reverseWeek"),
 ];
-function chapter(number: number, title: Text, lessons: Lesson[], bac = false) {
+export type Track = "course" | "bac" | "fac";
+function chapter(
+  number: number,
+  title: Text,
+  lessons: Lesson[],
+  track: Track = "course",
+  part = number,
+) {
   return {
     number,
-    bac,
-    part: bac ? number - 10 : number,
-    level: bac ? "4ème SI" : "3ème SI",
+    track,
+    part,
+    level:
+      track === "fac"
+        ? "V2 · Faculté"
+        : track === "bac"
+          ? "4ème SI"
+          : "3ème SI",
     title,
     lessons,
     steps: lessons.flatMap((l) => l.steps),
@@ -597,7 +609,8 @@ export const chapters = [
         })),
         project(p.project),
       ],
-      true,
+      p.track,
+      p.part,
     ),
   ),
 ];

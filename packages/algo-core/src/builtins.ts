@@ -13,6 +13,7 @@ export type Parameter =
   | "integer"
   | "text"
   | "string variable"
+  | "pointer variable"
   | "file"
   | "text file"
   | "data file";
@@ -38,15 +39,19 @@ register(
   "number",
 );
 register("alea", INTEGER_TYPE, "integer", "integer");
-register("ord long", INTEGER_TYPE, "text");
-register("chr", CHARACTER_TYPE, "integer");
-register("pos", INTEGER_TYPE, "text", "text");
+register("asc ord long", INTEGER_TYPE, "text");
+register("car chr", CHARACTER_TYPE, "integer");
+register("position pos", INTEGER_TYPE, "text", "text");
 register("convch str", STRING_TYPE, "number");
 register("estnum", BOOLEAN_TYPE, "text");
 register("valeur", REAL_TYPE, "text");
 register("sous_chaine souschaine", STRING_TYPE, "text", "integer", "integer");
 register("majus", STRING_TYPE, "text");
-register("effacer", null, "string variable", "integer", "integer");
+register("liberer", null, "pointer variable");
+register("insert", null, "text", "string variable", "integer");
+register("succ pred", CHARACTER_TYPE, "text");
+register("copy", STRING_TYPE, "text", "integer", "integer");
+register("efface effacer", null, "string variable", "integer", "integer");
 register("ouvrir", null, "text", "file", "text");
 register("fermer", null, "file");
 register("fin_fichier", BOOLEAN_TYPE, "file");
@@ -56,6 +61,8 @@ register("lire_ligne", null, "text file", "string variable");
 register("ecrire_nl", null, "text file", "text");
 
 export const builtinNames = [...signatures.keys()];
-export function builtin(name: string) {
+export function builtin(name: string, arity?: number): Signature | undefined {
+  if (arity === 2 && normalizeKeyword(name) === "convch")
+    return { result: null, args: ["number", "string variable"] };
   return signatures.get(normalizeKeyword(name));
 }

@@ -119,11 +119,27 @@ export const examples: Example[] = [
   },
   {
     title: ["Functions", "Fonctions"],
-    note: [
+    schoolNote: [
       "Declare a function before the main program. retourner supplies the result.",
       "Déclarez une fonction avant le programme principal. retourner fournit le résultat.",
     ],
-    source: `fonction carre(n: entier): entier
+    note: [
+      "Define a function before Début. Assign its name to update the result, or use Retourner to exit immediately.",
+      "Déclarez la fonction avant Début. Affectez son nom pour modifier le résultat ou utilisez Retourner pour sortir immédiatement.",
+    ],
+    source: `Algorithme Demo
+Fonction Somme(n : Entier) : Entier
+Var i : Entier
+Début
+    Somme ← 0
+    Pour i De 1 à n Faire
+        Somme ← Somme + i
+    FinPour
+Fin
+Début
+    Écrire(Somme(5))
+Fin`,
+    schoolSource: `fonction carre(n: entier): entier
 debut
     retourner n * n
 fin
@@ -154,8 +170,8 @@ fin`,
   {
     title: ["Pointers & nodes", "Pointeurs et nœuds"],
     note: [
-      "^Noeud declares a pointer. allouer creates a node. Follow p^ only while p points to a node.",
-      "^Noeud déclare un pointeur. allouer crée un nœud. Utilisez p^ uniquement si p pointe vers un nœud.",
+      "^Noeud declares a pointer. allouer creates a node. Libérer(p) releases it. Never follow another pointer to that cell afterwards.",
+      "^Noeud déclare un pointeur. allouer crée un nœud. Libérer(p) le libère. Ne suivez plus les autres pointeurs vers cette cellule.",
     ],
     source: program(
       "    p: ^Noeud",
@@ -164,7 +180,7 @@ fin`,
     p^.suivant <- nil
     si p <> nil alors
         ecrire(p^.valeur)
-    fin si`,
+    fin si\n    Libérer(p)`,
       nodeType,
     ),
   },
@@ -232,10 +248,23 @@ Fin`,
   {
     title: ["Characters & positions", "Caractères et positions"],
     note: [
+      "V2 counts from 1. Position returns 0 if absent. Copy and Efface take a start and a count. Insert edits its second argument. Asc and Car convert codes, Succ and Pred move one character.",
+      "En V2 les positions commencent à 1. Position renvoie 0 en cas d’absence. Copy et Efface prennent un début et une longueur. Insert modifie son deuxième argument. Asc et Car convertissent les codes, Succ et Pred décalent d’un caractère.",
+    ],
+    source: program(
+      "    ch: chaine[20]",
+      `    Convch(12,ch)
+    Insert("A",ch,1)
+    Écrire(ch[1], Position("2",ch))
+    Écrire(Copy(ch,2,2))
+    Efface(ch,2,1)
+    Écrire(ch, Car(Asc("a")), Succ("A"), Pred("C"))`,
+    ),
+    schoolNote: [
       "Ord and Chr convert between characters and codes. Pos starts at 0 and returns −1 when absent. Sous_chaine and Effacer exclude the end offset. Effacer changes the variable.",
       "Ord et Chr passent du caractère au code et inversement. Pos commence à 0 et renvoie −1 en cas d’absence. Sous_chaine et Effacer excluent la fin. Effacer modifie la variable.",
     ],
-    source: program(
+    schoolSource: program(
       "    ch: chaine",
       `    ch ← "ab cd"
     Écrire(Chr(Ord("a") - 32), Majus(ch))

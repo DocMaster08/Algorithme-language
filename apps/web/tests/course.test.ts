@@ -380,7 +380,10 @@ it.each(Object.keys(bacSolutions) as (keyof typeof bacSolutions)[])(
   },
 );
 
-type ThirdProject = Exclude<ProjectId, keyof typeof bacSolutions>;
+type ThirdProject = Exclude<
+  ProjectId,
+  keyof typeof bacSolutions | `fac${string}`
+>;
 const solutions: Record<ThirdProject, [string, string]> = {
   reduceFraction: [
     "a,b,x,y,r",

@@ -185,8 +185,8 @@ fin
 ```
 
 - **Global `type` visibility:** Types declared in the main `Algorithme`'s `type` section are visible globally to `fonction` and `procedure` declarations anywhere in the file.
-- **Section order:** `type` -> `const` -> `var` -> `debut ... fin` (each declaration section optional).
-- **Local variables & shadowing:** Functions and procedures have their own local `const`/`var` scope; parameters are local to the function/procedure.
+- **Section order:** `const` may precede or follow `type`. Both precede `var` and the body. Faculté also accepts modules before the main `debut`.
+- **Local variables & shadowing:** Functions and procedures have their own local `const`/`var` scope; parameters are local to the function/procedure. In Faculté, unresolved names fall back to the main program’s values.
 
 ---
 
@@ -298,8 +298,8 @@ A value can be assigned when:
   - Numeric values, including mixed `entier` and `reel`.
   - Two `caractere` values.
 - Character ordering follows Unicode code-point order.
-- Booleans support equality comparisons only. Strings also support ordered comparisons in Lycée mode.
-- Records and arrays cannot be compared directly.
+- Booleans support equality comparisons only. Strings support lexicographic comparisons in both editions.
+- Records of the same declared type compare by field values. Pointers compare by allocation identity. Arrays have no direct comparison operator.
 - All comparison expressions return `booleen`.
 
 ### Composite Types
@@ -469,7 +469,7 @@ record in the cycle.
   their pointee types match exactly. Numeric promotion does not apply to
   pointer types.
 - Reassigning a pointer, including with another call to `allouer`, leaves other
-  references to the original allocation valid. Allocations are reclaimed when
+  references to the original allocation valid. `Libérer(p)` invalidates all aliases and sets p to `nil`. Allocations are reclaimed when
   they are no longer reachable.
 
 ##### Runtime-sized arrays
@@ -572,8 +572,8 @@ record in the cycle.
    ```
 
    - The loop variable must be a previously declared,
-     mutable variable of type `entier` in the current scope.
-   - Starting value, ending value, and step must have type `entier`.
+     mutable variable of type `entier` or `caractere`.
+   - Bounds match the counter type. A character counter accepts single-character literals. The step is an integer.
    - Bounds are inclusive.
    - The default step is `1`.
    - A positive step increments the loop variable.
@@ -595,7 +595,7 @@ See [Lycée and Faculté](EDITIONS.md) for the standard functions, procedures, d
   - `var`: pass-by-reference (mutates caller's variable/element).
 - **Returning from a `fonction`:**
   - Both `nomFonction <- expr` and `retourner expr` are supported.
-  - **Both immediately exit the function** and return `expr`. (Use a local `var` if you need an accumulator before returning.)
+  - `retourner expr` exits immediately. In Faculté each call stores its own result. `nomFonction <- expr` updates that result and execution continues until `fin` or `retourner`. In Lycée assigning the function name exits immediately.
   - `procedure` does not return a value (calling it as a statement only; optional `retourner` with no value?).
 - **I/O:**
   - `ecrire(arg1, arg2, ...)`: writes comma-separated values and automatically appends a newline.
@@ -603,8 +603,6 @@ See [Lycée and Faculté](EDITIONS.md) for the standard functions, procedures, d
 
 - Every function must return a compatible value on every
   possible execution path.
-- Assigning to the function's own name immediately exits
-  the function and returns the assigned value.
 - A function must not reach its end without returning.
 - A procedure may use `retourner` without an expression
   to exit early.

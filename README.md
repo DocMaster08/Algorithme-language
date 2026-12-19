@@ -19,7 +19,19 @@ Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** 
 
 After a failed run, **Go to error** selects the reported location in the editor. **Tab** inserts four spaces, **Shift+Tab** removes indentation, and **Esc** followed by **Tab** moves focus out of the editor.
 
-**Learn** (`learn.html`) offers 3ème SI and 4ème SI in English or French. Switch years above the chapter list. Each year keeps its own saved place, answers and project drafts.
+**Learn** (`learn.html`) offers 3ème SI, 4ème SI and Faculté in English or French. Switch tracks above the chapter list. Each track keeps its own saved place, answers and project drafts.
+
+**V2 · Faculté** (`learn.html#fac`) has 33 lessons, nine editable examples and seven projects. The opening chapter follows _Cours algo_. Sessions S8 to S11 each form a chapter. S12 covers the last two. The guide and projects use inline V2 declarations regardless of the Playground setting. Each project starts in a blank editor and checks output against several inputs.
+
+| Chapter                       | Try it                                              | Project                                 |
+| ----------------------------- | --------------------------------------------------- | --------------------------------------- |
+| Declarations through matrices | Update bank balances and trace a bishop’s diagonals | Count marks above the mean              |
+| Procedures and functions      | Swap by reference and filter matrix rows            | Compute PGCD and PPCM                   |
+| Characters and strings        | Decode letters and repair a label                   | Check a palindrome                      |
+| Structures                    | Copy addresses and multiply complex numbers         | Count salaries in a band                |
+| Recursion                     | Trace calls and solve Hanoi in seven moves          | Compute Fibonacci with two initial ones |
+| Pointers and lists            | Share an address, follow links and detach a cell    | Measure a list after removing its head  |
+| Stacks and queues             | Undo edits and empty a queue                        | Simulate a printer                      |
 
 **4ème SI · Bac** (`learn.html#bac`) follows the seven parts of Anis Elbahi’s 2022–2023 4ème SI manual, version 2. The 35 lessons adapt selected activities to Algorithme and build on the 3ème SI material. Each chapter ends with an empty editor and a project checked against multiple inputs. The checker compares program output. It does not grade the choice of algorithm.
 
@@ -39,7 +51,7 @@ Chapter 8 covers Euclid’s algorithm, common multiples, primes, factorials and 
 
 **Read chapter** opens the explanations and worked examples together, in English or French. For instance, `learn.html#read/6` covers sorting. Reading leaves your exercise progress and saved place unchanged. Each lesson also opens with its own explanation. Expand the question above any later step to revisit it.
 
-For a 3ème SI lesson, add a bilingual entry in `apps/web/src/features/learn/basics/readings.ts`. For a Bac lesson, use `unit` in the corresponding module under `basics/bac` and add its icon in `bac/index.ts`. Ask a concrete question, explain the idea, then work through a different example before the exercise. Write prompts that state the goal, the controls to use and how to tell when the task is finished. Define new symbols and give all constraints before asking for a prediction. For a sequence of instructions, give each turn its own question about what the next line should accomplish. Chapter projects keep their independent brief and empty editor.
+For a 3ème SI lesson, add a bilingual entry in `apps/web/src/features/learn/basics/readings.ts`. For Bac or Faculté, add a unit under `basics/bac` or `basics/fac` and register its icon in `basics/syllabus.ts`. Ask a concrete question, explain the idea, then work through a different example before the exercise. Write prompts that state the goal, the controls to use and how to tell when the task is finished. Define new symbols and give all constraints before asking for a prediction. For a sequence of instructions, give each turn its own question about what the next line should accomplish. Chapter projects keep their independent brief and empty editor.
 
 The 3ème SI course includes 132 steps across ten chapters. Each chapter ends with a project and a recap. Write the entire program and its declarations in an empty editor. **Run code** uses your own input. **Check all cases** tests your program and shows the first mismatch. Your source, input and declaration tables are saved locally. You can switch languages, resume an unfinished step or retry a completed one without losing credit. The course guide uses Lycée declarations and leaves your Playground edition unchanged.
 

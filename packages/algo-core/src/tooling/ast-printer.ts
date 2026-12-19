@@ -44,6 +44,8 @@ const BINARY_OPERATOR_LABELS: Partial<Record<TokenKind, string>> = {
   GREATER_EQUAL: ">=",
   ET: "et",
   OU: "ou",
+  XOR: "xor",
+  CONCAT: "concat",
 };
 
 function formatBinaryOperator(operator: TokenKind): string {

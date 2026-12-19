@@ -25,7 +25,7 @@ import { StatementChecker } from "./statement-checker.js";
 
 export class SemanticAnalyzer {
   analyze(program: Program, school = false): SymbolTable {
-    const symbols = new SymbolTable();
+    const symbols = new SymbolTable(!school);
 
     const typeResolver = new TypeResolver(program.main.types);
     const resolvedTypes = typeResolver.resolveAll();

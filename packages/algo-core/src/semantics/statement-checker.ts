@@ -280,10 +280,11 @@ export class StatementChecker {
 
         if (
           loopVariable.type.kind !== "primitive" ||
-          loopVariable.type.name !== "ENTIER"
+          (loopVariable.type.name !== "ENTIER" &&
+            loopVariable.type.name !== "CARACTERE")
         ) {
           throw new SemanticError(
-            "A counted loop variable must have type ENTIER.",
+            "A counted loop variable must have type ENTIER or CARACTERE.",
             statement.span,
           );
         }
@@ -297,9 +298,19 @@ export class StatementChecker {
         for (const expression of expressions) {
           const type = this.typeChecker.inferExpression(expression, scopeName);
 
-          if (type.kind !== "primitive" || type.name !== "ENTIER") {
+          const expected =
+            expression === statement.step ? "ENTIER" : loopVariable.type.name;
+          if (
+            expected === "CARACTERE" &&
+            expression.kind === "StringLiteral" &&
+            [...expression.value].length === 1
+          )
+            continue;
+          if (type.kind !== "primitive" || type.name !== expected) {
             throw new SemanticError(
-              "Loop bounds and step must have type ENTIER.",
+              expected === "ENTIER"
+                ? "Loop bounds and step must have type ENTIER."
+                : "Use a single character for each loop bound.",
               expression.span,
             );
           }

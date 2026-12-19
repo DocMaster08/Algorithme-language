@@ -54,6 +54,8 @@ export type TokenKind =
   // Logical and arithmetic word operators
   | "ET"
   | "OU"
+  | "XOR"
+  | "CONCAT"
   | "NON"
   | "DIV"
   | "MOD"

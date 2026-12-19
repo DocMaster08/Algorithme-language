@@ -33,6 +33,67 @@ const grades = ["G1", "G2", "G3", "G4"];
 const grade = number("moy", 0, 20, true);
 function config(id: ExampleId): Example {
   switch (id) {
+    case "facDeclare":
+      return {
+        fields: [number("nb", 0, 1000)],
+        rows: [["5"]],
+        caption: t("Total fare", "Prix total"),
+      };
+    case "facPerfect":
+      return {
+        fields: [number("n", 1, 1000)],
+        rows: [["28"]],
+        caption: t(
+          "Divisor sum and perfect-number test",
+          "Somme des diviseurs et test de perfection",
+        ),
+      };
+    case "facSwap":
+      return {
+        fields: [number("a", -999, 999), number("b", -999, 999)],
+        rows: [["3", "8"]],
+        caption: t("After swapping", "Après échange"),
+      };
+    case "facText":
+      return {
+        fields: [{ name: "ch" }, { name: t("Find", "Chercher") }],
+        rows: [["TURBO PASCAL", "PASCAL"]],
+        caption: t("Position and match, or 0", "Position et extrait, ou 0"),
+      };
+    case "facEdit":
+      return {
+        fields: [number("n", 0, 9999)],
+        rows: [["12"]],
+        caption: t("New label", "Nouvelle étiquette"),
+      };
+    case "facComplex":
+      return {
+        fields: ["x.re", "x.im", "y.re", "y.im"].map((key) =>
+          number(key, -100, 100),
+        ),
+        rows: [["2", "3", "4", "1"]],
+        caption: t(
+          "Real, then imaginary part",
+          "Parties réelle puis imaginaire",
+        ),
+      };
+    case "facHanoi":
+      return {
+        fields: [number("n", 1, 5)],
+        rows: [["3"]],
+        caption: t("Moves from A to B", "Déplacements de A vers B"),
+      };
+    case "facHead":
+    case "facLifo":
+      return {
+        fields: [number("Elem", -999, 999)],
+        rows: [["4"], ["8"], ["5"]],
+        limit: 12,
+        caption:
+          id === "facHead"
+            ? t("From head to tail", "De la tête à la fin")
+            : t("Pop order", "Ordre de dépilement"),
+      };
     case "cubes":
       return { fields: [number("n", 1, 100)], rows: [["2"]], caption: "Sₙ" };
     case "fileRanking":
@@ -233,7 +294,7 @@ export function mountExample(
  <button class="primary">${t("Run", "Exécuter")}</button></div></form>
  <div class="lab-error" role="alert"></div><small>${caption}</small><output class="actual-results" role="status"></output>
  <details><summary>${t("Source and declarations", "Code et déclarations")}</summary>
- <div class="price-types">${declarations!.map((r) => `<div><strong>${r.table}</strong><code>${r.name}</code><span>${escapeText(r.definition)}${r.scope ? " · " + r.scope : ""}</span></div>`).join("")}</div>
+ <div class="price-types">${(declarations ?? []).map((r) => `<div><strong>${r.table}</strong><code>${r.name}</code><span>${escapeText(r.definition)}${r.scope ? " · " + r.scope : ""}</span></div>`).join("")}</div>
  <div class="puzzle decision-code"><code>${escapeText(source)}</code></div></details>`;
   const form = root.querySelector("form")!;
   const table = root.querySelector<HTMLElement>(".example-data")!;

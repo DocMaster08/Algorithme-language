@@ -47,7 +47,7 @@ it("executes recursive calls, both forms of return and early procedure exits", a
       si n <= 1 alors
         retourner 1
       fin si
-      factorielle <- n * factorielle(n - 1)
+      retourner n * factorielle(n - 1)
       ecrire("inaccessible")
     fin
 

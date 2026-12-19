@@ -106,16 +106,21 @@ function stringCharacters(
 }
 
 export class Interpreter {
+  private globals = new Map<string, Location>();
   private readonly files = new Files();
   constructor(
     private readonly symbols: SymbolTable,
     private readonly io: InterpreterIO,
-    private readonly stringBase = 1n,
+    private readonly school = false,
   ) {}
+  private get stringBase() {
+    return this.school ? 0n : 1n;
+  }
 
   /** Execute a program with the symbol table returned by its semantic analysis. */
   async run(program: Program): Promise<void> {
     const frame: Frame = { scopeName: "main", locals: new Map() };
+    if (!this.school) this.globals = frame.locals;
     await this.initialize(
       frame,
       program.main.variables,
@@ -200,6 +205,7 @@ export class Interpreter {
         const { target } = statement;
         if (
           target.kind === "Identifier" &&
+          this.school &&
           target.normalizedName === frame.functionName
         ) {
           return { value: await this.evaluate(statement.value, frame) };
@@ -323,8 +329,13 @@ export class Interpreter {
         } while (!(await this.evaluate(statement.condition, frame)));
         return;
       case "ForStatement": {
-        const start = (await this.evaluate(statement.start, frame)) as bigint;
-        const end = (await this.evaluate(statement.end, frame)) as bigint;
+        const ordinal = (value: Value) =>
+          typeof value === "string"
+            ? BigInt(value.codePointAt(0)!)
+            : (value as bigint);
+        const first = await this.evaluate(statement.start, frame);
+        const start = ordinal(first);
+        const end = ordinal(await this.evaluate(statement.end, frame));
         const step =
           statement.step === null
             ? 1n
@@ -335,13 +346,21 @@ export class Interpreter {
             statement.step!.span,
           );
         }
-        const variable = frame.locals.get(statement.normalizedVariableName)!;
+        const key = statement.normalizedVariableName;
+        const variable = frame.locals.get(key) ?? this.globals.get(key)!;
         for (
           let index = start;
           step > 0n ? index <= end : index >= end;
           index += step
         ) {
-          await variable.write(index, statement.span);
+          if (typeof first === "string" && index >= 0xd800n && index <= 0xdfffn)
+            continue;
+          await variable.write(
+            typeof first === "string"
+              ? String.fromCodePoint(Number(index))
+              : index,
+            statement.span,
+          );
           const result = await this.executeBlock(statement.body, frame);
           if (result !== undefined) return result;
         }
@@ -400,6 +419,7 @@ export class Interpreter {
         if (expression.operator === "ET" && left === false) return false;
         if (expression.operator === "OU" && left === true) return true;
         const right = await this.evaluate(expression.right, frame);
+        if (expression.operator === "XOR") return left !== right;
         if (expression.operator === "ET" || expression.operator === "OU")
           return right;
         return applyBinary(expression.operator, left, right, expression.span);
@@ -412,7 +432,10 @@ export class Interpreter {
     frame: Frame,
   ): Promise<Location> {
     if (expression.kind === "Identifier") {
-      return frame.locals.get(expression.normalizedName)!;
+      return (
+        frame.locals.get(expression.normalizedName) ??
+        this.globals.get(expression.normalizedName)!
+      );
     }
     if (expression.kind === "DereferenceExpression") {
       const pointer = await this.evaluate(expression.pointer, frame);
@@ -423,6 +446,15 @@ export class Interpreter {
         });
       }
       if (typeof pointer === "object" && pointer.kind === "pointer") {
+        if (!pointer.location)
+          throw new RuntimeError(
+            "Cannot dereference a released pointer.",
+            expression.span,
+            {
+              en: "This cell was released with Libérer. Check for other pointers to the same cell.",
+              fr: "Cette cellule a été libérée. Vérifiez les pointeurs qui partagent cette adresse.",
+            },
+          );
         return pointer.location;
       }
       throw new RuntimeError(
@@ -565,11 +597,11 @@ export class Interpreter {
     let destination: Location | undefined;
     for (const [i, arg] of call.arguments.entries()) {
       if (
-        (name === "lire_ligne" && i === 1) ||
-        (name === "effacer" && i === 0)
+        (["lire_ligne", "insert", "convch"].includes(name) && i === 1) ||
+        (["effacer", "efface", "liberer"].includes(name) && i === 0)
       ) {
         destination = await this.locate(arg, frame);
-        if (name === "effacer")
+        if (name !== "lire_ligne" && name !== "convch")
           args.push(await readValue(destination, arg.span));
       } else args.push(await this.evaluate(arg, frame));
     }
@@ -599,8 +631,23 @@ export class Interpreter {
       case "ecrire_nl":
         this.files.write(file, args[1]!, true, span);
         return;
+      case "liberer": {
+        const p = args[0];
+        if (!p || typeof p !== "object" || p.kind !== "pointer" || !p.location)
+          throw new RuntimeError("Libérer needs a live pointer.", span, {
+            en: "Only release an allocated cell once.",
+            fr: "Ne libérez une cellule allouée qu’une fois.",
+          });
+        p.location = null;
+        await destination!.write(null, span);
+        return;
+      }
+      case "convch":
+      case "insert":
+      case "efface":
       case "effacer":
-        await destination!.write(calculate(name, args, span), span);
+        if (!destination) return calculate(name, args, span);
+        await destination.write(calculate(name, args, span), span);
         return;
       default:
         return calculate(name, args, span);
@@ -652,14 +699,18 @@ export class Interpreter {
     const result = await this.executeBlock(declaration.body, frame);
     if (!fn) return;
 
-    if (result?.value === undefined) {
+    // In Faculté a function name is a result slot, local to this call.
+    const value = result
+      ? result.value
+      : await frame.locals.get(name)!.read(expression.span);
+    if (value === undefined) {
       throw new RuntimeError(
         `Function '${declaration.name.name}' ended without a value.`,
         declaration.span,
       );
     }
     return storeValue(
-      result.value,
+      value,
       this.declaredType(frame, declaration.name),
       expression.span,
     );

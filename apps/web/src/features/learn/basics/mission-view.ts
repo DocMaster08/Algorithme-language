@@ -188,6 +188,9 @@ export function missionView(id: MissionId, a: Attempt) {
     slots ||
     code ||
     move ||
+    scene.pegs ||
+    scene.links ||
+    scene.stack ||
     scene.ruler ||
     scene.tiles ||
     scene.sheet ||

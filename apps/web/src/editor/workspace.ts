@@ -6,19 +6,19 @@ import type { RunRequest, RunResult } from "../execution/protocol.js";
 import { describeRunFailure, editorText, type Language } from "./text.js";
 
 const keywords = new Set(
-  "algorithme debut fin type const var fonction procedure retourner si alors sinon selon faire pour de pas tant que repeter jusqua jusqu'a et ou non div mod".split(
+  "algorithme debut fin type types const var variables fonction procedure retourner si alors sinon selon faire pour de par pas tant que repeter jusqua jusqu'a et ou xor concat non div mod finsi finpour finselon tantque fintq fintantque finstruct finstructure".split(
     " ",
   ),
 );
 const types = new Set(
-  "entier reel booleen caractere chaine tableau fichier texte enregistrement structure".split(
+  "entier reel booleen caractere chaine tableau fichier texte enregistrement structure struct".split(
     " ",
   ),
 );
 const builtins = new Set(["ecrire", "lire", "allouer", ...builtinNames]);
 const literals = new Set(["vrai", "faux", "nil"]);
 const tokens =
-  /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[\p{L}_][\p{L}\p{M}\p{N}_]*(?:'[\p{L}\p{M}]+)?|\d+(?:\.\d+)?/gu;
+  /\(\*[\s\S]*?(?:\*\)|$)|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[\p{L}_][\p{L}\p{M}\p{N}_]*(?:'[\p{L}\p{M}]+)?|\d+(?:\.\d+)?/gu;
 
 type State = "ready" | "running" | "success" | "error" | "stopped";
 
@@ -78,7 +78,7 @@ export function mountWorkspace(
   let cancelExecution: (() => void) | undefined;
 
   function tokenClass(token: string): string {
-    if (token.startsWith("/")) return "t-comment";
+    if (token.startsWith("/") || token.startsWith("(*")) return "t-comment";
     if (token.startsWith('"') || token.startsWith("'")) return "t-string";
     if (/^\d/.test(token)) return "t-number";
 

@@ -24,6 +24,83 @@ function project(title: Text, prompt: Text, hint: Text) {
   );
 }
 export const projectSteps = {
+  facMarks: project(
+    ["Above the class mean", "Au-dessus de la moyenne"],
+    [
+      "Read n (1–20), then n integer marks, one per line. Store them in a one-based array. Print only the count of marks strictly above their mean.",
+      "Lis n (1–20), puis n notes entières, une par ligne. Stocke-les dans un tableau à partir de 1. Affiche uniquement le nombre de notes strictement supérieures à la moyenne.",
+    ],
+    [
+      "Sum the marks first. In a second loop test T[i] * n > total.",
+      "Calcule d’abord la somme. Dans une seconde boucle teste T[i] * n > total.",
+    ],
+  ),
+  facPpcm: project(
+    ["Common multiples", "Multiples communs"],
+    [
+      "Read two positive integers, one per line. Write a function PGCD using Euclid’s algorithm. Write a second function PPCM to find the least common multiple. Print the greatest common divisor, then the least common multiple on the next line.",
+      "Lis deux entiers positifs, un par ligne. Écris une fonction PGCD avec l’algorithme d’Euclide. Écris une seconde fonction PPCM pour trouver le plus petit commun multiple. Affiche le PGCD puis le PPCM sur la ligne suivante.",
+    ],
+    [
+      "While b differs from 0, replace (a,b) with (b,a MOD b) using a temporary variable. Return a. For PPCM, test positive multiples of Max(x,y) until one is divisible by Min(x,y).",
+      "Tant que b diffère de 0, remplace (a,b) par (b,a MOD b) avec une variable temporaire. Renvoie a. Pour PPCM, teste les multiples positifs de Max(x,y) jusqu’à en trouver un divisible par Min(x,y).",
+    ],
+  ),
+  facMirror: project(
+    ["Mirror word", "Mot miroir"],
+    [
+      "Read one nonempty uppercase word. Compare symmetric characters using V2 indices. Print 1 for a palindrome, otherwise 0.",
+      "Lis un mot non vide en majuscules. Compare les caractères symétriques avec les indices V2. Affiche 1 pour un palindrome, sinon 0.",
+    ],
+    [
+      "Compare ch[i] and ch[n+1−i] from 1 through n DIV 2. For even lengths, include the middle pair.",
+      "Compare ch[i] et ch[n+1−i] de 1 à n DIV 2 inclus. Pour une longueur paire, inclus la paire centrale.",
+    ],
+  ),
+  facPay: project(
+    ["Salary band", "Tranche de salaires"],
+    [
+      "Read n (1–50), then n employees. Each has a name on one line and an integer salary on the next. Store records in an array. Write Compter to return the count with 500 ≤ salary < 700 and print that count alone.",
+      "Lis n (1–50) puis n employés. Pour chacun, lis le nom sur une ligne et le salaire entier sur la suivante. Stocke les structures dans un tableau. Écris Compter pour renvoyer l’effectif vérifiant 500 ≤ salaire < 700 et affiche ce seul nombre.",
+    ],
+    [
+      "Set Compter to 0 before the loop. For each qualifying T[i].sal, increment the function result by one.",
+      "Initialise Compter à 0 avant la boucle. Pour chaque T[i].sal retenu, augmente le résultat de la fonction de un.",
+    ],
+  ),
+  facFib: project(
+    ["Two starting ones", "Deux uns au départ"],
+    [
+      "Read n from 0 to 12. Write a recursive function F with F(0) = F(1) = 1. For n ≥ 2 use F(n−1) + F(n−2). Print only F(n).",
+      "Lis n de 0 à 12. Écris une fonction récursive F avec F(0) = F(1) = 1. Pour n ≥ 2 utilise F(n−1) + F(n−2). Affiche uniquement F(n).",
+    ],
+    [
+      "Handle n ≤ 1 first. Both recursive branches must use a smaller argument.",
+      "Traite d’abord n ≤ 1. Les deux appels récursifs doivent utiliser un argument plus petit.",
+    ],
+  ),
+  facLength: project(
+    ["Measure a chain", "Mesure une chaîne"],
+    [
+      "Read n (0–20) and then n integers, one per line. Prepend each integer to a linked list. Remove the head if present, release that cell, then print the recursive length of the remaining list. Release the remaining cells.",
+      "Lis n (0–20) puis n entiers, un par ligne. Insère chaque entier en tête d’une liste chaînée. Retire la tête si elle existe, libère cette cellule puis affiche la longueur récursive du reste. Libère les cellules restantes.",
+    ],
+    [
+      "Save the head in q. Move the head to q^.Suiv before Libérer(q). Longueur(Nil) is 0.",
+      "Garde la tête dans q. Avance la tête à q^.Suiv avant Libérer(q). Longueur(Nil) vaut 0.",
+    ],
+  ),
+  facPrint: project(
+    ["Printer spooler", "File d’impression"],
+    [
+      "Read n (1–20), then n integer commands, one per line. A positive number adds that job to a linked queue. For each 0 remove and print the oldest job on its own line, or print −1 if empty. Leave pending jobs unprinted.",
+      "Lis n (1–20) puis n commandes entières, une par ligne. Un entier positif ajoute cette tâche à une file chaînée. Pour chaque 0 retire et affiche la tâche la plus ancienne sur sa propre ligne, ou affiche −1 si la file est vide. N’affiche pas les tâches restantes.",
+    ],
+    [
+      "Insert at Queue and remove at Tete. When the last job leaves, reset both pointers to Nil.",
+      "Insère en Queue et retire en Tete. Quand la dernière tâche sort, remets les deux pointeurs à Nil.",
+    ],
+  ),
   diagonalSums: project(
     ["Crossed diagonals", "Diagonales croisées"],
     [
@@ -241,6 +318,52 @@ export function restoreDraft(value: unknown): Draft {
 }
 
 export const projectCases: Record<ProjectId, [string, string][]> = {
+  facMarks: [
+    ["4\n9\n12\n7\n16", "2"],
+    ["1\n15", "0"],
+    ["3\n8\n10\n12", "1"],
+    ["5\n8\n8\n8\n8\n7", "4"],
+  ],
+  facPpcm: [
+    ["12\n18", "6\n36"],
+    ["7\n7", "7\n7"],
+    ["8\n3", "1\n24"],
+    ["1\n9", "1\n9"],
+  ],
+  facMirror: [
+    ["AZIZA", "1"],
+    ["ABCA", "0"],
+    ["A", "1"],
+    ["LAVAL", "1"],
+    ["AB", "0"],
+    ["2002", "1"],
+  ],
+  facPay: [
+    ["3\nLina\n500\nSami\n699\nAmal\n700", "2"],
+    ["2\nSana\n499\nHedi\n700", "0"],
+    ["1\nAsma\n600", "1"],
+    ["4\nNada\n500\nSami\n501\nAziz\n620\nRim\n699", "4"],
+  ],
+  facFib: [
+    ["4", "5"],
+    ["0", "1"],
+    ["1", "1"],
+    ["2", "2"],
+    ["9", "55"],
+  ],
+  facLength: [
+    ["3\n8\n3\n6", "2"],
+    ["0", "0"],
+    ["1\n7", "0"],
+    ["5\n0\n-2\n5\n5\n1", "4"],
+  ],
+  facPrint: [
+    ["5\n7\n3\n0\n0\n0", "7\n3\n-1"],
+    ["1\n0", "-1"],
+    ["6\n2\n0\n9\n0\n6\n0", "2\n9\n6"],
+    ["6\n8\n4\n0\n3\n0\n0", "8\n4\n3"],
+    ["3\n2\n4\n0", "2"],
+  ],
   diagonalSums: [
     ["1\n2\n3\n4\n5\n6\n7\n8\n9", "15\n15"],
     ["4\n1\n7\n9\n2\n3\n1\n8\n5", "11\n10"],

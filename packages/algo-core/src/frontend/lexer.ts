@@ -29,7 +29,20 @@ const ESCAPE_SEQUENCES: Readonly<Record<string, string>> = {
   '"': '"',
 };
 
+const universityAliases = new Set([
+  "types",
+  "variables",
+  "struct",
+  "finstruct",
+  "finstructure",
+  "fintq",
+  "concat",
+  "xor",
+]);
 const COMPOUND_KEYWORDS = new Map<string, TokenKind[]>([
+  ["finstruct", ["FIN", "STRUCTURE"]],
+  ["finstructure", ["FIN", "STRUCTURE"]],
+  ["fintq", ["FIN", "TANT", "QUE"]],
   ["finsi", ["FIN", "SI"]],
   ["sinonsi", ["SINON", "SI"]],
   ["finpour", ["FIN", "POUR"]],
@@ -56,6 +69,11 @@ const KEYWORDS = new Map<string, TokenKind>([
   ["chaine", "CHAINE"],
   ["tableau", "TABLEAU"],
   ["enregistrement", "ENREGISTREMENT"],
+  ["struct", "STRUCTURE"],
+  ["types", "TYPE"],
+  ["variables", "VAR"],
+  ["xor", "XOR"],
+  ["concat", "CONCAT"],
   ["structure", "STRUCTURE"],
 
   // Functions and procedures
@@ -115,7 +133,10 @@ export class Lexer {
   // Tracks parentheses and bracket nesting.
   private delimiterDepth = 0;
 
-  constructor(source: string) {
+  constructor(
+    source: string,
+    private readonly school = false,
+  ) {
     this.source = source;
   }
 
@@ -175,6 +196,7 @@ export class Lexer {
         return;
 
       case "(":
+        if (this.match("*")) return this.scanBlockComment(")");
         this.delimiterDepth++;
         this.addToken("LEFT_PAREN");
         return;
@@ -215,13 +237,20 @@ export class Lexer {
         return;
 
       case "-":
+        if (
+          this.peek() === "-" &&
+          /\s/.test(this.source[this.start - 1] ?? " ") &&
+          /[ \t]/.test(this.peekNext())
+        )
+          return this.scanLineComment();
         this.addToken("MINUS");
         return;
 
       case "*":
-        this.addToken("STAR");
+        this.addToken(this.match("*") ? "CARET" : "STAR");
         return;
 
+      case "↑":
       case "^":
         this.addToken("CARET");
         return;
@@ -234,10 +263,12 @@ export class Lexer {
           this.fail("Expected a parameter name after @.");
         this.addToken("VAR");
         return;
+      case "":
       case "←":
       case "":
         this.addToken("ASSIGN");
         return;
+      case "#":
       case "≠":
         this.addToken("NOT_EQUAL");
         return;
@@ -488,6 +519,10 @@ export class Lexer {
     const lexeme = this.source.slice(this.start, this.current);
 
     const normalizedKeyword = normalizeKeyword(lexeme).replace("’", "'");
+    if (this.school && universityAliases.has(normalizedKeyword)) {
+      this.addToken("IDENTIFIER", null, normalizeIdentifier(lexeme));
+      return;
+    }
     const compound = COMPOUND_KEYWORDS.get(normalizedKeyword);
     if (compound) {
       for (const kind of compound) this.addToken(kind);
@@ -620,9 +655,9 @@ export class Lexer {
     }
   }
 
-  private scanBlockComment(): void {
+  private scanBlockComment(end = "/"): void {
     while (!this.isAtEnd()) {
-      if (this.peek() === "*" && this.peekNext() === "/") {
+      if (this.peek() === "*" && this.peekNext() === end) {
         this.advance();
         this.advance();
         return;
