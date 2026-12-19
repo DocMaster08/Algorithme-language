@@ -470,13 +470,14 @@ h3 {
     gap: 12px;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1020px) {
   .top-inner {
     flex-wrap: wrap;
     gap: 8px;
     padding-block: 9px;
   }
   #nav {
+    flex-wrap: wrap;
     order: 3;
     width: 100%;
   }
@@ -618,5 +619,16 @@ h3 {
   }
   .practice-split #draft {
     height: 300px;
+  }
+}
+
+@media (max-width: 415px) {
+  #nav a {
+    font-size: 12px;
+    padding: 7px 4px;
+  }
+  #nav {
+    justify-content: space-between;
+    gap: 0;
   }
 }

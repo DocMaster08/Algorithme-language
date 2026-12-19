@@ -617,13 +617,14 @@ a.button {
   opacity: 0.6;
 }
 
-@media (max-width: 850px) {
+@media (max-width: 990px) {
   .topbar-inner {
     flex-wrap: wrap;
     column-gap: 8px;
     row-gap: 0;
   }
   .topbar .site-nav {
+    flex-wrap: wrap;
     flex-basis: 100%;
     order: 3;
     margin: 0 0 6px;

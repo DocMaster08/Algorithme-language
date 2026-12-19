@@ -1,0 +1,496 @@
+.challenge-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: #134346 url("./peaks.svg") no-repeat 69% bottom;
+  color: #fffefa;
+  border-radius: 20px;
+  padding: 28px 38px;
+  min-height: 176px;
+}
+.challenge-hero h1 {
+  font-size: clamp(34px, 4vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+  margin: 0;
+}
+.challenge-hero p {
+  margin: 10px 0 0;
+  color: #d4ede3;
+  max-width: 45ch;
+  line-height: 1.55;
+}
+.score {
+  color: #cfe8df;
+  font-size: 14px;
+  min-width: 155px;
+}
+.score strong {
+  color: white;
+  font-size: 32px;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+.score strong span {
+  font-size: 21px;
+  margin-right: 4px;
+}
+.score progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #446d6c;
+  accent-color: #ffc568;
+}
+.score progress::-webkit-progress-bar {
+  background: #446d6c;
+}
+.score progress::-webkit-progress-value {
+  background: #ffc568;
+}
+.tracks {
+  margin: 17px 0 22px;
+  border-bottom: 1px solid #cad6cf;
+  gap: 22px;
+}
+.tracks a,
+.tracks a[aria-current] {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 6px 14px;
+  border-bottom: 3px solid transparent;
+  background: none;
+  border-radius: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+.tracks a[aria-current],
+.tracks a:hover {
+  color: #07645c;
+  border-color: #107567;
+}
+.tracks span {
+  font: 600 12px var(--mono);
+  border-radius: 12px;
+  padding: 4px 7px;
+  background: #e5e9e1;
+}
+.tracks [aria-current] span {
+  color: white;
+  background: #10675e;
+}
+.filters {
+  display: grid;
+  grid-template-columns: 1.65fr 1.1fr 0.72fr 0.72fr;
+  gap: 10px;
+}
+.filters :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #c9d6ce;
+  border-radius: 10px;
+  background-color: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  padding: 10px;
+  min-height: 44px;
+  text-overflow: ellipsis;
+}
+.filters input {
+  padding-left: 40px;
+  background-position: 14px center;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 20 20' fill='none' stroke='%23476062' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 5 5'/%3E%3C/svg%3E");
+}
+.results-bar,
+.problem-set header,
+.problem-set h2,
+.row-name,
+.difficulty,
+.problem-meta,
+.reveal-confirm form div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.results-bar {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 10px;
+  justify-content: space-between;
+}
+.problem-set {
+  margin: 24px 0 38px;
+}
+.problem-set header {
+  justify-content: space-between;
+  margin: 0 0 12px;
+}
+.problem-set h2 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.problem-set h2 span {
+  padding: 8px;
+  border-radius: 9px;
+  background: #e0ece2;
+  color: #0c6459;
+  font: 700 14px var(--mono);
+}
+.problem-set header a,
+.problem-meta a,
+.challenges .crumb-line a,
+#clear,
+.project .reveal {
+  color: var(--teal);
+  font-weight: 650;
+  font-size: 14px;
+}
+.challenges
+  :is(header a, .crumb-line a, .problem-meta a, #clear, .reveal):hover {
+  text-decoration: underline;
+}
+.problem-set > div {
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.challenge-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 195px 118px 120px 20px;
+  gap: 10px;
+  min-height: 64px;
+  padding: 12px 20px;
+  font-size: 14px;
+}
+.challenge-row:first-child {
+  border-radius: 14px 14px 0 0;
+}
+.challenge-row:last-child {
+  border-radius: 0 0 14px 14px;
+}
+.challenge-row:only-child {
+  border-radius: 14px;
+}
+.challenge-row + .challenge-row {
+  border-top: 1px solid #e2e7e1;
+}
+.challenge-row:hover {
+  background: #eff7ef;
+}
+.row-name {
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  gap: 14px;
+}
+.row-name strong {
+  font-weight: 630;
+}
+.row-name i {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #c3d1cc;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font: 700 14px/1 var(--mono);
+  border-radius: 50%;
+}
+.solved i {
+  color: white;
+  background: #0c7863;
+  border-color: #0c7863;
+}
+.started i {
+  border-color: #3f778b;
+  background: linear-gradient(90deg, #3f778b 50%, transparent 50%);
+}
+.viewed i {
+  border-color: #aa7126;
+  border-style: dotted;
+}
+.row-origin,
+.row-status {
+  font-size: 13px;
+  color: var(--muted);
+}
+.solved .row-status {
+  color: #06654d;
+  font-weight: 700;
+}
+.viewed .row-status {
+  color: #91501c;
+}
+.go {
+  font-size: 20px;
+  color: #26786d;
+}
+.difficulty {
+  font-size: 12px;
+  font-weight: 650;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  width: fit-content;
+}
+.difficulty svg {
+  stroke: currentColor;
+  stroke-width: 3;
+}
+.d1 {
+  color: #096349;
+  background: #e1f3e7;
+}
+.d2 {
+  color: #8a500a;
+  background: #fff0cf;
+}
+.d3 {
+  color: #973829;
+  background: #fbe5df;
+}
+.d1 path {
+  d: path("M2 13V9");
+}
+.d2 path {
+  d: path("M2 13V9M7 13V5");
+}
+.challenges .crumb-line,
+.problem-meta,
+.reveal-confirm form div {
+  flex-wrap: wrap;
+}
+.problem-meta {
+  color: var(--muted);
+  font-size: 14px;
+}
+.challenges .example-io {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: 272px;
+  overflow: auto;
+  align-self: start;
+}
+.challenges .example-io pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.challenges .project .io-guide {
+  font-size: 14px;
+  max-width: 70ch;
+}
+.challenges .project #prompt {
+  overflow-wrap: anywhere;
+}
+.reveal-confirm {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  max-width: min(445px, 92vw);
+  padding: 24px;
+}
+.reveal-confirm::backdrop {
+  background: #0f253a66;
+}
+.reveal-confirm h2,
+.worked-solution h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+.reveal-confirm form div {
+  justify-content: end;
+}
+.worked-solution {
+  margin-top: 20px;
+  border-top: 1px solid var(--edge);
+  padding-top: 22px;
+}
+.worked-solution pre {
+  padding: 18px;
+  border-radius: 12px;
+  background: #151c2d;
+  color: #e0f3ea;
+  overflow: auto;
+  font: 14px/1.6 var(--mono);
+  tab-size: 2;
+}
+.solution-tables {
+  overflow: auto;
+}
+.solution-tables table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  font: 14px/1.5 var(--mono);
+}
+.solution-tables :is(th, td) {
+  white-space: pre;
+  padding: 7px;
+  border: 1px solid var(--edge);
+}
+.solution-tables th {
+  background: #e9f2ec;
+}
+@media (max-width: 1080px) {
+  .challenge-hero {
+    background-size: 290px;
+    background-position: 71% bottom;
+    padding: 24px;
+  }
+  .challenge-hero p {
+    max-width: 39ch;
+  }
+  .filters {
+    grid-template-columns: 1.35fr 1fr 155px 155px;
+  }
+  .challenge-row {
+    grid-template-columns: minmax(0, 1fr) 160px 96px 98px 16px;
+    padding: 12px;
+  }
+}
+@media (max-width: 930px) {
+  .challenge-hero {
+    background-image: none;
+    min-height: 0;
+  }
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .challenge-row {
+    grid-template-columns: minmax(0, 1fr) 96px 108px 16px;
+    gap: 4px 10px;
+  }
+  .row-origin {
+    grid-column: 1;
+    grid-row: 2;
+    margin-left: 32px;
+  }
+  .challenge-row :is(.difficulty, .row-status, .go) {
+    grid-row: 1/3;
+  }
+}
+@media (max-width: 650px) {
+  .challenge-hero {
+    display: block;
+    padding: 20px;
+    background-image: url("./peaks.svg");
+    background-size: 180px;
+    background-position: 110% bottom;
+  }
+  .challenge-hero p {
+    font-size: 14px;
+    max-width: none;
+    margin-bottom: 14px;
+  }
+  .score {
+    max-width: 48%;
+    min-width: 0;
+  }
+  .score strong {
+    font-size: 25px;
+  }
+  .tracks {
+    justify-content: space-between;
+    gap: 4px;
+    margin: 12px 0 17px;
+  }
+  .tracks a,
+  .tracks a[aria-current] {
+    font-size: 14px;
+    padding: 10px 2px;
+    gap: 5px;
+  }
+  .tracks span {
+    display: none;
+  }
+  .problem-set h2 {
+    font-size: 17px;
+  }
+  .problem-set header a {
+    font-size: 12px;
+    max-width: 88px;
+    text-align: right;
+    flex: none;
+  }
+  .filters {
+    gap: 6px;
+  }
+  .filters :is(input, select) {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .filters input {
+    background-image: none;
+  }
+  .challenge-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px;
+  }
+  .challenge-row .difficulty {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .challenge-row .row-status {
+    grid-row: 2;
+    grid-column: 2;
+    text-align: right;
+  }
+  .challenge-row .go {
+    display: none;
+  }
+  .row-name {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .row-origin {
+    margin-left: 26px;
+  }
+  .row-status,
+  .row-origin {
+    font-size: 12px;
+  }
+  .difficulty {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 380px) {
+  .challenge-hero {
+    background-size: 145px;
+  }
+  .tracks a,
+  .tracks a[aria-current] {
+    font-size: 12px;
+  }
+  .filters :is(input, select) {
+    padding: 5px;
+    font-size: 12px;
+  }
+}
+.problem-set h2 span {
+  flex: none;
+}
+.challenges .project .io-guide {
+  margin: 12px 0 8px;
+  color: var(--muted);
+}
+.challenges .reveal {
+  scroll-margin-top: 24px;
+}
+.worked-solution p {
+  margin: 10px 0 16px;
+}
