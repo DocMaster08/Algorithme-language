@@ -1,3 +1,4 @@
+import { bacReadings } from "./bac/index.js";
 import type { Text } from "../course.js";
 
 // Give each lesson a self-contained explanation and a worked example.
@@ -7,6 +8,7 @@ function reading(question: Text, explanation: Text, example: Text) {
 }
 
 export const readings = {
+  ...bacReadings,
   introduction: reading(
     [
       "What makes a set of instructions an algorithm?",

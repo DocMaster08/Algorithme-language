@@ -4,10 +4,14 @@ import { step } from "./step.js";
 
 export type Label = string | Text;
 export interface Scene {
+  chart?: import("./bac/numerics.js").Chart;
+  stack?: string[];
+  triangle?: { row: (string | number)[]; active: number };
   ruler?: readonly [number, number, number?];
   tiles?: {
     name: string;
     items: string[];
+    columns?: number;
     hideIndices?: boolean;
     cursor?: number;
     marked?: number[];
@@ -22,6 +26,7 @@ export interface Scene {
   trail?: number[];
 }
 export interface Move extends Scene {
+  expected?: string;
   question: Text;
   choices?: Label[]; // Without choices the learner selects a cell in the row.
   answer: number;

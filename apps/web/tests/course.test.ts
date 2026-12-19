@@ -250,7 +250,138 @@ it.each([
   expect(await execute(assembled.source, input, "school")).toBe(answer);
 });
 
-const solutions: Record<ProjectId, [string, string]> = {
+const bacSolutions = {
+  diagonalSums: `Algorithme Diagonales
+var
+  M: Tableau de 3 lignes et 3 colonnes d’entiers
+  i,j,a,b: entier
+Début
+  a ← 0
+  b ← 0
+  Pour i de 0 à 2 Faire
+    Pour j de 0 à 2 Faire
+      Lire(M[i,j])
+    Fin Pour
+    a ← a + M[i,i]
+    b ← b + M[i,2-i]
+  Fin Pour
+  Écrire(a)
+  Écrire(b)
+Fin`,
+  honours: `Algorithme Mentions
+var
+  f: fichier de entier
+  i,x,n: entier
+Début
+  Ouvrir("notes.dat",f,"wb")
+  Pour i de 0 à 3 Faire
+    Lire(x)
+    Écrire(f,x)
+  Fin Pour
+  Fermer(f)
+  Ouvrir("notes.dat",f,"rb")
+  n ← 0
+  Tant que Non Fin_fichier(f) Faire
+    Lire(f,x)
+    Si x >= 15 Alors
+      n ← n+1
+    Fin Si
+  Fin Tant que
+  Fermer(f)
+  Écrire(n)
+Fin`,
+  insertMark: `Algorithme Insertion
+var
+ T: Tableau de 5 entiers
+ i,j,v: entier
+Début
+ Pour i de 0 à 3 Faire
+   Lire(T[i])
+ Fin Pour
+ Lire(v)
+ j ← 4
+ Tant que j > 0 et T[j-1] > v Faire
+   T[j] ← T[j-1]
+   j ← j-1
+ Fin Tant que
+ T[j] ← v
+ Pour i de 0 à 4 Faire
+   Écrire(T[i])
+ Fin Pour
+Fin`,
+  recursiveSum: `Fonction Som(n: entier): entier
+Début
+ Si n < 10 Alors
+   Retourner n
+ Sinon
+   Retourner n mod 10 + Som(n div 10)
+ Fin Si
+Fin
+Algorithme Chiffres
+var
+ v: entier
+Début
+ Lire(v)
+ Écrire(Som(v))
+Fin`,
+  fiboTerm: `Algorithme Suite
+var
+ a,b,c,i,n: entier
+Début
+ Lire(n)
+ a ← 1
+ b ← 1
+ Pour i de 3 à n Faire
+   c ← a+b
+   a ← b
+   b ← c
+ Fin Pour
+ Écrire(b)
+Fin`,
+  toBinary: `Algorithme Binaire
+var
+ n: entier
+ s: chaîne
+Début
+ Lire(n)
+ s ← ""
+ Répéter
+   s ← ConvCh(n mod 2) + s
+   n ← n div 2
+ Jusqu’à n = 0
+ Écrire(s)
+Fin`,
+  areaEstimate: `Algorithme Aire
+var
+ i,n: entier
+ x,y,s,h: réel
+Début
+ Lire(n)
+ h ← 2/n
+ s ← 0
+ Pour i de 0 à n-1 Faire
+   x ← h*i
+   y ← h*(i+1)
+   s ← s + h*(1/(1+x*x)+1/(1+y*y))/2
+ Fin Pour
+ Écrire(Arrondi(s*1000))
+Fin`,
+};
+it.each(Object.keys(bacSolutions) as (keyof typeof bacSolutions)[])(
+  "solves the Bac project %s with a blank Lycée editor and declaration tables",
+  async (id) => {
+    const split = splitDeclarations(bacSolutions[id]);
+    const assembled = assembleDeclarations(split.source, split.rows);
+    expect(assembled.issue).toBeUndefined();
+    for (const [input, answer] of projectCases[id])
+      expect(
+        normalizeOutput(await execute(assembled.source, input, "school")),
+      ).toBe(answer);
+  },
+);
+
+type ThirdProject = Exclude<ProjectId, keyof typeof bacSolutions>;
+const solutions: Record<ThirdProject, [string, string]> = {
   reduceFraction: [
     "a,b,x,y,r",
     `Lire(a,b)
@@ -369,7 +500,7 @@ const solutions: Record<ProjectId, [string, string]> = {
  Écrire(s)`,
   ],
 };
-it.each(Object.keys(solutions) as ProjectId[])(
+it.each(Object.keys(solutions) as ThirdProject[])(
   "can solve project %s with a fresh Lycée program",
   async (id) => {
     const [name, body] = solutions[id];

@@ -33,7 +33,7 @@ export function chapterReading(
       if (lesson.id === "project")
         return `<a class="primary" href="${link(lesson)}">${t("Project", "Projet")} · ${title} →</a>`;
       return `<section class="reading">
- <div class="caps">${chapter.number}.${i + 1} · ${title}</div>
+ <div class="caps">${chapter.part}.${i + 1} · ${title}</div>
  <h2>${escapeText(local(readings[lesson.id].question))}</h2>
  ${content(lesson.id)}
  <a class="read-link" href="${link(lesson)}">${t("Try the exercises", "Faire les exercices")} →</a>

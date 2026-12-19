@@ -1,0 +1,148 @@
+.basics .years {
+  display: flex;
+  gap: 5px;
+  padding: 5px;
+  background: #e4ece6;
+  border-radius: 14px;
+  margin: 0 auto 18px;
+  width: fit-content;
+}
+.years a {
+  color: #315c56;
+  padding: 10px 24px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.years a[aria-current] {
+  background: #143e3c;
+  color: white;
+}
+.years a:hover:not([aria-current]) {
+  background: #f9faf5;
+}
+.basics .bac-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 5px;
+  width: min(100%, 350px);
+  margin: auto;
+}
+.bac-grid .diagram-item {
+  min-width: 0;
+  padding: 7px 4px;
+  display: grid;
+  place-items: center;
+  gap: 3px;
+}
+.bac-grid small {
+  color: #486162;
+  font: 12px var(--mono);
+}
+.bac-grid strong {
+  font-size: 17px;
+}
+.bac-response {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.bac-response input {
+  border: 1px solid #8ca6a2;
+  min-width: 0;
+  width: min(230px, 100%);
+  padding: 10px 12px;
+  border-radius: 9px;
+  font: 16px var(--mono);
+}
+.bac-response input[aria-invalid="true"] {
+  border-color: #ad4b35;
+}
+.call-stack {
+  display: grid;
+  gap: 4px;
+  font: 600 15px var(--mono);
+  width: min(100%, 345px);
+  margin: auto;
+}
+.call-stack span {
+  background: #e5eee9;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-left: calc(var(--i) * 14px);
+}
+.call-stack span:last-child,
+.pascal .active {
+  background: #ffdf9c;
+  color: #433009;
+}
+.pascal {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+.pascal span {
+  display: inline-grid;
+  place-content: center;
+  width: clamp(27px, 7vw, 42px);
+  aspect-ratio: 1;
+  border-radius: 7px;
+  margin: 0 2px;
+  background: #fffefa;
+  font: 600 15px var(--mono);
+}
+.pascal .parent {
+  background: #176b61;
+  color: white;
+}
+.bac-plot {
+  width: min(100%, 450px);
+  margin: 0 auto;
+  font-size: 14px;
+  color: #234943;
+  text-align: center;
+}
+.bac-plot svg {
+  width: 100%;
+  display: block;
+  font: 14px var(--mono);
+  fill: #234943;
+}
+.strip-lab {
+  margin-top: 20px;
+  text-align: center;
+}
+.strip-lab input {
+  width: min(330px, 100%);
+  display: block;
+  margin: 12px auto 20px;
+  accent-color: #00665e;
+}
+.strip-plots {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  font-size: 14px;
+}
+.strip-plots figcaption {
+  margin-top: 10px;
+}
+@media (max-width: 540px) {
+  .years a {
+    padding: 9px 13px;
+    font-size: 14px;
+  }
+  .bac-response input {
+    width: 100%;
+  }
+}
+
+.basics .stage:has(.method-lab, .strip-lab) {
+  scroll-margin-top: 85px;
+}
+.basics .stage :is(.strip-lab, .method-lab):focus {
+  outline: none;
+}
