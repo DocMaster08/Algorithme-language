@@ -30,7 +30,9 @@ afterEach(() => {
 });
 
 it("offers every step exactly once, in course order, with both translations", () => {
-  expect(lessons.map((l) => l.id)).toEqual([
+  expect(
+    lessons.filter((l) => !chapterFor(l.steps[0]!).bac).map((l) => l.id),
+  ).toEqual([
     "introduction",
     "constants",
     "variables",
@@ -263,7 +265,8 @@ it("continues after the old 30-step course, with distinct chapter recaps and sta
   expect(first!.recap).toBe("#recap");
   expect(second!.recap).toBe("#recap/2");
   expect(second!.steps).toHaveLength(13);
-  expect(new Set(path).size).toBe(132);
+  expect(new Set(path.filter((k) => !chapterFor(k).bac)).size).toBe(132);
+  expect(new Set(path).size).toBe(174);
   expect(chapterFor("upper")).toBe(first);
   expect(chapterFor("compareScore")).toBe(second);
   const progress = loadProgress();
@@ -326,6 +329,13 @@ it("restores independent projects without overwriting course exercises", () => {
     "reduceFraction",
     "weightedMark",
     "lastEntry",
+    "diagonalSums",
+    "honours",
+    "insertMark",
+    "recursiveSum",
+    "fiboTerm",
+    "toBinary",
+    "areaEstimate",
   ]);
   progress.attempts.duration = {
     ...fresh(),
@@ -457,4 +467,44 @@ it("continues at arithmetic after chapter 7 and preserves editable file examples
   );
   expect(restored.attempts.averageFile?.example).toEqual(["12.5\n14"]);
   expect(restored.attempts.seekFile?.example).toBeUndefined();
+});
+
+it("keeps Bac order and progress independent from the 3ème SI journal", () => {
+  const bac = chapters.filter((c) => c.bac);
+  expect(bac.map((c) => c.steps[0])).toEqual([
+    "cubes",
+    "filePasses",
+    "shorterPass",
+    "calls",
+    "orderOf",
+    "differences",
+    "fixedPoint",
+  ]);
+  expect(bac.map((c) => c.part)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  expect(
+    bac.flatMap((c) => c.lessons.filter((l) => l.id === "project")),
+  ).toHaveLength(7);
+  const third = loadProgress();
+  third.last = "score";
+  third.attempts.score = fresh();
+  saveProgress(third);
+  const fourth = loadProgress(true);
+  expect(resume(fourth)).toBe("cubes");
+  fourth.last = "diagonals";
+  fourth.attempts.diagonals = { ...fresh(), position: 5, input: "12" };
+  fourth.attempts.areaEstimate = {
+    ...fresh(),
+    draft: { source: "Algorithme Aire", input: "4", declarations: [] },
+  };
+  saveProgress(fourth);
+  const restored = loadProgress(true);
+  expect(resume(restored)).toBe("diagonals");
+  expect(restored.attempts.diagonals).toMatchObject({
+    position: 5,
+    input: "12",
+  });
+  expect(restored.attempts.areaEstimate?.draft?.input).toBe("4");
+  expect(restored.attempts.score).toBeUndefined();
+  expect(loadProgress().attempts.diagonals).toBeUndefined();
+  expect(resume(loadProgress())).toBe("score");
 });

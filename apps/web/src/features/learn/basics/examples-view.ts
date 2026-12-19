@@ -33,6 +33,61 @@ const grades = ["G1", "G2", "G3", "G4"];
 const grade = number("moy", 0, 20, true);
 function config(id: ExampleId): Example {
   switch (id) {
+    case "cubes":
+      return { fields: [number("n", 1, 100)], rows: [["2"]], caption: "Sₙ" };
+    case "fileRanking":
+      return {
+        fields: [{ name: "nom" }, grade],
+        rows: [
+          ["Aziz", "19"],
+          ["Lina", "12"],
+          ["Rim", "15"],
+        ],
+        minRows: 3,
+        limit: 9,
+        caption: t("Honours in rank order", "Mentions par ordre de mérite"),
+      };
+    case "armstrong":
+      return {
+        fields: [number("T", 100, 999)],
+        rows: [["125"], ["153"], ["210"], ["370"]],
+        minRows: 4,
+        limit: 14,
+        caption: t("Armstrong numbers", "Nombres d’Armstrong"),
+      };
+    case "filePasses":
+      return {
+        fields: [{ name: t("Animal", "Animal") }],
+        rows: [["Lion"], ["Zèbre"], ["Gazelle"]],
+        minRows: 3,
+        limit: 29,
+        caption: "animaux.txt",
+      };
+    case "insertKey":
+    case "shellGap":
+      return {
+        fields: [number("T", -999, 999)],
+        rows: [["8"], ["3"], ["4"], ["1"], ["2"], ["6"], ["7"]],
+        minRows: 2,
+        limit: 14,
+        caption: t("Sorted array", "Tableau trié"),
+      };
+    case "calls":
+      return { fields: [number("n", 0, 30)], rows: [["6"]], caption: "Som(n)" };
+    case "thue":
+      return {
+        fields: [{ name: "U₀", options: ["0", "1"] }, number("n", 3, 8)],
+        rows: [["0", "5"]],
+        caption: "Thue–Morse",
+      };
+    case "differences":
+      return {
+        fields: [number("x", 1, 999), number("y", 1, 999)],
+        rows: [["120", "50"]],
+        caption: "PGCD",
+      };
+    case "constantsSeries":
+      return { fields: [number("n", 2, 5000)], rows: [["100"]], caption: "πₙ" };
     case "euclidCode":
     case "multiples":
       return {
@@ -169,7 +224,7 @@ export function mountExample(
     values = [...defaults];
   const { source, declarations } = lessonRequest(id, "");
   root.innerHTML = `<strong>${t("Try your own data", "Essaie tes données")}</strong>
- ${["readWhole", "averageFile", "countBoys", "positiveFile", "seekFile"].includes(id) ? `<small>${t("These virtual files are created anew on every run.", "Ces fichiers virtuels sont recréés à chaque exécution.")}</small>` : ""}
+ ${["filePasses", "fileRanking", "readWhole", "averageFile", "countBoys", "positiveFile", "seekFile"].includes(id) ? `<small>${t("These virtual files are created anew on every run.", "Ces fichiers virtuels sont recréés à chaque exécution.")}</small>` : ""}
  <div class="example-trace"></div>
  <form class="example-form"><div class="example-data"></div>
  <div class="example-actions">
@@ -326,7 +381,12 @@ export function mountExample(
       if (!trial || current.signal.aborted) return;
       output.textContent =
         trial.result.kind === "done"
-          ? trial.output.trim() || t("Empty file", "Fichier vide")
+          ? trial.output.trim() ||
+            (id === "fileRanking"
+              ? t("No qualifying student", "Aucun élève retenu")
+              : id === "armstrong"
+                ? t("No matching number", "Aucun nombre correspondant")
+                : t("Empty file", "Fichier vide"))
           : describeRunFailure(trial.result, journal.language);
     } catch {
       if (!current.signal.aborted)

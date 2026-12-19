@@ -1,6 +1,8 @@
+import { parts, units } from "./bac/index.js";
 import type { ReadingId } from "./readings.js";
 import {
   arithmeticSteps,
+  bacSteps,
   recordSteps,
   fileSteps,
   arithmeticLessons,
@@ -323,6 +325,13 @@ export const steps = {
   weightedMark: projectSteps.weightedMark,
   ...fileSteps,
   lastEntry: projectSteps.lastEntry,
+  ...(Object.fromEntries(
+    parts.flatMap((p) => [
+      ...p.ids.map((k) => [k, bacSteps[k]]),
+      [p.project, projectSteps[p.project]],
+    ]),
+  ) as typeof bacSteps &
+    Pick<typeof projectSteps, (typeof parts)[number]["project"]>),
 } satisfies Record<string, Step>;
 export type StepId = keyof typeof steps;
 export interface Lesson {
@@ -524,9 +533,12 @@ const arrays: Lesson[] = [
   },
   project("reverseWeek"),
 ];
-function chapter(number: number, title: Text, lessons: Lesson[]) {
+function chapter(number: number, title: Text, lessons: Lesson[], bac = false) {
   return {
     number,
+    bac,
+    part: bac ? number - 10 : number,
+    level: bac ? "4ème SI" : "3ème SI",
     title,
     lessons,
     steps: lessons.flatMap((l) => l.steps),
@@ -571,6 +583,22 @@ export const chapters = [
     10,
     ["Files", "Les fichiers"],
     [...fileLessons, project("lastEntry")],
+  ),
+  ...parts.map((p, i) =>
+    chapter(
+      11 + i,
+      p.title,
+      [
+        ...p.ids.map((id): Lesson => ({
+          id,
+          title: units[id].topic,
+          goal: units[id].reading.question,
+          steps: [id],
+        })),
+        project(p.project),
+      ],
+      true,
+    ),
   ),
 ];
 export type Chapter = (typeof chapters)[number];

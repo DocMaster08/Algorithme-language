@@ -68,8 +68,17 @@ it("offers each guided move in both languages with a valid control", () => {
     const { moves } = getMission(id);
     expect(moves.length).toBeGreaterThan(0);
     for (const [index, m] of moves.entries()) {
+      if (m.expected !== undefined) {
+        expect(m.expected.trim()).not.toBe("");
+        expect(m.answer).toBe(0);
+        expect(m.choices).toBeUndefined();
+      }
       const buttons =
-        m.choices ?? m.row?.values ?? m.tiles?.items ?? m.sheet?.fields ?? [];
+        (m.expected ? [m.expected] : m.choices) ??
+        m.row?.values ??
+        m.tiles?.items ??
+        m.sheet?.fields ??
+        [];
       expect(buttons.length).toBeGreaterThan(m.answer);
       expect(m.answer).toBe(steps[id].answer[index]);
       for (const lang of [0, 1] as const) {
@@ -179,4 +188,60 @@ it.each([
   expect(
     await runExample(lessonRequest(id, values.trim().replaceAll(" ", "\n"))),
   ).toBe(expected);
+});
+
+it("runs the editable Bac examples in the Lycée interpreter", async () => {
+  const cases = [
+    ["cubes", "2", "1.125"],
+    [
+      "fileRanking",
+      "4\nSara\n14\nAli\n15\nLeila\n19\nLina\n15",
+      "Leila Ali Lina",
+    ],
+    ["armstrong", "4\n125\n153\n210\n370", "153 370"],
+    ["filePasses", "3\nLion\nZèbre\nGazelle", "Lion Zèbre Gazelle"],
+    ["calls", "6", "21"],
+    ["calls", "0", "0"],
+    ["thue", "0\n5", "0 01 0110 01101001 0110100110010110"],
+    ["thue", "1\n3", "1 10 1001"],
+    ["differences", "120\n50", "10"],
+  ] as const;
+  for (const [id, input, output] of cases)
+    expect(await runExample(lessonRequest(id, input))).toBe(output);
+  for (const method of ["insertKey", "shellGap"] as const) {
+    for (const values of [
+      [8, 3, 4, 1, 2, 6, 7],
+      [1, -3],
+      [8, 8, 0, 0, -1],
+      [5, 4, 3, 2, 1],
+      Array.from({ length: 14 }, (_, i) => 14 - i),
+    ]) {
+      expect(
+        await runExample(
+          lessonRequest(method, [values.length, ...values].join("\n")),
+        ),
+      ).toBe([...values].sort((a, b) => a - b).join(" "));
+    }
+  }
+  expect(
+    Number(await runExample(lessonRequest("constantsSeries", "100"))),
+  ).toBeCloseTo(3.13207653, 6);
+});
+
+it("keeps the approximation diagrams and stopping decisions consistent", async () => {
+  const { integrate, functions, iterate, euler } =
+    await import("../src/features/learn/basics/bac/numerics.js");
+  expect(integrate(2, false)).toBe(1.5);
+  expect(integrate(2, true)).toBeCloseTo(1.1);
+  expect(integrate(40, true)).toBeCloseTo(Math.atan(2), 4);
+  expect(iterate(functions.sine, 0, 1e-5).i).toBe(84);
+  const fixed = iterate(functions.quadratic, 1.5, 1e-5);
+  expect(Math.abs(fixed.previous - fixed.value)).toBeLessThanOrEqual(1e-5);
+  expect(Math.abs(2 - fixed.value)).toBeGreaterThan(1e-5);
+  expect(euler(3090) - euler(3089)).toBeGreaterThan(1e-7);
+  expect(euler(3091) - euler(3090)).toBeLessThanOrEqual(1e-7);
+  const sides = Array.from({ length: 49 }, (_, i) => (i + 1) / 100);
+  expect(sides.sort((a, b) => functions.metal(b) - functions.metal(a))[0]).toBe(
+    0.44,
+  );
 });

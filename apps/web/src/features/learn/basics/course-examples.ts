@@ -1,3 +1,4 @@
+import { bacPrograms } from "./bac/programs.js";
 import { splitDeclarations } from "@algo/core";
 import type { RunRequest } from "../../../execution/protocol.js";
 
@@ -358,6 +359,7 @@ const seekFile = `${numbers(true)}
 Fin`;
 
 export const programs = {
+  ...bacPrograms,
   euclidCode,
   multiples,
   primeStop,

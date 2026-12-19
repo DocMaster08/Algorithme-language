@@ -2,10 +2,11 @@ import { hasExample } from "./course-examples.js";
 import { isPriceProgram, isArrayStep } from "./array-steps.js";
 import { restoreDraft, isProject, type Draft } from "./projects.js";
 import { isDemo } from "./loop-steps.js";
-import { path, steps, type StepId } from "./course.js";
+import { path, chapterFor, steps, type StepId } from "./course.js";
 
 // Existing Practice journals, including the original Find 9 puzzle, stay independent.
-const storageKey = "algo.learn.3si.v1";
+const storageKey = (bac = false) =>
+  bac ? "algo.learn.4si.v1" : "algo.learn.3si.v1";
 export interface Attempt {
   position: number;
   completed: boolean;
@@ -21,6 +22,7 @@ export interface Attempt {
   tenth?: number;
 }
 interface Progress {
+  bac?: boolean;
   last?: StepId;
   attempts: Partial<Record<StepId, Attempt>>;
   fields: [string, string];
@@ -35,13 +37,14 @@ export function finished(id: StepId, attempt: Attempt) {
   return attempt.position === lengthOf(id);
 }
 
-export function loadProgress(): Progress {
-  const result: Progress = { attempts: {}, fields: ["", ""] };
+export function loadProgress(bac = false): Progress {
+  const result: Progress = { bac, attempts: {}, fields: ["", ""] };
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    const saved = JSON.parse(localStorage.getItem(storageKey(bac)) ?? "null");
     if (!saved) return result;
-    if (path.includes(saved.last)) result.last = saved.last;
-    for (const id of path) {
+    const ids = path.filter((id) => chapterFor(id).bac === bac);
+    if (ids.includes(saved.last)) result.last = saved.last;
+    for (const id of ids) {
       const entry = saved.attempts?.[id];
       if (
         !entry ||
@@ -57,7 +60,7 @@ export function loadProgress(): Progress {
       if (
         Number.isInteger(entry.mistake) &&
         entry.mistake >= 0 &&
-        entry.mistake <= (isArrayStep(id) ? 34 : id === "real" ? 10 : 6)
+        entry.mistake <= (isArrayStep(id) || bac ? 34 : id === "real" ? 10 : 6)
       )
         attempt.mistake = entry.mistake;
       if (
@@ -82,6 +85,8 @@ export function loadProgress(): Progress {
             : "",
         );
       }
+      if (bac && typeof entry.input === "string")
+        attempt.input = entry.input.slice(0, 30);
       if (isDemo(id) && typeof entry.input === "string")
         attempt.input = entry.input.slice(0, 160);
       if (
@@ -129,12 +134,15 @@ export function loadProgress(): Progress {
 }
 export function saveProgress(progress: Progress) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(progress));
+    localStorage.setItem(storageKey(progress.bac), JSON.stringify(progress));
   } catch {
     /* The learner can still finish in this tab. */
   }
 }
-export function resume(progress: Progress, ids: StepId[] = path) {
+export function resume(
+  progress: Progress,
+  ids: StepId[] = path.filter((id) => chapterFor(id).bac === !!progress.bac),
+) {
   const { last, attempts } = progress;
   if (last && ids.includes(last) && !finished(last, attempts[last] ?? fresh()))
     return last;

@@ -157,17 +157,26 @@ export function missionView(id: MissionId, a: Attempt) {
   const scene: Scene = move ?? result;
   const { slots, code, row, trail } = scene;
   const choices = move?.choices;
+  const selectable = !!move && !choices && !move.expected;
   const panel = `<div class="experiment mission-board">
  ${move ? `<div class="trace-question" role="status"><b>${a.position + 1} / ${moves.length}</b> ${escapeText(local(move.question))}</div>` : ""}
- ${diagram(scene, !!move && !choices, choices ? undefined : a.mistake)}
- ${row ? stats(scene, row) + cells(row, scene, !!move && !choices, choices ? undefined : a.mistake) : ""}
+ ${diagram(scene, selectable, selectable ? a.mistake : undefined)}
+ ${row ? stats(scene, row) + cells(row, scene, selectable, selectable ? a.mistake : undefined) : ""}
  ${trail?.length ? `<div class="probe-trail">${t("Middle indices", "Indices du milieu")} · ${trail.join(" → ")}</div>` : ""}
  ${slots ? `<div class="trace-slots">${slots.map(([key, v]) => `<div><small>${key}</small><strong>${label(v)}</strong></div>`).join("")}</div>` : ""}
  ${code ? `<div class="puzzle decision-code"><code>${escapeText(code)}</code></div>` : ""}
  </div>`;
-  const buttons = choices
-    ? `<div class="lab-options decision-options trace-options ${choices.some((c) => label(c).length > 14) ? "stacked" : ""}">${choices.map((c, i) => `<button data-pick="${i}" class="token ${a.mistake === i ? "miss" : ""}">${label(c)}</button>`).join("")}</div>`
-    : "";
+  if (!move && scene.chart?.strips) {
+    return `<div class="experiment strip-lab">
+     <label for="strips">${t("Compare both methods. Change the number of strips", "Compare les méthodes. Change le nombre de bandes")} · n = <output class="strip-count"></output></label>
+     <input id="strips" type="range" min="1" max="40" value="${scene.chart.strips}">
+     <div class="strip-plots"></div></div>`;
+  }
+  const buttons = move?.expected
+    ? `<form class="bac-response"><input id="bac-answer" aria-label="${escapeText(local(move.question)).replaceAll('"', "&quot;")}" placeholder="${t("Your answer", "Ta réponse")}" maxlength="30" autocomplete="off" required aria-invalid="${a.mistake !== undefined}"><button class="primary">${t("Check", "Vérifier")}</button></form>`
+    : choices
+      ? `<div class="lab-options decision-options trace-options ${choices.some((c) => label(c).length > 14) ? "stacked" : ""}">${choices.map((c, i) => `<button data-pick="${i}" class="token ${a.mistake === i ? "miss" : ""}">${label(c)}</button>`).join("")}</div>`
+      : "";
   const lab =
     !move &&
     (hasExample(id) ||
@@ -175,7 +184,15 @@ export function missionView(id: MissionId, a: Attempt) {
       id === "sortRace" ||
       id === "searchRace");
   return (
-    (row || slots || code || move || scene.ruler || scene.tiles || scene.sheet
+    (row ||
+    slots ||
+    code ||
+    move ||
+    scene.ruler ||
+    scene.tiles ||
+    scene.sheet ||
+    scene.chart ||
+    scene.triangle
       ? panel + buttons
       : "") + (lab ? '<section class="method-lab"></section>' : "")
   );
@@ -236,6 +253,16 @@ export function missionFeedback(id: MissionId, a: Attempt) {
     return local(mission.hint);
   }
   if (a.hint) return local(move.miss ?? mission.hint);
+  if (move.expected)
+    return t(
+      "Type your answer and press Enter or Check.",
+      "Saisis ta réponse puis appuie sur Entrée ou Vérifier.",
+    );
+  if (move.tiles?.columns && !move.choices)
+    return t(
+      "Select a cell by row, then column.",
+      "Repère la ligne puis la colonne et touche la case.",
+    );
   if (!move.choices && (move.tiles || move.sheet))
     return move.sheet
       ? t(

@@ -29,7 +29,7 @@ export function projectView(
   const [sample, expected] = tests[0]!;
   const draft = (attempt.draft ??= restoreDraft(null));
   document.title = local(task.title) + " · Algorithme";
-  root.innerHTML = `<div class="crumb-line">${back}<span>3ème SI · ${t("Chapter", "Chapitre")} ${chapter.number}</span></div>
+  root.innerHTML = `<div class="crumb-line">${back}<span>${chapter.level} · ${t("Chapter", "Chapitre")} ${chapter.part}</span></div>
  <article class="project">
  <div class="project-intro"><div><div class="caps">${t("Chapter project · Write it yourself", "Projet de fin de chapitre · À toi d’écrire")}</div>
  <h1 tabindex="-1">${local(task.title)}</h1><p>${local(task.prompt)}</p>

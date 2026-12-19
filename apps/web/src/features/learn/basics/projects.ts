@@ -24,6 +24,83 @@ function project(title: Text, prompt: Text, hint: Text) {
   );
 }
 export const projectSteps = {
+  diagonalSums: project(
+    ["Crossed diagonals", "Diagonales croisées"],
+    [
+      "Read nine integers, one per line, into a 3 × 3 matrix in row order. Print the main diagonal sum, then the other diagonal sum on the next line. Count the center in both.",
+      "Lis neuf entiers, un par ligne, dans une matrice 3 × 3 ligne par ligne. Affiche la somme de la diagonale principale puis celle de l’autre diagonale sur la ligne suivante. Compte le centre dans les deux.",
+    ],
+    [
+      "For each i from 0 to 2, use columns i and 2 − i.",
+      "Pour chaque i de 0 à 2, utilise les colonnes i et 2 − i.",
+    ],
+  ),
+  honours: project(
+    ["The honours file", "Le fichier des mentions"],
+    [
+      "Read four integer marks from 0 to 20, one per line. Save them in a binary file. Close it, reopen for reading and count the marks of 15 or higher. Print just that count.",
+      "Lis quatre notes entières de 0 à 20, une par ligne. Enregistre-les dans un fichier binaire. Ferme-le, rouvre-le en lecture et compte les notes supérieures ou égales à 15. Affiche uniquement cet effectif.",
+    ],
+    [
+      "Declare a fichier de entier. Write in wb, reopen in rb and read until Fin_fichier.",
+      "Déclare un fichier de entier. Écris en wb, rouvre en rb et lis jusqu’à Fin_fichier.",
+    ],
+  ),
+  insertMark: project(
+    ["Insert a new score", "Insérer un score"],
+    [
+      "Read four integers in ascending order, then one extra integer, one per line. Insert the last value by shifting larger values right. Print all five in ascending order, one per line, keeping duplicates.",
+      "Lis quatre entiers triés par ordre croissant puis un entier supplémentaire, un par ligne. Insère la dernière valeur en décalant les plus grandes à droite. Affiche les cinq entiers triés, un par ligne, en gardant les doublons.",
+    ],
+    [
+      "Reserve five cells. Save the new score and test j > 0 before comparing T[j−1].",
+      "Réserve cinq cases. Garde le score en mémoire et teste j > 0 avant de comparer T[j−1].",
+    ],
+  ),
+  recursiveSum: project(
+    ["Recursive digit sum", "Somme récursive des chiffres"],
+    [
+      "Read a nonnegative integer up to 999999. Write a recursive function that returns its digit sum and print the result once. For 0 print 0.",
+      "Lis un entier entre 0 et 999999. Écris une fonction récursive qui renvoie la somme de ses chiffres et affiche le résultat une fois. Pour 0 affiche 0.",
+    ],
+    [
+      "One digit needs no recursive call. Separate the last digit with MOD 10 and shorten with DIV 10.",
+      "Un chiffre seul suffit comme cas de base. Isole le dernier chiffre par MOD 10 et réduis par DIV 10.",
+    ],
+  ),
+  fiboTerm: project(
+    ["Fibonacci with two cells", "Fibonacci en deux cases"],
+    [
+      "Read n from 1 to 30. Use a loop and the previous two terms to print only Uₙ, where U₁ = U₂ = 1 and each later term is their sum.",
+      "Lis n entre 1 et 30. Utilise une boucle et les deux termes précédents pour afficher seulement Uₙ, avec U₁ = U₂ = 1 et chaque terme suivant égal à la somme des deux précédents.",
+    ],
+    [
+      "Start the loop at 3. Compute the sum before moving the pair.",
+      "Commence la boucle à 3. Calcule la somme avant de déplacer le couple.",
+    ],
+  ),
+  toBinary: project(
+    ["A binary display", "Un afficheur binaire"],
+    [
+      "Read one decimal integer from 0 to 65535. Print its binary representation without leading zeros. For zero print a single 0.",
+      "Lis un entier décimal de 0 à 65535. Affiche son écriture binaire sans zéros initiaux. Pour zéro affiche un seul 0.",
+    ],
+    [
+      "Use Répéter to process zero too. Put ConvCh(n MOD 2) before the existing text.",
+      "Utilise Répéter pour traiter aussi zéro. Place ConvCh(n MOD 2) devant le texte déjà construit.",
+    ],
+  ),
+  areaEstimate: project(
+    ["Area in thousandths", "Aire en millièmes"],
+    [
+      "Read n from 1 to 100. Use n equal trapezoids to approximate the area under f(x) = 1/(1+x²) from 0 to 2. Print one integer, the total area multiplied by 1000 and rounded with Arrondi.",
+      "Lis n entre 1 et 100. Utilise n trapèzes de même largeur pour approcher l’aire sous f(x) = 1/(1+x²) entre 0 et 2. Affiche un entier, l’aire totale multipliée par 1000 puis arrondie avec Arrondi.",
+    ],
+    [
+      "Use h = 2/n. Accumulate h times the mean of both endpoint heights. Round only the final result.",
+      "Utilise h = 2/n. Cumule h fois la moyenne des hauteurs aux deux extrémités. Arrondis uniquement le résultat final.",
+    ],
+  ),
   duration: project(
     ["A timer in hours and minutes", "Un minuteur en heures et minutes"],
     [
@@ -164,6 +241,54 @@ export function restoreDraft(value: unknown): Draft {
 }
 
 export const projectCases: Record<ProjectId, [string, string][]> = {
+  diagonalSums: [
+    ["1\n2\n3\n4\n5\n6\n7\n8\n9", "15\n15"],
+    ["4\n1\n7\n9\n2\n3\n1\n8\n5", "11\n10"],
+    ["0\n0\n0\n0\n8\n0\n0\n0\n0", "8\n8"],
+    ["-5\n0\n2\n0\n0\n0\n-1\n0\n1", "-4\n1"],
+  ],
+  honours: [
+    ["15\n10\n17\n0", "2"],
+    ["14\n0\n1\n13", "0"],
+    ["20\n15\n16\n18", "4"],
+    ["14\n14\n14\n15", "1"],
+  ],
+  insertMark: [
+    ["2\n4\n6\n9\n5", "2\n4\n5\n6\n9"],
+    ["1\n2\n3\n4\n0", "0\n1\n2\n3\n4"],
+    ["-1\n0\n0\n4\n0", "-1\n0\n0\n0\n4"],
+    ["1\n3\n4\n5\n8", "1\n3\n4\n5\n8"],
+  ],
+  recursiveSum: [
+    ["125", "8"],
+    ["0", "0"],
+    ["7", "7"],
+    ["10203", "6"],
+    ["999999", "54"],
+  ],
+  fiboTerm: [
+    ["7", "13"],
+    ["1", "1"],
+    ["2", "1"],
+    ["3", "2"],
+    ["10", "55"],
+    ["30", "832040"],
+  ],
+  toBinary: [
+    ["10", "1010"],
+    ["0", "0"],
+    ["1", "1"],
+    ["16", "10000"],
+    ["35", "100011"],
+    ["65535", "1111111111111111"],
+  ],
+  areaEstimate: [
+    ["2", "1100"],
+    ["1", "1200"],
+    ["4", "1104"],
+    ["10", "1107"],
+    ["100", "1107"],
+  ],
   reduceFraction: [
     ["15\n27", "5\n9"],
     ["13\n13", "1\n1"],
