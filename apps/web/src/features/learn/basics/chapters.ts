@@ -1,3 +1,4 @@
+import type { ReadingId } from "./readings.js";
 import type { Text } from "../course.js";
 import type { Lesson, StepId } from "./course.js";
 import { missionSteps, type Mission } from "./mission.js";
@@ -31,7 +32,7 @@ export function getMission(id: MissionId): Mission {
 }
 
 function lesson(
-  id: string,
+  id: ReadingId,
   title: Text,
   goal: Text,
   steps: MissionId[],

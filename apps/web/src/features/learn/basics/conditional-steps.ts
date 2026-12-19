@@ -94,8 +94,8 @@ export const conditionalSteps = {
   pairs: step(
     ["Pair the counters", "Forme des paires"],
     [
-      "The course asks you to check whether an integer n is even. Count the unpaired counters for 8, then for 7.",
-      "Le cours te demande de vérifier si un entier n est pair. Compte les jetons isolés pour 8, puis pour 7.",
+      "An even number splits into pairs with nothing left over. Count the unpaired counters and select that number for 8, then for 7.",
+      "Un nombre pair se répartit en groupes de deux sans reste. Compte les jetons isolés et choisis leur nombre pour 8, puis pour 7.",
     ],
     [0, 1],
     ["A pair contains two counters.", "Une paire contient deux jetons."],
@@ -163,8 +163,8 @@ export const conditionalSteps = {
   parityCode: step(
     ["Run your parity algorithm", "Exécute ton algorithme de parité"],
     [
-      "Complete the Si condition. Try an integer of your choice, then check the program against the test cases.",
-      "Complète la condition du Si. Essaie un entier de ton choix puis vérifie le programme sur les cas de test.",
+      "Type only the condition between Si and Alors. It must be true when n is even. Try your own integer, then select Check all cases.",
+      "Écris uniquement la condition entre Si et Alors. Elle doit être vraie quand n est pair. Essaie un entier de ton choix, puis sélectionne « Vérifier tous les cas ».",
     ],
     [],
     [
@@ -208,8 +208,8 @@ export const conditionalSteps = {
   route: step(
     ["Trace the first true test", "Suis le premier test vrai"],
     [
-      "With Sinon Si, the next test runs only if the previous one failed. Follow the highlighted comparison for −4, 3 and 0.",
-      "Avec Sinon Si, le test suivant ne s’exécute que si le précédent est faux. Suis la comparaison surlignée pour −4, 3 et 0.",
+      "For −4, 3 and 0, answer Vrai or Faux for the highlighted test only. A true test selects a branch. A false test takes you to the next choice.",
+      "Pour −4, 3 et 0, réponds Vrai ou Faux uniquement pour le test en surbrillance. Si le test est vrai, sa branche s’exécute. Sinon, passe au choix suivant.",
     ],
     [0, 1, 0, 1, 1],
     ["Is −4 less than zero?", "−4 est-il inférieur à zéro ?"],
@@ -253,8 +253,8 @@ export const conditionalSteps = {
   signCode: step(
     ["Run your sign classifier", "Exécute ton test de signe"],
     [
-      "Complete both conditions to display whether n is negative, positive or zero. Try the boundary before checking your solution.",
-      "Complète les deux conditions pour afficher si n est négatif, positif ou nul. Essaie la limite avant de vérifier ta solution.",
+      "Type a condition for negative numbers and another for positive numbers. Leave zero for Sinon. Try n = 0, then select Check all cases.",
+      "Écris une condition pour les nombres négatifs et une autre pour les positifs. Réserve zéro à Sinon. Essaie n = 0, puis sélectionne « Vérifier tous les cas ».",
     ],
     [],
     [

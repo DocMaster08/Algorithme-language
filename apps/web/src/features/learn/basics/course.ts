@@ -1,3 +1,4 @@
+import type { ReadingId } from "./readings.js";
 import {
   arithmeticSteps,
   recordSteps,
@@ -36,8 +37,8 @@ export const steps = {
       "Dessine un disque, étape par étape",
     ],
     prompt: [
-      "The drawing tool follows your instructions in order. Choose the first one, then keep going.",
-      "L’outil suit tes instructions dans l’ordre. Choisis la première, puis continue.",
+      "Draw one shaded disk. Choose one instruction at a time. Look at what the tool drew before deciding what it can do next.",
+      "Dessine un seul disque colorié. Choisis une instruction à la fois. Observe le dessin obtenu avant de décider ce que l’outil peut faire ensuite.",
     ],
     start: [
       "Pick a step to see its effect.",
@@ -102,8 +103,8 @@ export const steps = {
   objects: {
     title: ["Where do the names go?", "Où placer les noms ?"],
     prompt: [
-      "You want to list the objects the algorithm uses. Select the part that holds their names and descriptions.",
-      "Tu veux lister les objets utilisés par l’algorithme. Sélectionne la partie qui contient leurs noms et descriptions.",
+      "Where would you look up the objects used by an algorithm? Select the section that lists names and descriptions. TDO stands for Tableau de déclaration des objets.",
+      "Où trouver les objets utilisés par un algorithme ? Sélectionne la partie qui donne leurs noms et leurs descriptions. TDO signifie « tableau de déclaration des objets ».",
     ],
     start: [
       "Choose the outline or the table.",
@@ -219,8 +220,8 @@ export const steps = {
   radius: {
     title: ["One name, two drawings", "Un nom, deux dessins"],
     prompt: [
-      "We’ll call the radius r. Move to the second drawing and watch the cell named r.",
-      "Appelons le rayon r. Passe au deuxième dessin et observe la case nommée r.",
+      "The cell named r holds the radius of the disk. Note its value, select Next drawing, then compare the two radii. What changed in the cell?",
+      "La case r contient le rayon du disque. Repère sa valeur, sélectionne « Dessin suivant », puis compare les deux rayons. Qu’est-ce qui a changé dans la case ?",
     ],
     start: [
       "The first drawing has a radius of 2.",
@@ -236,8 +237,8 @@ export const steps = {
   inspect: {
     title: ["Inspect a variable", "Observe une variable"],
     prompt: [
-      "Find its name, its type and its current content, in that order. Here, entier means a whole number.",
-      "Repère dans l’ordre son nom, son type et son contenu actuel. Ici, entier désigne un nombre entier.",
+      "Read the memory cell. Select its name first, then the type of value it accepts, then the value stored now. Here, entier means a whole number.",
+      "Observe la case mémoire. Sélectionne son nom, puis le type de valeur qu’elle accepte, puis la valeur qu’elle contient maintenant. Ici, entier désigne un nombre sans partie décimale.",
     ],
     start: ["Which part names the cell?", "Quel élément nomme la case ?"],
     retry: [
@@ -325,7 +326,7 @@ export const steps = {
 } satisfies Record<string, Step>;
 export type StepId = keyof typeof steps;
 export interface Lesson {
-  id: string;
+  id: ReadingId | "project";
   title: Text;
   goal: Text;
   steps: StepId[];

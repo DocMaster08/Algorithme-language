@@ -114,8 +114,8 @@ export const records = {
   dotField: mission(
     ["Use the dot", "Utilise le point"],
     [
-      "Give resultat a mark, read the coefficient and display the subject. Tap the field each instruction touches.",
-      "Affecte une note à resultat, lis le coefficient puis affiche la matière. Touche le champ concerné par chaque instruction.",
+      "For each instruction, read the name after the dot and select that field in the record resultat. Watch which value changes when you assign a mark or read a coefficient.",
+      "Pour chaque instruction, lis le nom après le point et sélectionne ce champ dans la fiche resultat. Observe ce qui change quand tu affectes une note ou lis un coefficient.",
     ],
     [
       "resultat.valeur ← 14",
@@ -157,8 +157,8 @@ export const records = {
   studentCard: mission(
     ["Activity 2 · Nour’s file", "Activité 2 · La fiche de Nour"],
     [
-      "Declare etudiant as a Fiche. Place each course value in its field, including the birth date as text and the baccalaureate average as a real.",
-      "Déclare etudiant de type Fiche. Range chaque valeur du cours dans son champ, avec la date sous forme de texte et la moyenne du bac comme réel.",
+      "Choose the TDO declaration for etudiant of type Fiche. Then select the field that should receive each value for Nour Kéfi. Store the date as text and the exam average as a real number.",
+      "Choisis la déclaration de la variable etudiant de type Fiche dans le TDO. Puis sélectionne le champ qui reçoit chaque valeur de la fiche de Nour Kéfi. La date est une chaîne et la moyenne du bac est un réel.",
     ],
     [
       {
@@ -288,8 +288,8 @@ export const records = {
       "Activité 4 · Contrôle chaque employé",
     ],
     [
-      "The company stores a full name, grade G1 to G4, unsigned tax code and insurance O or N. Accept or reject each entry.",
-      "La société conserve le nom complet, le grade G1 à G4, le code fiscal non signé et l’assurance O ou N. Valide ou refuse chaque saisie.",
+      "Accept or reject each value. The staff size n must be 4 to 120 inclusive. A grade is G1, G2, G3 or G4. The tax code is an integer ≥ 0. Insurance (am) accepts only O or N.",
+      "Accepte ou refuse chaque valeur. L’effectif n doit être compris entre 4 et 120 inclus. Le grade vaut G1, G2, G3 ou G4. Le code fiscal est un entier ≥ 0. L’assurance (am) accepte seulement O ou N.",
     ],
     [
       ["n", "4", 1],
@@ -331,13 +331,30 @@ export const records = {
   staffPlan: mission(
     ["Connect the modules", "Relie les modules"],
     [
-      "Build Gestion. Fill the array, read a grade, save the count and display the results.",
-      "Construis Gestion. Remplis le tableau, lis un grade, conserve le nombre trouvé puis affiche les résultats.",
+      "Select the calls for Gestion in order. The size n is known. Load the employee records, read the requested grade g, count its matches in nb, then display the results.",
+      "Choisis les appels de Gestion dans l’ordre. L’effectif n est connu. Remplis les fiches, lis le grade g demandé, mémorise le nombre de correspondances dans nb, puis affiche les résultats.",
     ],
     sequence(
       roster,
       [2, 0, 3, 1],
-      ["Which call comes next?", "Quel appel vient ensuite ?"],
+      [
+        [
+          "Which call loads the employee records?",
+          "Quel appel remplit les fiches des employés ?",
+        ],
+        [
+          "Which call asks for the grade to count?",
+          "Quel appel demande le grade à compter ?",
+        ],
+        [
+          "Which line stores the count for this grade?",
+          "Quelle ligne mémorise l’effectif de ce grade ?",
+        ],
+        [
+          "How do we display the results using nb?",
+          "Comment afficher les résultats à partir de nb ?",
+        ],
+      ],
     ),
     {
       code: "Remplir(T, n)\nLecture(g)\nnb ← Chercher(T, n, g)\nAfficher(T, n, nb)",
@@ -354,8 +371,8 @@ export const records = {
   gradeCount: mission(
     ["Find the G2 employees", "Repère les employés G2"],
     [
-      "Tap each G2 employee in order, then work out the percentage. Try another grade in the editable roster.",
-      "Touche chaque employé G2 dans l’ordre puis calcule le pourcentage. Essaie un autre grade dans le tableau modifiable.",
+      "Select every G2 employee from left to right. Divide your count by the total staff size and multiply by 100. Choose that percentage, then try a different grade.",
+      "Sélectionne tous les employés de grade G2 de gauche à droite. Divise leur nombre par l’effectif total et multiplie par 100. Choisis ce pourcentage, puis essaie un autre grade.",
     ],
     ...gradeMoves(),
     [

@@ -33,6 +33,7 @@ export function projectView(
  <article class="project">
  <div class="project-intro"><div><div class="caps">${t("Chapter project · Write it yourself", "Projet de fin de chapitre · À toi d’écrire")}</div>
  <h1 tabindex="-1">${local(task.title)}</h1><p>${local(task.prompt)}</p>
+ <p>${t("Declare your variables in the TDO and any new types in the TDNT. Write the full program, from Algorithme and its name through Début and Fin. Use Run with your own input, then Check all cases to test your solution.", "Déclare tes variables dans le TDO et tes nouveaux types dans le TDNT. Écris le programme complet avec Algorithme, son nom, Début et Fin. Utilise « Exécuter » avec tes entrées, puis « Vérifier tous les cas » pour tester ta solution.")}</p>
  <details><summary>${t("Hint", "Indice")}</summary><p>${local(task.hint)}</p></details></div>
  <div class="example-io"><div><small>${t("Example input", "Exemple d’entrée")}</small><pre>${sample}</pre></div><div><small>${t("Expected output", "Sortie attendue")}</small><pre>${expected}</pre></div></div></div>
  <div class="project-actions"><strong>${t("Your program", "Ton programme")} · V1 Lycée</strong>

@@ -42,8 +42,8 @@ export const files = {
   direct: mission(
     ["Skip straight to a record", "Va directement à une fiche"],
     [
-      "From a fresh file, compare sequential and direct access to the fourth student.",
-      "À partir d’un fichier qui vient d’être ouvert, compare l’accès séquentiel et l’accès direct au quatrième élève.",
+      "Reach Amir, the fourth student. First count how many reads it takes from the beginning. Then choose the index for Pointer to reach him directly. The first record has index 0.",
+      "Retrouve Amir, le quatrième élève. Compte d’abord les lectures nécessaires depuis le début. Choisis ensuite l’indice à donner à Pointer pour y aller directement. La première fiche porte l’indice 0.",
     ],
     [
       {
@@ -81,8 +81,8 @@ export const files = {
   textTypes: mission(
     ["1.1 · Plan the marks table", "1.1 · Prépare le tableau de notes"],
     [
-      "Each line of notes.txt contains one mark. Choose the TDO type for the handle, the line, the values and the counters.",
-      "Chaque ligne de notes.txt contient une note. Choisis dans le TDO le type du fichier logique, de la ligne, des valeurs et des compteurs.",
+      "Each line of notes.txt holds one mark as text. Choose a TDO type for each name. Distinguish the file itself, the text read from it, the converted mark and the integer counters.",
+      "Chaque ligne de notes.txt contient une note en texte. Choisis un type dans le TDO pour chaque nom. Distingue le fichier, la ligne lue, la note convertie et les compteurs entiers.",
     ],
     ["fiche", "ch", "T", "i, cp"].map((v, i) => ({
       tiles: gradesFile,
@@ -114,8 +114,8 @@ export const files = {
   openNotes: mission(
     ["1.2 · Open without erasing", "1.2 · Ouvre sans effacer"],
     [
-      "The marks already exist. Connect notes.txt to fiche so that the first line can be read.",
-      "Les notes existent déjà. Associe notes.txt à fiche pour lire la première ligne.",
+      "Open notes.txt without changing the marks. Select the mode that lets fiche read the existing file.",
+      "Ouvre notes.txt sans modifier les notes. Choisis le mode qui permet de lire le fichier existant avec fiche.",
     ],
     [
       {
@@ -142,8 +142,8 @@ export const files = {
   readLines: mission(
     ["1.3 · Fill the array", "1.3 · Remplis le tableau"],
     [
-      "Read one line at a time and convert it to a real. Stop before reading past the end.",
-      "Lis les lignes une à une et convertis-les en réels. Arrête-toi avant de dépasser la fin.",
+      "Load the marks into an array. Choose how to read a line, convert it to a number and detect the end of the file. Track the cursor so you never read past the last line.",
+      "Charge les notes dans un tableau. Choisis comment lire une ligne, la convertir en nombre et détecter la fin du fichier. Suis le pointeur pour ne jamais dépasser la dernière ligne.",
     ],
     [
       {
@@ -167,7 +167,10 @@ export const files = {
       ...marks.map((x, i): Move => ({
         tiles: { ...gradesFile, cursor: i },
         code: `ch = "${x}"   ·   i = ${i}`,
-        question: ["Select the destination.", "Choisis la destination."],
+        question: [
+          "Which cell receives the mark at index i?",
+          "Quelle case reçoit la note d’indice i ?",
+        ],
         choices: ["T[0]", "T[1]", "T[2]"],
         answer: i,
       })),
@@ -339,7 +342,24 @@ export const files = {
     sequence(
       creation,
       [2, 3, 0, 1],
-      ["Choose the next instruction.", "Choisis l’instruction suivante."],
+      [
+        [
+          "How do we create a binary file ready for writing?",
+          "Comment créer un fichier binaire en écriture ?",
+        ],
+        [
+          "Which field still needs the student’s name?",
+          "Dans quel champ saisir le nom de l’élève ?",
+        ],
+        [
+          "How do we save the entire record in one operation?",
+          "Comment enregistrer toute la fiche en une seule opération ?",
+        ],
+        [
+          "Which instruction finishes the write session?",
+          "Quelle instruction termine l’écriture du fichier ?",
+        ],
+      ],
     ),
     { tiles: { ...carnet, items: ["Nour"] }, code: "Écrire(eleve, info)" },
     [
@@ -406,8 +426,8 @@ export const files = {
   countBoys: mission(
     ["3.4 · Count matching records", "3.4 · Compte les garçons"],
     [
-      "Trace the four student records. Update nbg only when the current record has sexe = 'G'.",
-      "Parcours les quatre fiches. Modifie nbg seulement lorsque la fiche contient sexe = 'G'.",
+      "Count the boys in four records. Start nbg at 0. For each record, select the new count. Add 1 if sexe = ‘G’ and keep the same count otherwise.",
+      "Compte les garçons parmi les quatre fiches. Pars de nbg = 0. Pour chaque fiche, choisis le nouveau compteur. Ajoute 1 si sexe = ‘G’ et garde la même valeur sinon.",
     ],
     ["F", "G", "F", "G"].map((v, i) => ({
       tiles: { ...carnet, cursor: i },
@@ -479,8 +499,8 @@ export const files = {
   seekFile: mission(
     ["Append, measure and seek", "Ajoute, mesure et positionne"],
     [
-      "Append 4 to the three stored numbers. Predict the new size, then use the cursor to go directly to a record.",
-      "Ajoute 4 aux trois nombres enregistrés. Prévois la nouvelle taille puis positionne le pointeur pour accéder directement à un élément.",
+      "Choose how to append 4 without losing the three numbers in the file. Predict the new size, then follow Pointer and Lire to select the value read. Count positions from 0.",
+      "Choisis comment ajouter 4 sans perdre les trois nombres du fichier. Prévois la nouvelle taille, puis suis Pointer et Lire pour choisir la valeur lue. Compte les positions à partir de 0.",
     ],
     [
       {

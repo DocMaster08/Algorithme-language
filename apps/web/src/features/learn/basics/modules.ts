@@ -33,8 +33,8 @@ export const modules = {
   splitTask: mission(
     ["Name a repeated task", "Nomme une tâche répétée"],
     [
-      "Two inputs need the same positive-number check. Turn those repeated instructions into one reusable module.",
-      "Deux saisies demandent le même contrôle de positivité. Regroupe les instructions répétées dans un module réutilisable.",
+      "Compare the two loops. Choose what the shared procedure Saisir needs to do for both n and p, then pick the call that reads the requested variable.",
+      "Compare les deux boucles. Choisis le rôle commun de la procédure Saisir pour n et p, puis l’appel qui lit la variable demandée.",
     ],
     [
       {
@@ -151,13 +151,30 @@ export const modules = {
   callTree: mission(
     ["Activity · Choose a team", "Activité · Former une équipe"],
     [
-      "How many groups of p people can we choose from n? Build Combinaison. Read n first, then p, store the result and display it.",
-      "Combien de groupes de p personnes peut-on former parmi n ? Construis Combinaison. Lis n puis p, conserve le résultat et affiche-le.",
+      "Build Combinaison one call at a time. The goal is to count groups of size p among n people. Read n before p, store the count in c, then display the result.",
+      "Construis Combinaison appel par appel pour compter les groupes de p personnes parmi n. Lis n avant p, mémorise le nombre de groupes dans c, puis affiche le résultat.",
     ],
     sequence(
       calls,
       [3, 1, 2, 0],
-      ["Choose the next call.", "Choisis le prochain appel."],
+      [
+        [
+          "Which call reads the total number of people?",
+          "Quel appel lit le nombre total de personnes ?",
+        ],
+        [
+          "Which call reads the size of a group?",
+          "Quel appel lit la taille d’un groupe ?",
+        ],
+        [
+          "Which line saves the number of groups in c?",
+          "Quelle ligne mémorise le nombre de groupes dans c ?",
+        ],
+        [
+          "How do you show the inputs and the result together?",
+          "Comment afficher les données et le résultat ensemble ?",
+        ],
+      ],
     ),
     {
       code: "Saisir(n)\nSaisir(p)\nc ← Calculer(n, p)\nAfficher(n, p, c)",
@@ -179,8 +196,8 @@ export const modules = {
   validGroup: mission(
     ["Which inputs can we use?", "Quelles saisies accepter ?"],
     [
-      "For this activity n and p must be positive. A group cannot contain more than n people. Accept or retry each input.",
-      "Dans cette activité, n et p doivent être positifs. Un groupe ne peut pas dépasser n personnes. Accepte ou refuse chaque saisie.",
+      "Check the proposed inputs in order. Accept a total n greater than 0, then a group size p from 1 to n inclusive. Choose Retry for any invalid input.",
+      "Vérifie les saisies dans l’ordre. Accepte un effectif n strictement positif, puis une taille de groupe p entre 1 et n inclus. Choisis « Ressaisir » pour une valeur incorrecte.",
     ],
     [-1, 5, 7, 2].map((v, i) => ({
       slots: [
@@ -215,8 +232,8 @@ export const modules = {
   factorial: mission(
     ["Build Fact(5)", "Construis Fact(5)"],
     [
-      "Fact multiplies the integers from 1 to its argument. Start the local variable f at 1 and update it at each turn.",
-      "Fact multiplie les entiers de 1 à son argument. Initialise la variable locale f à 1 puis mets-la à jour à chaque tour.",
+      "Trace Fact(5). Start with f = 1. At each turn choose the value that replaces f after f ← f * i. Then predict what Fact(0) returns when the loop never runs.",
+      "Déroule Fact(5) en partant de f = 1. À chaque tour, choisis la nouvelle valeur de f après f ← f * i. Prévois ensuite le résultat de Fact(0) si la boucle ne fait aucun tour.",
     ],
     [
       ...factorial,
@@ -254,8 +271,8 @@ export const modules = {
   combine: mission(
     ["From factorials to teams", "Des factorielles aux équipes"],
     [
-      "Finish Calculer(5, 2), then run the complete program with different group sizes.",
-      "Termine Calculer(5, 2), puis exécute le programme complet avec différentes tailles de groupe.",
+      "Use C(n,p) = Fact(n) / (Fact(p) × Fact(n − p)). Pick the missing call for n = 5 and p = 2, then choose how many distinct groups this gives. Try another group size.",
+      "Utilise C(n,p) = Fact(n) / (Fact(p) × Fact(n − p)). Choisis l’appel manquant pour n = 5 et p = 2, puis le nombre de groupes distincts obtenu. Essaie une autre taille de groupe.",
     ],
     [
       {
@@ -331,8 +348,8 @@ export const modules = {
       "Associe les positions de gauche à droite. Une constante ne peut pas recevoir un résultat.",
     ],
     [
-      "In this course, functions take values. Procedures can take values and references.",
-      "Dans ce cours, les fonctions reçoivent des valeurs. Les procédures acceptent le passage par valeur et par variable.",
+      "In these examples, a function receives copies of its arguments. A procedure can also receive a variable by reference using @.",
+      "Dans ces exemples, une fonction reçoit une copie de chaque argument. Une procédure peut aussi recevoir une variable par référence avec @.",
     ],
   ),
 };

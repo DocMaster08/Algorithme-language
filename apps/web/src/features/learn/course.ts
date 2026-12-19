@@ -367,8 +367,8 @@ export const topics: Topic[] = [
         id: "filter",
         title: ["Remove repeated neighbors", "Supprimer les doublons voisins"],
         goal: [
-          "Read a nonempty word and its length. Keep one letter from each consecutive run. Print the result.",
-          "Lisez un mot non vide et sa longueur. Gardez une lettre par série de lettres identiques consécutives. Affichez le résultat.",
+          "Read a nonempty word and its length. Print one letter from each group of identical neighbors. For example, AABBA becomes ABA.",
+          "Lisez un mot non vide et sa longueur. Affichez une lettre par groupe de lettres identiques consécutives. Par exemple, AABBA devient ABA.",
         ],
         source: program(
           word,
@@ -548,13 +548,13 @@ export const topics: Topic[] = [
         id: "scan",
         title: ["First match", "Première occurrence"],
         goal: [
-          "Read four integers followed by a target. Print its first position, or 0 if absent.",
-          "Lisez quatre entiers puis une cible. Affichez sa première position ou 0 si elle est absente.",
+          "Read four integers followed by a target. Print its first position (1 to 4), or 0 if absent.",
+          "Lisez quatre entiers puis une cible. Affichez sa première position (de 1 à 4) ou 0 si elle est absente.",
         ],
         guide: {
           question: [
-            "Where should a search for 5 stop?",
-            "Où arrêter la recherche de 5 ?",
+            "Counting from position 1, where should a search for 5 stop?",
+            "En comptant à partir de 1, où arrêter la recherche de 5 ?",
           ],
           options: ["1", "2", "4"],
           answer: 1,
@@ -612,8 +612,8 @@ export const topics: Topic[] = [
         id: "boundary",
         title: ["Find the boundary", "Trouver la frontière"],
         goal: [
-          "Read four sorted integers and a target. Print the first position with a value at least as large as the target, or 5 if none qualifies.",
-          "Lisez quatre entiers triés puis une cible. Affichez la première position de valeur supérieure ou égale à la cible, ou 5 si aucune ne convient.",
+          "Read four sorted integers and a target. Print the first position (1 to 4) with a value at least as large as the target, or 5 if none qualifies.",
+          "Lisez quatre entiers triés puis une cible. Affichez la première position (de 1 à 4) de valeur supérieure ou égale à la cible, ou 5 si aucune ne convient.",
         ],
         source: program(
           four,
@@ -656,8 +656,8 @@ export const topics: Topic[] = [
         guide: {
           view: "swap",
           question: [
-            "Tap the two neighboring values that are out of order.",
-            "Touchez les deux valeurs voisines dans le mauvais ordre.",
+            "Which pair breaks ascending order?",
+            "Quelle paire rompt l’ordre croissant ?",
           ],
           options: ["1 ↔ 7", "7 ↔ 3", "3 ↔ 9"],
           answer: 1,
@@ -669,7 +669,10 @@ export const topics: Topic[] = [
             {
               cells: [1, 7, 3, 9],
               focus: [],
-              caption: ["Find the inversion.", "Repérez l’inversion."],
+              caption: [
+                "Look for a larger number immediately before a smaller one.",
+                "Repérez une valeur supérieure à celle qui la suit.",
+              ],
             },
             {
               cells: [1, 3, 3, 9],
@@ -952,8 +955,8 @@ ${printFour}`,
         guide: {
           view: "chain",
           question: [
-            "Tap the node p reaches after two moves from the head.",
-            "Touchez le nœud atteint par p après deux déplacements depuis la tête.",
+            "Starting at the head, which node does p reach after following two links?",
+            "En partant de la tête, quel nœud p atteint-il après avoir suivi deux liens ?",
           ],
           options: ["8", "3", "6"],
           answer: 2,
