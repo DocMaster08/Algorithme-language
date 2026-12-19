@@ -1,0 +1,88 @@
+.basics .chapter-title,
+.basics .crumb-line {
+  flex-wrap: wrap;
+}
+.basics .read-link {
+  color: var(--teal);
+  font: 650 14px/1.5 system-ui;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.basics .crumb-line .read-link {
+  font-size: inherit;
+}
+.basics .reading {
+  font: normal 16px/1.6 system-ui;
+  color: #284647;
+  overflow-wrap: anywhere;
+}
+.basics details.reading {
+  border: none;
+  margin: 18px 0;
+  background: #eff6f1;
+  border-radius: 12px;
+  padding: 12px 18px;
+}
+.reading summary {
+  padding: 0;
+  font-size: inherit;
+  font-weight: 650;
+  color: var(--teal);
+  cursor: pointer;
+}
+.basics .reading p {
+  font: inherit;
+  color: inherit;
+  margin: 10px 0 12px;
+}
+.reading .worked {
+  border-left: 3px solid #62a897;
+  padding-left: 14px;
+  margin: 12px 0 5px;
+}
+.worked strong {
+  color: var(--teal);
+  margin-right: 6px;
+}
+.reader {
+  max-width: 760px;
+  margin: auto;
+  padding-bottom: 32px;
+}
+.reader .reading {
+  margin: 28px 0;
+  padding-top: 26px;
+  border-top: 1px solid var(--line);
+  font-size: 17px;
+}
+.reader .reading h2 {
+  font-size: 23px;
+  line-height: 1.25;
+  margin: 9px 0 14px;
+}
+.reader .worked {
+  margin: 16px 0;
+}
+.reader .primary {
+  display: inline-block;
+  white-space: normal;
+}
+.basics .task-label {
+  display: block;
+  margin-bottom: 4px;
+}
+@media (max-width: 600px) {
+  .basics details.reading {
+    font-size: 15px;
+    padding: 10px 12px;
+  }
+  .reader .reading {
+    font-size: 16px;
+  }
+  .reader .reading h2 {
+    font-size: 21px;
+  }
+  .crumb-line:has(.read-link) span {
+    display: none;
+  }
+}

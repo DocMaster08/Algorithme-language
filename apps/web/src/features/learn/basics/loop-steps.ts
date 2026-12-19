@@ -47,8 +47,8 @@ export const loopSteps = {
   perfect: step(
     ["Finish the perfect number test", "Termine le test du nombre parfait"],
     [
-      "Choose the update that keeps the running sum of divisors. Then run the whole algorithm for another positive integer.",
-      "Choisis la mise à jour qui conserve la somme des diviseurs. Exécute ensuite l’algorithme pour un autre entier positif.",
+      "The variable sd starts at 0 and stores the sum of the divisors found so far. When i divides n, which assignment adds i without losing the earlier sum? Then try another n.",
+      "La variable sd part de 0 et contient la somme des diviseurs déjà trouvés. Quand i divise n, quelle affectation ajoute i sans perdre la somme précédente ? Essaie ensuite un autre n.",
     ],
     [2],
     [
@@ -71,8 +71,8 @@ export const loopSteps = {
   traceFive: step(
     ["Trace the loop for 5", "Déroule la boucle pour 5"],
     [
-      "Do the course’s first hand trace. Choose the value of sd after each iteration. The table keeps your previous results.",
-      "Effectue le premier déroulement manuel du cours. Choisis la valeur de sd après chaque tour. Le tableau conserve tes résultats.",
+      "For n = 5, start with sd = 0. For each i from 1 to 4, choose the new sum of divisors. Add i if 5 MOD i = 0. Otherwise keep the previous sum.",
+      "Pour n = 5, pars de sd = 0. Pour chaque i de 1 à 4, choisis la nouvelle somme des diviseurs. Ajoute i si 5 MOD i = 0. Sinon, garde la somme précédente.",
     ],
     [1, 1, 1, 1],
     ["Start with sd = 0 and i = 1.", "Commence avec sd = 0 et i = 1."],
@@ -92,8 +92,8 @@ export const loopSteps = {
   traceSix: step(
     ["Trace the loop for 6", "Déroule la boucle pour 6"],
     [
-      "Repeat the hand trace with n = 6. Add the current divisor to the running sum only when the test passes.",
-      "Refais le déroulement manuel pour n = 6. Ajoute le diviseur courant à la somme seulement si le test est vrai.",
+      "Is 6 a perfect number? Start sd at 0. For each i from 1 to 5, choose the sum after adding i only if it divides 6 exactly. Compare the final sd with 6.",
+      "6 est-il parfait ? Pars de sd = 0. Pour chaque i de 1 à 5, choisis la somme obtenue en ajoutant i seulement s’il divise 6 sans reste. Compare la somme finale à 6.",
     ],
     [1, 2, 3, 3, 3],
     [
@@ -140,8 +140,8 @@ export const loopSteps = {
       "Arrête-toi au premier entier positif",
     ],
     [
-      "Decide whether to ask again or stop after each keyboard entry. Leave any unused inputs untouched.",
-      "Après chaque saisie, décide s’il faut recommencer ou s’arrêter. Laisse les entrées inutilisées de côté.",
+      "The loop needs the first integer strictly greater than 0. For each entry, choose whether to read another value or stop. Zero is not positive.",
+      "La boucle attend le premier entier strictement supérieur à 0. Pour chaque saisie, choisis de redemander une valeur ou de t’arrêter. Zéro ne convient pas.",
     ],
     [0, 0, 1],
     ["Is −3 strictly positive?", "−3 est-il strictement positif ?"],
@@ -209,8 +209,8 @@ export const loopSteps = {
   spaces: step(
     ["Erase the first space", "Efface le premier espace"],
     [
-      "Follow the course algorithm. Tap the first space on each pass until all spaces are gone. The indices change after each deletion.",
-      "Suis l’algorithme du cours. Touche le premier espace à chaque tour jusqu’à leur disparition. Les indices changent après chaque suppression.",
+      "Remove every space. Each dot marks a space. Tap the leftmost dot, then scan again from the beginning because the letters have shifted. Repeat until no dots remain.",
+      "Supprime tous les espaces. Chaque point représente un espace. Touche le point le plus à gauche, puis repars du début car les lettres se sont décalées. Continue jusqu’à ce qu’il ne reste aucun point.",
     ],
     [1, 1, 2],
     [

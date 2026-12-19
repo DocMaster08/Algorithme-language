@@ -117,13 +117,31 @@ export const searching = {
   searchPlan: mission(
     ["Build Recherche", "Construis Recherche"],
     [
-      "Read the size and values, then the target. Connect RechSeq to Afficher.",
-      "Lis la taille, les valeurs puis la cible. Relie RechSeq à Afficher.",
+      "Select the calls in order. First load the array, then read the target x. Store the result of the sequential search in res so Afficher can display it.",
+      "Sélectionne les appels dans l’ordre. Remplis d’abord le tableau, puis lis la cible x. Stocke le résultat de la recherche séquentielle dans res pour qu’Afficher puisse le présenter.",
     ],
     sequence(
       searchCalls,
       [4, 2, 0, 3, 1],
-      ["Which call comes next?", "Quel est le prochain appel ?"],
+      [
+        [
+          "Which call gets the number of cells to search?",
+          "Quel appel lit le nombre de cases à parcourir ?",
+        ],
+        [
+          "How do we load those cells with values?",
+          "Comment remplir ces cases ?",
+        ],
+        [
+          "Which call reads the value to look for?",
+          "Quel appel lit la valeur à chercher ?",
+        ],
+        [
+          "Which line saves the search result?",
+          "Quelle ligne mémorise le résultat de la recherche ?",
+        ],
+        ["How do we show that result?", "Comment afficher ce résultat ?"],
+      ],
     ),
     {
       code: "Saisir(n)\nRemplir(T, n)\nSaisirX(x)\nres ← RechSeq(T, n, x)\nAfficher(res)",
@@ -199,8 +217,8 @@ export const searching = {
   sortedOnly: mission(
     ["When is it safe to discard half?", "Quand peut-on éliminer une moitié ?"],
     [
-      "We want 9. The middle value is 5. Suppose we throw away everything up to and including 5.",
-      "On cherche 9. Le milieu vaut 5. Imaginons qu’on élimine toutes les cases jusqu’au 5 inclus.",
+      "Find 9 in two different rows. In the first row, imagine discarding the middle cell and everything to its left. Tap the 9 you would lose. Then examine why this move works in the second row.",
+      "Cherche 9 dans deux tableaux. Dans le premier, imagine qu’on écarte la case du milieu et toute sa gauche. Touche le 9 qu’on perdrait. Examine ensuite pourquoi ce choix fonctionne dans le second tableau.",
     ],
     [
       {
@@ -240,8 +258,8 @@ export const searching = {
   halve: mission(
     ["Shrink the interval", "Réduis l’intervalle"],
     [
-      "Find 10. Tap the middle index between d and f, then decide which bound to move. Watch discarded cells fade.",
-      "Trouve 10. Touche le milieu entre d et f puis choisis la borne à déplacer. Observe les cases éliminées.",
+      "Find 10. At each turn, d and f are the first and last possible indices. Tap the cell at (d + f) DIV 2. Compare its value with 10, then choose which indices can still contain 10.",
+      "Cherche 10. À chaque tour, d et f sont le premier et le dernier indice possibles. Touche la case d’indice (d + f) DIV 2. Compare sa valeur à 10, puis choisis les indices où 10 reste possible.",
     ],
     ...halves(ordered, 10),
     direction,
@@ -253,8 +271,8 @@ export const searching = {
   crossed: mission(
     ["When the bounds cross", "Quand les bornes se croisent"],
     [
-      "Look for 7 in the same row. A single cell is still a valid interval. Decide when you have exhausted the possibilities.",
-      "Cherche 7 dans le même tableau. Une seule case forme encore un intervalle valide. Décide quand toutes les possibilités sont épuisées.",
+      "Look for 7. Select the middle cell of each remaining interval, then choose how to narrow it. When d = f, one cell still needs testing. Decide when you can report that 7 is absent.",
+      "Cherche 7. Touche la case centrale de chaque intervalle restant, puis choisis comment le réduire. Quand d = f, une case reste à tester. Décide quand tu peux conclure que 7 est absent.",
     ],
     ...halves(ordered, 7),
     direction,

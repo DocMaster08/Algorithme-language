@@ -4,8 +4,8 @@ export const continuation = {
   groups: step(
     ["Share 17 counters", "Partage 17 jetons"],
     [
-      "Fill trays of five. Select the number of full trays, then the number of loose counters.",
-      "Remplis des plateaux de cinq. Choisis le nombre de plateaux pleins, puis le nombre de jetons restants.",
+      "Divide 17 counters into trays of 5. First choose the number of full trays (17 DIV 5). Then choose how many counters are left over (17 MOD 5).",
+      "Répartis 17 jetons dans des plateaux de 5. Choisis d’abord le nombre de plateaux pleins (17 DIV 5), puis le nombre de jetons restants (17 MOD 5).",
     ],
     [2, 1],
     [
@@ -52,8 +52,8 @@ export const continuation = {
   logic: step(
     ["Light the right lamps", "Allume les bonnes lampes"],
     [
-      "A booléen has two possible values, Vrai and Faux. Predict each lamp. Vrai lights it up.",
-      "Un booléen a deux valeurs possibles, Vrai et Faux. Prévois l’état de chaque lampe. Vrai l’allume.",
+      "Choose Vrai (lamp on) or Faux (lamp off) for each expression. NON flips a value. ET needs both values to be true. OU needs at least one true value.",
+      "Pour chaque expression, choisis Vrai (lampe allumée) ou Faux (lampe éteinte). NON inverse une valeur. ET exige deux valeurs vraies. Pour OU, une seule valeur vraie suffit.",
     ],
     [1, 0, 1],
     [
@@ -76,8 +76,8 @@ export const continuation = {
   symbol: step(
     ["A single character", "Un seul caractère"],
     [
-      "The TDO declares c as caractère. Put the digit 7 into c as a single text symbol.",
-      "Dans le TDO, c est de type caractère. Place le chiffre 7 dans c sous forme d’un seul symbole.",
+      "A caractère stores one symbol between quotation marks. Choose the notation that stores the digit 7 as a character in c.",
+      "Un caractère représente un seul symbole entre guillemets. Choisis l’écriture qui stocke le chiffre 7 comme caractère dans c.",
     ],
     [2],
     [
@@ -100,8 +100,8 @@ export const continuation = {
   text: step(
     ["Build a string", "Compose une chaîne"],
     [
-      "The class label is 3SI. Tap the characters in order to store the whole label in classe.",
-      "Le nom de la classe est 3SI. Touche les caractères dans l’ordre pour le placer dans classe.",
+      "A chaîne stores characters in order. Select the three symbols from left to right to build the label 3SI in classe.",
+      "Une chaîne conserve les caractères dans l’ordre. Sélectionne les trois symboles de gauche à droite pour former le nom 3SI dans classe.",
     ],
     [1, 2, 0],
     [
@@ -194,8 +194,8 @@ export const continuation = {
   program: step(
     ["One more point", "Un point de plus"],
     [
-      "Build a program that reads a score, adds one point and displays the new score. Put the lines in order, then run it.",
-      "Construis un programme qui lit un score, ajoute un point et affiche le nouveau score. Ordonne les lignes puis lance le programme.",
+      "Select the lines in the order they should run. Read the starting score with Lire, add one point to the stored score, then display it with Écrire. Run your program to see the result.",
+      "Sélectionne les lignes dans l’ordre d’exécution. Lis le score initial avec Lire, ajoute un point au score mémorisé, puis affiche-le avec Écrire. Exécute ton programme pour voir le résultat.",
     ],
     [2, 0, 1],
     [
@@ -222,8 +222,8 @@ export const continuation = {
       "Entier le plus proche et racine carrée",
     ],
     [
-      "Round 3.8 to the nearest integer with Arrondi. Then find the side of a square of area 16 with RacineCarré.",
-      "Arrondis 3.8 à l’entier le plus proche avec Arrondi. Puis trouve le côté d’un carré d’aire 16 avec RacineCarré.",
+      "Choose the result of each call. Arrondi gives the nearest integer to 3.8. RacineCarré(16) asks which positive number multiplied by itself gives 16.",
+      "Choisis le résultat de chaque appel. Arrondi donne l’entier le plus proche de 3.8. Pour RacineCarré(16), cherche le nombre positif qui, multiplié par lui-même, donne 16.",
     ],
     [1, 2],
     [
@@ -294,8 +294,8 @@ export const continuation = {
   codes: step(
     ["From letters to codes and back", "Des lettres aux codes et retour"],
     [
-      'Use the ASCII strip. Find Ord("B"), then decode Chr(67).',
-      'Utilise la bande ASCII. Trouve Ord("B"), puis décode Chr(67).',
+      "Ord converts a character to its ASCII code. Chr goes the other way. Use the strip to choose the code for B, then the character with code 67.",
+      "Ord donne le code ASCII d’un caractère. Chr fait l’inverse. Utilise la bande pour choisir le code de B, puis le caractère de code 67.",
     ],
     [1, 0],
     [
@@ -363,8 +363,8 @@ export const continuation = {
   slice: step(
     ["Cut out a word", "Extrais un mot"],
     [
-      'Extract "nan" from "banane" with Sous_chaine. Tap the first letter to keep, then the first letter to leave out.',
-      'Extrais "nan" de "banane" avec Sous_chaine. Touche la première lettre à garder, puis la première à exclure.',
+      "Extract “nan” from “banane”. In Sous_chaine(ch, d, f), d is included and f is excluded. Tap the first letter to keep, then the letter just after “nan”.",
+      "Extrais « nan » de « banane ». Dans Sous_chaine(ch, d, f), d est inclus et f est exclu. Touche la première lettre à garder, puis celle qui suit immédiatement « nan ».",
     ],
     [2, 5],
     ["Select the start index d.", "Choisis l’indice de début d."],
@@ -384,8 +384,8 @@ export const continuation = {
   erase: step(
     ["What stays after deletion?", "Que reste-t-il après la suppression ?"],
     [
-      "Now run Effacer(ch, 2, 5) on the same word. Predict the new content of ch.",
-      "Exécute maintenant Effacer(ch, 2, 5) sur le même mot. Prévois le nouveau contenu de ch.",
+      "Start with ch = “banane”. Effacer(ch, 2, 5) removes characters starting at index 2 and stops before index 5. Select the text that remains.",
+      "Au départ, ch vaut « banane ». Effacer(ch, 2, 5) supprime les caractères à partir de l’indice 2 et s’arrête avant l’indice 5. Choisis le texte restant.",
     ],
     [1],
     [
@@ -408,8 +408,8 @@ export const continuation = {
   upper: step(
     ["A label in capitals", "Une étiquette en majuscules"],
     [
-      'Return to the class label. This time classe contains "3si". Choose the expression that displays 3SI.',
-      'Reprends l’étiquette de classe. Cette fois, classe contient "3si". Choisis l’expression qui affiche 3SI.',
+      "The variable classe contains “3si”. Choose the expression that displays “3SI” by converting the letters to uppercase and keeping the digit unchanged.",
+      "La variable classe contient « 3si ». Choisis l’expression qui affiche « 3SI » en mettant les lettres en majuscules sans changer le chiffre.",
     ],
     [2],
     ["The digit stays in place.", "Le chiffre reste en place."],

@@ -6,6 +6,23 @@ import { runCase } from "./assessment.js";
 import type { Problem, Guide } from "./course.js";
 import { t, local, journal, record, persist, type Entry } from "./journal.js";
 
+function predictionAction(guide: Guide) {
+  if (guide.view === "swap")
+    return t(
+      "Select two neighboring cards, one at a time, then check your prediction.",
+      "Sélectionnez deux cartes voisines l’une après l’autre, puis vérifiez votre prévision.",
+    );
+  if (guide.view === "chain")
+    return t(
+      "Select a node in the diagram, then check your prediction.",
+      "Sélectionnez un nœud dans le schéma, puis vérifiez votre prévision.",
+    );
+  return t(
+    "Choose one answer, then check your prediction to see each step.",
+    "Choisissez une réponse, puis vérifiez votre prévision pour voir chaque étape.",
+  );
+}
+
 function picture(guide: Guide, index: number, interactive: boolean) {
   const frame = guide.frames[index]!;
   const pick = interactive && (guide.view === "swap" || guide.view === "chain");
@@ -89,6 +106,7 @@ export function practice(
       const custom = guide.view === "swap" || guide.view === "chain";
       panel.innerHTML = `<p class="kicker">${stages[step]}</p>
      <h2>${picking ? local(guide.question) : entry.prediction === guide.answer ? t("You got it", "Bonne réponse") : t("Trace the example", "Suivez l’exemple")}</h2>
+     <p>${picking ? predictionAction(guide) : t("Use Back and Step to follow the highlighted values. Select Try the code when you’re ready.", "Utilisez « Retour » et « Pas » pour suivre les valeurs surlignées. Sélectionnez « Passer au code » quand vous êtes prêt.")}</p>
      <div id="picture"></div>
      ${
        picking
@@ -199,6 +217,7 @@ export function practice(
     }
     panel.innerHTML = `<p class="kicker">${review ? t("Review", "Révision") : guide ? t("Repair the code", "Corriger le code") : t("Challenge", "Défi")}</p>
     <h2>${t("Your task", "Votre mission")}</h2><p>${local(item.goal)}</p>
+    <p>${item.source.includes("// ...") ? t("Replace // ... with your instructions. Compare the sample inputs and expected outputs, then select Run all cases.", "Remplacez // ... par vos instructions. Comparez les entrées aux sorties attendues, puis sélectionnez « Tout vérifier ».") : t("Edit the faulty code. Select Run all cases and compare the result with the expected output for each input.", "Corrigez le code. Sélectionnez « Tout vérifier » et comparez le résultat à la sortie attendue pour chaque entrée.")}</p>
     <div class="test-cases">${item.cases.map((_, i) => `<button class="plain" data-test="${i}">${t("Case", "Cas")} ${i + 1}</button>`).join("")}</div>
     <div class="io"><div>${t("Input", "Entrée")}<pre id="in"></pre></div><div>${t("Expected", "Attendu")}<pre id="out"></pre></div></div>
     <div role="status" id="feedback"></div>

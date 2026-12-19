@@ -23,6 +23,10 @@ After a failed run, **Go to error** selects the reported location in the editor.
 
 Chapter 8 covers Euclid’s algorithm, common multiples, primes, factorials and prime factorization. Chapter 9 follows the four record activities from a single mark to a searchable employee roster. Chapter 10 covers text files, student records and direct access to a number file. The examples create virtual files for each run. You can edit the data and inspect the program and its declaration tables.
 
+**Read chapter** opens the explanations and worked examples together, in English or French. For instance, `learn.html#read/6` covers sorting. Reading leaves your exercise progress and saved place unchanged. Each lesson also opens with its own explanation. Expand the question above any later step to revisit it.
+
+When adding a Learn lesson, give its ID a bilingual entry in `apps/web/src/features/learn/basics/readings.ts`. Ask a concrete question, explain the idea, then work through a different example before the exercise. Write prompts that state the goal, the controls to use and how to tell when the task is finished. Define new symbols and give all constraints before asking for a prediction. For a sequence of instructions, give each turn its own question about what the next line should accomplish. Chapter projects keep their independent brief and empty editor.
+
 The 3ème SI course includes 132 steps across ten chapters. Each chapter ends with a project and a recap. Write the entire program and its declarations in an empty editor. **Run code** uses your own input. **Check all cases** tests your program and shows the first mismatch. Your source, input and declaration tables are saved locally. You can switch languages, resume an unfinished step or retry a completed one without losing credit. The course guide uses Lycée declarations and leaves your Playground edition unchanged.
 
 **Practice** (`practice.html`) contains the original algorithm map, guided exercises and challenges. The exercises keep their Faculté indexing. Old Learn links to the map, problems and reviews open the corresponding Practice screen.

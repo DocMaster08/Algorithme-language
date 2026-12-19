@@ -71,8 +71,8 @@ export const arraySteps = {
   namedArray: step(
     ["Give the type a name", "Nomme le type"],
     [
-      "Create a reusable type called Semaine for seven integers in the TDNT. Then declare T with that type in the TDO.",
-      "Crée un type réutilisable nommé Semaine pour sept entiers dans le TDNT. Déclare ensuite T avec ce type dans le TDO.",
+      "First choose how to define Semaine as seven integers in the new type declaration table (TDNT). Then choose how to declare an array T of that type in the object declaration table (TDO).",
+      "Dans le tableau de déclaration des nouveaux types (TDNT), choisis la définition de Semaine pour sept entiers. Dans le tableau de déclaration des objets (TDO), choisis ensuite la déclaration de T de type Semaine.",
     ],
     [2, 0],
     ["First define the type.", "Définis d’abord le type."],
@@ -97,7 +97,7 @@ export const arraySteps = {
       "Stocke un prix par jour pour un produit. Choisis les bornes qui parcourent chaque case exactement une fois.",
     ],
     [2],
-    ["The course week starts at T[0].", "La semaine du cours commence à T[0]."],
+    ["The first day goes in T[0].", "Le premier jour correspond à T[0]."],
     [
       "Pour includes the last value. Count both ends.",
       "Pour inclut la valeur finale. Compte les deux bornes.",
@@ -114,8 +114,8 @@ export const arraySteps = {
   fillWeek: step(
     ["Load the weekly prices", "Remplis la semaine"],
     [
-      "Follow Lire(T[i]). Tap the destination cell for each price from the course example.",
-      "Suis Lire(T[i]). Touche la case qui reçoit chaque prix de l’exemple du cours.",
+      "Store seven daily prices in order. For each price shown, find the current value of i and select the cell where Lire(T[i]) will put that price.",
+      "Range les sept prix dans l’ordre des jours. Pour chaque prix affiché, repère la valeur de i et sélectionne la case où Lire(T[i]) va le placer.",
     ],
     [0, 1, 2, 3, 4, 5, 6],
     ["Where will 12500 be stored?", "Où faut-il ranger 12500 ?"],
@@ -156,8 +156,8 @@ export const arraySteps = {
   weekProgram: step(
     ["Run the weekly total", "Exécute le calcul de la semaine"],
     [
-      "Complete the destination of Lire and the expression that updates s. Change a price to try your program, then check it on several weeks.",
-      "Complète la destination de Lire et l’expression qui met à jour s. Modifie un prix pour essayer ton programme, puis vérifie-le sur plusieurs semaines.",
+      "Compute the total for seven days. In Lire(…), type the cell that receives today’s price. After s ←, type the previous sum plus that price. Try your own prices, then check all cases.",
+      "Calcule le total des sept jours. Dans Lire(…), écris la case qui reçoit le prix du jour. Après s ←, écris la somme précédente augmentée de ce prix. Essaie tes prix, puis vérifie tous les cas.",
     ],
     [],
     [
@@ -181,8 +181,8 @@ export const arraySteps = {
   coordinates: step(
     ["A row and a column", "Une ligne et une colonne"],
     [
-      "A matrix stores one type of value in a grid. Find M[0,0], M[2,4] and M[4,6] in that order.",
-      "Une matrice range des valeurs de même type dans une grille. Trouve M[0,0], M[2,4] puis M[4,6] dans cet ordre.",
+      "In M[row, column], both indices start at 0. Select the cells M[0,0], M[2,4] and M[4,6] in order. Find the row first, then move across it.",
+      "Dans M[ligne, colonne], les deux indices commencent à 0. Sélectionne dans l’ordre M[0,0], M[2,4] et M[4,6]. Repère d’abord la ligne, puis suis-la jusqu’à la colonne.",
     ],
     [0, 18, 34],
     ["Start in the top left corner.", "Commence en haut à gauche."],
@@ -266,8 +266,8 @@ export const arraySteps = {
   nextRow: step(
     ["Turn the corner", "Passe à la ligne suivante"],
     [
-      "The loop has filled T[0,0] through T[0,4]. Tap the next four cells in reading order.",
-      "La boucle a rempli les cases de T[0,0] à T[0,4]. Touche les quatre cases suivantes dans l’ordre de lecture.",
+      "Cells T[0,0] through T[0,4] are filled. Select the next four cells the loops will visit. Move across columns 0 to 6, then restart at column 0 of the next row.",
+      "Les cases de T[0,0] à T[0,4] sont remplies. Sélectionne les quatre prochaines cases visitées. Parcours les colonnes de 0 à 6, puis reprends à la colonne 0 de la ligne suivante.",
     ],
     [5, 6, 7, 8],
     [
@@ -311,8 +311,8 @@ export const arraySteps = {
   matrixProgram: step(
     ["Run the 35-price algorithm", "Exécute le calcul des 35 prix"],
     [
-      "Complete the two missing expressions. Try your own prices in the grid, then check that every cell is included.",
-      "Complète les deux expressions manquantes. Essaie tes prix dans la grille puis vérifie que chaque case est prise en compte.",
+      "Total all 35 prices. In Lire(…), enter the cell for product i on day j. After s ←, write the expression that adds this cell to the running total. Try the grid, then check all cases.",
+      "Calcule le total des 35 prix. Dans Lire(…), indique la case du produit i au jour j. Après s ←, écris l’expression qui ajoute cette case au total précédent. Essaie la grille, puis vérifie tous les cas.",
     ],
     [],
     [

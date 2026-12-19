@@ -47,8 +47,8 @@ export const arithmetic = {
   euclid: mission(
     ["Activity 1 · Follow the remainders", "Activité 1 · Suis les restes"],
     [
-      "Complete the course chain. After each division the divisor moves left and the remainder moves right.",
-      "Complète la suite du cours. Après chaque division, le diviseur passe à gauche et le reste à droite.",
+      "Find the PGCD of 15 and 27. Choose the remainder a MOD b at each step. The next pair is the old divisor b and that remainder. Stop when the remainder reaches 0.",
+      "Cherche le PGCD de 15 et 27. Choisis le reste a MOD b à chaque étape. Le nouveau couple contient l’ancien diviseur b et ce reste. Arrête-toi au reste 0.",
     ],
     pairs.slice(0, -1).map(([a, b], i): Move => {
       const correct = a % b;
@@ -93,7 +93,28 @@ export const arithmetic = {
     sequence(
       lines,
       [2, 1, 4, 3, 0],
-      ["Which line comes next?", "Quelle ligne vient ensuite ?"],
+      [
+        [
+          "Which line saves a for the remainder calculation?",
+          "Quelle ligne conserve a pour calculer le reste ?",
+        ],
+        [
+          "How does the old divisor become the new dividend?",
+          "Comment faire de l’ancien diviseur le nouveau dividende ?",
+        ],
+        [
+          "How do we use the saved value to compute the new divisor?",
+          "Comment calculer le nouveau diviseur avec la valeur sauvegardée ?",
+        ],
+        [
+          "When must we stop to avoid dividing by zero?",
+          "Quand faut-il s’arrêter pour éviter de diviser par zéro ?",
+        ],
+        [
+          "Which variable holds the last nonzero divisor to return?",
+          "Quelle variable contient le dernier diviseur non nul à renvoyer ?",
+        ],
+      ],
     ).map((m) => ({ ...m, code: "Répéter\n" + m.code })),
     {
       code: "Répéter\n  aux ← a\n  a ← b\n  b ← aux mod b\nJusqu’à b = 0\nRetourner a",
@@ -139,8 +160,8 @@ export const arithmetic = {
   countDivisors: mission(
     ["Mark every divisor", "Marque tous les diviseurs"],
     [
-      "Test 7 for primality by tapping all its divisors in increasing order. Include both ends.",
-      "Teste la primalité de 7 en touchant tous ses diviseurs dans l’ordre croissant. Inclus les deux extrémités.",
+      "Is 7 prime? Select every positive integer that divides 7 without a remainder, from smallest to largest. Include 1 and 7, then count the divisors.",
+      "7 est-il premier ? Touche tous les entiers positifs qui divisent 7 sans reste, du plus petit au plus grand. Inclus 1 et 7, puis compte les diviseurs.",
     ],
     [0, 6].map((answer, i) => ({
       tiles: {

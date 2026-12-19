@@ -64,15 +64,17 @@ export function missionSteps<T extends Record<string, Mission>>(missions: T) {
 export function sequence(
   lines: string[],
   order: number[],
-  question: Text,
+  questions: Text[],
 ): Move[] {
+  if (questions.length !== order.length)
+    throw new Error("Each line needs a guiding question");
   return order.map((answer, i) => ({
     code: order
       .slice(0, i)
       .map((k) => lines[k])
       .concat("…")
       .join("\n"),
-    question,
+    question: questions[i]!,
     choices: lines,
     answer,
   }));

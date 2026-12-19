@@ -71,14 +71,31 @@ export const sorting = {
   sortPlan: mission(
     ["Prepare the sort", "Prépare le tri"],
     [
-      "Build the main program, then decide which input fits a TAB of 100 cells. The course asks for at least five values.",
-      "Construis le programme principal puis choisis une taille qui tient dans un TAB de 100 cases. Le cours exige au moins cinq valeurs.",
+      "Select the calls in execution order to read, sort and display the values. Then choose a valid size n between 5 and 100 inclusive and the last index for filling T.",
+      "Sélectionne les appels dans l’ordre pour saisir, trier et afficher les valeurs. Choisis ensuite une taille n entre 5 et 100 inclus, puis le dernier indice pour remplir T.",
     ],
     [
       ...sequence(
         sortCalls,
         [2, 3, 0, 1],
-        ["Choose the next call.", "Choisis le prochain appel."],
+        [
+          [
+            "Which call sets the size before we fill the array?",
+            "Quel appel fixe la taille avant le remplissage ?",
+          ],
+          [
+            "Which call puts the input values in T?",
+            "Quel appel place les valeurs saisies dans T ?",
+          ],
+          [
+            "Which call puts those values in ascending order?",
+            "Quel appel range les valeurs dans l’ordre croissant ?",
+          ],
+          [
+            "How do you show the sorted row?",
+            "Comment afficher le tableau trié ?",
+          ],
+        ],
       ),
       {
         code: "TDNT · TAB = Tableau de 100 entiers\nTDO · T : TAB\nJusqu’à n >= 5 et n <= 100",
@@ -112,8 +129,8 @@ export const sorting = {
   stopBubble: mission(
     ["Can we stop yet?", "Peut-on déjà s’arrêter ?"],
     [
-      "Each pass starts with b = Vrai. A swap sets b to Faux for the rest of that pass. Repair the comparison and follow the flag.",
-      "Chaque passage commence avec b = Vrai. Une permutation met b à Faux pour le reste du passage. Répare la comparaison et suis le drapeau.",
+      "Choose when to swap two neighbors for ascending order. Then decide after each pass whether to stop. The flag b starts each pass at Vrai and stays Faux after the first swap.",
+      "Choisis quand permuter deux voisins pour obtenir un ordre croissant. Décide ensuite à la fin de chaque passage si le tri peut s’arrêter. Le témoin b commence chaque passage à Vrai et reste à Faux dès la première permutation.",
     ],
     [
       {
@@ -161,7 +178,20 @@ export const sorting = {
     sequence(
       swapLines,
       [2, 0, 1],
-      ["Choose the next assignment.", "Choisis la prochaine affectation."],
+      [
+        [
+          "Which line saves the original x before we overwrite it?",
+          "Quelle ligne sauvegarde la valeur initiale de x avant de la remplacer ?",
+        ],
+        [
+          "Which line moves the value of y into x?",
+          "Quelle ligne place la valeur de y dans x ?",
+        ],
+        [
+          "How do we recover the original x and put it in y?",
+          "Comment récupérer la valeur initiale de x pour la placer dans y ?",
+        ],
+      ],
     ).map((m, i) => ({
       ...m,
       slots: [
@@ -216,8 +246,8 @@ export const sorting = {
   trackMinimum: mission(
     ["Carry an index", "Retiens un indice"],
     [
-      "Inside ChercherPosMin, posmin starts at p. Compare each challenger to the marked candidate. Tap the cell whose index should survive.",
-      "Dans ChercherPosMin, posmin commence à p. Compare chaque nouvelle valeur au minimum marqué. Touche la case dont il faut garder l’indice.",
+      "posmin stores the index of the smallest value seen so far. Compare the cell marked “min” with the new candidate. Tap the cell to remember. On a tie, keep the earlier one.",
+      "posmin garde l’indice de la plus petite valeur rencontrée. Compare la case « min » à la nouvelle candidate. Touche la case à retenir. En cas d’égalité, garde la première.",
     ],
     [
       ...scan

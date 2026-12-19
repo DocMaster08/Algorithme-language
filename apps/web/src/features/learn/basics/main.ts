@@ -52,6 +52,8 @@ import "./loops.css";
 import "./arrays.css";
 import "./missions.css";
 import "./final.css";
+import "./reading.css";
+import { readLink, inlineReading, chapterReading } from "./reading-view.js";
 
 const root = document.querySelector<HTMLElement>("#app")!;
 const progress = loadProgress();
@@ -117,7 +119,7 @@ function overview() {
    .map(
      (
        c,
-     ) => `<section class="chapter-block"><div class="chapter-title"><h3>${chapterLabel(c)} · ${local(c.title)}</h3><span>${count(c.steps)} / ${c.steps.length}</span>${count(c.steps) === c.steps.length ? `<a href="${c.recap}">${t("Recap", "Bilan")} →</a>` : ""}</div>
+     ) => `<section class="chapter-block"><div class="chapter-title"><h3>${chapterLabel(c)} · ${local(c.title)}</h3><span>${count(c.steps)} / ${c.steps.length}</span>${readLink(c)}${count(c.steps) === c.steps.length ? `<a href="${c.recap}">${t("Recap", "Bilan")} →</a>` : ""}</div>
  <div class="lesson-list">${c.lessons
    .map((l, index) => {
      const finished = count(l.steps);
@@ -196,7 +198,7 @@ function lessonView(id: StepId) {
       current,
       running.signal,
       () => saveProgress(progress),
-      overviewLink(),
+      overviewLink() + readLink(chapter),
       url(previous!),
     );
     return;
@@ -210,7 +212,7 @@ function lessonView(id: StepId) {
   const step = steps[id];
   document.title = local(step.title) + " · Algorithme";
   const response = feedback(id, current, replay);
-  root.innerHTML = `<div class="crumb-line">${overviewLink()} <span>3ème SI · ${chapterLabel(chapter)}</span></div>
+  root.innerHTML = `<div class="crumb-line">${overviewLink()} ${readLink(chapter)} <span>3ème SI · ${chapterLabel(chapter)}</span></div>
  <div class="lesson-layout">
  <div class="lesson-area"><article class="student">
  <div class="inner">
@@ -218,7 +220,8 @@ function lessonView(id: StepId) {
  <span class="legend">${t("Step", "Étape")} ${lesson.steps.indexOf(id) + 1} / ${lesson.steps.length}
  ${lesson.steps.map((k) => `<i class="${progress.attempts[k]?.completed ? "passed" : k === id ? "current" : ""}"></i>`).join("")}</span></div>
  <h1 tabindex="-1">${local(step.title)}</h1>
- <p class="lede">${local(step.prompt)}</p>
+ ${inlineReading(root, lesson, id)}
+ <p class="lede"><strong class="caps task-label">${done && !replay ? t("Task", "Consigne") : t("Your turn", "À toi")}</strong>${local(step.prompt)}</p>
  <div class="stage">${activity(id, current, replay, seed)}</div></div>
  <div class="footer ${done ? "done" : current.mistake !== undefined ? "wrong" : ""}">
  <p id="response" role="status">${done && !replay ? "✓ &nbsp;" : ""}${response}</p>
@@ -491,7 +494,7 @@ function recap(chapter: Chapter) {
          ? `<h1 tabindex="-1">${t("From a week to a matrix", "D’une semaine à une matrice")}</h1>
  <p class="lede">${t("Each cell holds one value of the declared type. The TDO can describe an array directly or refer to a type in the TDNT.", "Chaque case contient une valeur du type déclaré. Le TDO peut décrire directement un tableau ou reprendre un type défini dans le TDNT.")}</p>
  <div class="stage summary-code">
- <code>T[0] … T[6]</code><p>${t("One index selects one of seven days. The seven course prices add up to 81965.", "Un indice désigne un jour parmi sept. La somme des sept prix du cours vaut 81965.")}</p>
+ <code>T[0] … T[6]</code><p>${t("One index selects one of seven days. The seven example prices add up to 81965.", "Un indice désigne un jour parmi sept. La somme des sept prix de l’exemple vaut 81965.")}</p>
  <code>T[i,j] · 0 ≤ i ≤ 4 · 0 ≤ j ≤ 6</code><p>${t("Use the product row first, then the day column. The inner loop restarts at 0 for every product.", "Indique la ligne du produit puis la colonne du jour. La boucle interne repart de 0 pour chaque produit.")}</p>
  <code>Pour i de 6 à 0 Pas -1 Faire</code><p>${t("Visiting the indices in reverse leaves the stored prices unchanged.", "Parcourir les indices en sens inverse conserve les prix dans leurs cases.")}</p></div>`
          : chapter.number === 3
@@ -521,7 +524,20 @@ function render() {
   }
   const id = path.find((k) => url(k) === location.hash);
   const chapter = chapters.find((c) => c.recap === location.hash);
-  if (id) lessonView(id);
+  const reading = chapters.find((c) => hash === `read/${c.number}`);
+  if (reading) {
+    document.title = local(reading.title) + " · Algorithme";
+    const last = progress.last;
+    const back =
+      last && reading.steps.includes(last)
+        ? `<a class="read-link" href="${url(last)}">${t("Return to activity", "Retour à l’activité")}</a>`
+        : "";
+    root.innerHTML = `<article class="reader">
+    <div class="crumb-line">${overviewLink()}${back}<span>3ème SI · ${chapterLabel(reading)}</span></div>
+    <h1 tabindex="-1">${local(reading.title)}</h1>
+    ${chapterReading(reading, (lesson) => url(resume(progress, lesson.steps)))}
+    </article>`;
+  } else if (id) lessonView(id);
   else if (chapter) recap(chapter);
   else overview();
 }

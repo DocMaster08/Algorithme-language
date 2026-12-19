@@ -158,12 +158,12 @@ export function missionView(id: MissionId, a: Attempt) {
   const { slots, code, row, trail } = scene;
   const choices = move?.choices;
   const panel = `<div class="experiment mission-board">
+ ${move ? `<div class="trace-question" role="status"><b>${a.position + 1} / ${moves.length}</b> ${escapeText(local(move.question))}</div>` : ""}
  ${diagram(scene, !!move && !choices, choices ? undefined : a.mistake)}
  ${row ? stats(scene, row) + cells(row, scene, !!move && !choices, choices ? undefined : a.mistake) : ""}
  ${trail?.length ? `<div class="probe-trail">${t("Middle indices", "Indices du milieu")} · ${trail.join(" → ")}</div>` : ""}
  ${slots ? `<div class="trace-slots">${slots.map(([key, v]) => `<div><small>${key}</small><strong>${label(v)}</strong></div>`).join("")}</div>` : ""}
  ${code ? `<div class="puzzle decision-code"><code>${escapeText(code)}</code></div>` : ""}
- ${move ? `<div class="trace-question" role="status"><b>${a.position + 1} / ${moves.length}</b> ${local(move.question)}</div>` : ""}
  </div>`;
   const buttons = choices
     ? `<div class="lab-options decision-options trace-options ${choices.some((c) => label(c).length > 14) ? "stacked" : ""}">${choices.map((c, i) => `<button data-pick="${i}" class="token ${a.mistake === i ? "miss" : ""}">${label(c)}</button>`).join("")}</div>`
@@ -237,14 +237,19 @@ export function missionFeedback(id: MissionId, a: Attempt) {
   }
   if (a.hint) return local(move.miss ?? mission.hint);
   if (!move.choices && (move.tiles || move.sheet))
-    return t("Select an entry above.", "Sélectionne un élément ci-dessus.");
+    return move.sheet
+      ? t(
+          "Select a field in the record.",
+          "Sélectionne un champ dans la fiche.",
+        )
+      : t("Select an item in the row.", "Sélectionne un élément de la ligne.");
   if (move.row && !move.choices)
     return t(
       "Select a cell. Its index is below it.",
       "Choisis une case. Son indice est en dessous.",
     );
   return t(
-    "Make a prediction to advance.",
-    "Fais une prédiction pour avancer.",
+    "Choose one answer. Use Hint if you need a clue.",
+    "Choisis une réponse. Si tu hésites, consulte l’indice.",
   );
 }
