@@ -8,6 +8,7 @@ function labels() {
   document.documentElement.lang = journal.language;
   get("nav").ariaLabel = t("Main navigation", "Navigation principale");
   get("learn").textContent = t("Learn", "Apprendre");
+  get("challenges").textContent = t("Challenges", "Défis");
   get("practice").textContent = t("Practice", "S’entraîner");
   get("play").textContent = t("Playground", "Bac à sable");
   get("reference").textContent = t("Syntax guide", "Guide de syntaxe");
@@ -23,7 +24,7 @@ function labels() {
 }
 
 export function mountNavigation(
-  page: "learn" | "practice",
+  page: "learn" | "practice" | "challenges",
   translate: () => void,
   courseEdition?: () => "university" | "school",
 ) {

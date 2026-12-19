@@ -57,7 +57,13 @@ The 3ème SI course includes 132 steps across ten chapters. Each chapter ends wi
 
 **Practice** (`practice.html`) contains the original algorithm map, guided exercises and challenges. The exercises keep their Faculté indexing. Old Learn links to the map, problems and reviews open the corresponding Practice screen.
 
-Learn and Practice share a language preference and save progress separately in the same browser. Existing drafts, completions and scheduled reviews remain in Practice. Solving an exercise schedules a review after three days, or one day with hints. Successful unaided reviews extend the interval to seven and then fourteen days. Reviews start with fresh code and keep your original draft separate.
+**Challenges** (`challenges.html`) opens independent problems grouped by the last required chapter. Choose 3ème SI (`#course`), Bac (`#bac`) or Faculté (`#fac`) in the running app. Filter by chapter, difficulty or progress. Run with your own input or check the full set of cases. Checks compare output only, so compare your approach with the explanation when the task calls for a particular algorithm or data structure. Revealing a solution keeps the draft and gives no completion credit.
+
+The Faculté collection adapts TD1–TD4, linked lists and stacks, with an extra queue exercise. The Bac problems adapt selected questions from Tunisian Sciences de l’informatique exams. Links in each problem open scans from the [Devoirat archive](https://www.devoirat.net/examens-bac-tunisie/). Input limits and output formats are specific to these coding exercises.
+
+To add a problem, use a stable ID and the track’s local chapter number in `apps/web/src/features/challenges`. Include bilingual instructions, an explanation, a complete solution and at least three cases. The first case supplies the visible example. Use `|` between lines. Run `npm test -- challenges` to check the catalog and execute solutions in their assigned editions.
+
+Learn, Practice and Challenges share a language preference and save progress separately in the same browser. Existing drafts, completions and scheduled reviews remain in Practice. Solving an exercise schedules a review after three days, or one day with hints. Successful unaided reviews extend the interval to seven and then fourteen days. Reviews start with fresh code and keep your original draft separate.
 
 ```sh
 npm test

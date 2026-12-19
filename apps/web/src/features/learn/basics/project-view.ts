@@ -1,3 +1,4 @@
+import type { Text } from "../course.js";
 import { mountWorkspace } from "../../../editor/workspace.js";
 import editorStyles from "../../../editor/styles.css?inline";
 import { describeRunFailure } from "../../../editor/text.js";
@@ -10,6 +11,7 @@ import {
   projectCases,
   projectSteps,
   restoreDraft,
+  type Draft,
   type ProjectId,
 } from "./projects.js";
 import type { Attempt } from "./progress.js";
@@ -37,15 +39,42 @@ export function projectView(
  <p>${fac ? t("Write the complete V2 program. Put Const, Types and Var sections as needed before Début. Use Run with your input, then Check all cases.", "Écris le programme V2 complet. Place les sections Const, Types et Var nécessaires avant Début. Essaie tes entrées avec « Exécuter », puis vérifie tous les cas.") : t("Declare your variables in the TDO and any new types in the TDNT. Write the full program, from Algorithme and its name through Début and Fin. Use Run with your own input, then Check all cases to test your solution.", "Déclare tes variables dans le TDO et tes nouveaux types dans le TDNT. Écris le programme complet avec Algorithme, son nom, Début et Fin. Utilise « Exécuter » avec tes entrées, puis « Vérifier tous les cas » pour tester ta solution.")}</p>
  <details><summary>${t("Hint", "Indice")}</summary><p>${local(task.hint)}</p></details></div>
  <div class="example-io"><div><small>${t("Example input", "Exemple d’entrée")}</small><pre>${sample}</pre></div><div><small>${t("Expected output", "Sortie attendue")}</small><pre>${expected}</pre></div></div></div>
- <div class="project-actions"><strong>${t("Your program", "Ton programme")} · ${fac ? "V2 Faculté" : "V1 Lycée"}</strong>
+ ${editorMarkup(fac, tests, chapter.recap, t("Chapter recap", "Bilan du chapitre"))}</article>
+ <div class="step-actions"><a href="${previous}">← ${t("Previous step", "Étape précédente")}</a></div>`;
+  mountExercise(root, { id, attempt, draft, signal, save, fac, tests, task });
+}
+
+export function editorMarkup(
+  fac: boolean,
+  tests: [string, string][],
+  href: string,
+  label: string,
+) {
+  return ` <div class="project-actions"><strong>${t("Your program", "Ton programme")} · ${fac ? "V2 Faculté" : "V1 Lycée"}</strong>
  <button class="plain" id="run-project"><span data-run-label>${t("Run", "Exécuter")}</span></button>
  <button class="primary" id="check-project">${t("Check all cases", "Vérifier tous les cas")}</button></div>
  ${fac ? "" : '<div class="project-tables"></div>'}
  <div class="project-editor"></div>
  <div class="project-results"><div class="path-history cases">${tests.map((_, i) => `<span>${t("Case", "Cas")} ${i + 1}</span>`).join("")}</div>
  <p id="project-feedback" role="status"></p>
- <a class="primary" id="next-step" href="${chapter.recap}" hidden>${t("Chapter recap", "Bilan du chapitre")} →</a></div></article>
- <div class="step-actions"><a href="${previous}">← ${t("Previous step", "Étape précédente")}</a></div>`;
+ <a class="primary" id="next-step" href="${href}" hidden>${label} →</a></div>`;
+}
+
+interface Exercise {
+  id: string;
+  attempt: Attempt;
+  draft: Draft;
+  signal: AbortSignal;
+  save: () => void;
+  fac: boolean;
+  tests: [string, string][];
+  task: { start: Text; success: Text };
+}
+
+export function mountExercise(
+  root: HTMLElement,
+  { id, attempt, draft, signal, save, fac, tests, task }: Exercise,
+) {
   const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
     root.querySelector<T>(selector)!;
   const run = get<HTMLButtonElement>("#run-project"),
