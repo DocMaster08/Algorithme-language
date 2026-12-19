@@ -51,6 +51,18 @@ it("offers every step exactly once, in course order, with both translations", ()
     "matrices",
     "products",
     "project",
+    "modules",
+    "returns",
+    "procedures",
+    "combination",
+    "project",
+    "ordering",
+    "bubbles",
+    "selection",
+    "project",
+    "sequential",
+    "binary",
+    "project",
   ]);
   expect(path).toEqual(Object.keys(steps));
   for (const id of path) {
@@ -234,7 +246,7 @@ it("continues after the old 30-step course, with distinct chapter recaps and sta
   expect(first!.recap).toBe("#recap");
   expect(second!.recap).toBe("#recap/2");
   expect(second!.steps).toHaveLength(13);
-  expect(new Set(path).size).toBe(73);
+  expect(new Set(path).size).toBe(100);
   expect(chapterFor("upper")).toBe(first);
   expect(chapterFor("compareScore")).toBe(second);
   const progress = loadProgress();
@@ -291,6 +303,9 @@ it("restores independent projects without overwriting course exercises", () => {
     "ticket",
     "tally",
     "reverseWeek",
+    "factorialSum",
+    "orderFive",
+    "firstMatch",
   ]);
   progress.attempts.duration = {
     ...fresh(),
@@ -351,4 +366,37 @@ it("resumes at arrays after the first three chapters and restores matrix work", 
   );
   expect(saved.attempts.weekProgram?.prices).toBeUndefined();
   expect(saved.attempts.tally?.completed).toBe(true);
+});
+
+it("continues a complete four-chapter journal and saves a half-finished search", () => {
+  const progress = loadProgress();
+  for (const id of path.slice(0, 73))
+    progress.attempts[id] = {
+      completed: true,
+      position: steps[id].answer.length || 1,
+    };
+  progress.last = "reverseWeek";
+  saveProgress(progress);
+  expect(resume(loadProgress())).toBe("splitTask");
+  const attempt = fresh();
+  pick("halve", attempt, 3);
+  pick("halve", attempt, 2);
+  pick("halve", attempt, 6);
+  progress.attempts.halve = attempt;
+  progress.last = "halve";
+  progress.attempts.sortRace = {
+    position: 1,
+    completed: true,
+    lab: ["8 2 6 1 4", ""],
+  };
+  saveProgress(progress);
+  const restored = loadProgress();
+  expect(resume(restored)).toBe("halve");
+  expect(restored.attempts.halve).toMatchObject({
+    position: 2,
+    completed: false,
+    mistake: 6,
+  });
+  expect(restored.attempts.sortRace?.lab).toEqual(["8 2 6 1 4", ""]);
+  expect(restored.attempts.reverseWeek?.completed).toBe(true);
 });

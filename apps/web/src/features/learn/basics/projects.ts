@@ -68,6 +68,40 @@ export const projectSteps = {
       "Lis les sept prix avant l’affichage. Quel indice correspond au dernier jour ? Place Pas -1 avant Faire pour décompter.",
     ],
   ),
+
+  factorialSum: project(
+    ["Two calls, one function", "Deux appels, une fonction"],
+    [
+      "Read two integers from 0 through 8, one per line. Write a function that returns a factorial. Call it for each number and print only the sum of the two results.",
+      "Lis deux entiers de 0 à 8, un par ligne. Écris une fonction qui renvoie une factorielle. Appelle-la pour chaque nombre puis affiche uniquement la somme des deux résultats.",
+    ],
+    [
+      "Define the function before the algorithm. Set its local TDO scope to the function name. Start the product at 1.",
+      "Définis la fonction avant l’algorithme. Choisis son nom comme portée de ses variables locales dans le TDO. Initialise le produit à 1.",
+    ],
+  ),
+  orderFive: project(
+    ["Five scores in order", "Cinq scores dans l’ordre"],
+    [
+      "Read five integer scores, one per line. Sort them using bubble or selection sort. Print all five in ascending order, one per line. Keep duplicates.",
+      "Lis cinq scores entiers, un par ligne. Trie-les par bulles ou par sélection. Affiche les cinq scores dans l’ordre croissant, un par ligne. Garde les doublons.",
+    ],
+    [
+      "The array runs from 0 to 4. If you compare neighbors, start the last pair at 3.",
+      "Le tableau va de 0 à 4. Si tu compares des voisins, la dernière paire commence à 3.",
+    ],
+  ),
+  firstMatch: project(
+    ["First occurrence", "Première occurrence"],
+    [
+      "Read five unsorted integers into an array, then read the target as a sixth input. Print its first index starting at 0, or −1 if it is absent. Use one value per line.",
+      "Lis cinq entiers non triés dans un tableau puis la cible en sixième entrée. Affiche son premier indice à partir de 0 ou −1 si elle est absente. Utilise une valeur par ligne.",
+    ],
+    [
+      "Keep the original order. Start with −1 and stop updating the result after the first match.",
+      "Garde l’ordre initial. Pars de −1 et cesse de modifier le résultat après la première égalité.",
+    ],
+  ),
 };
 export type ProjectId = keyof typeof projectSteps;
 export const isProject = (id: StepId): id is ProjectId =>
@@ -97,6 +131,27 @@ export function restoreDraft(value: unknown): Draft {
 }
 
 export const projectCases: Record<ProjectId, [string, string][]> = {
+  factorialSum: [
+    ["3\n4", "30"],
+    ["0\n0", "2"],
+    ["1\n5", "121"],
+    ["4\n4", "48"],
+    ["8\n0", "40321"],
+  ],
+  orderFive: [
+    ["8\n2\n6\n4\n3", "2\n3\n4\n6\n8"],
+    ["5\n4\n3\n2\n1", "1\n2\n3\n4\n5"],
+    ["1\n1\n2\n2\n3", "1\n1\n2\n2\n3"],
+    ["10\n2\n2\n0\n10", "0\n2\n2\n10\n10"],
+    ["4\n4\n4\n4\n4", "4\n4\n4\n4\n4"],
+  ],
+  firstMatch: [
+    ["8\n2\n6\n2\n3\n2", "1"],
+    ["9\n1\n6\n9\n1\n9", "0"],
+    ["5\n1\n2\n8\n4\n4", "4"],
+    ["2\n5\n3\n4\n6\n1", "-1"],
+    ["3\n7\n0\n2\n8\n0", "2"],
+  ],
   duration: [
     ["135", "2\n15"],
     ["0", "0\n0"],

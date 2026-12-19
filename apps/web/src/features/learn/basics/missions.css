@@ -1,0 +1,349 @@
+.mission-board {
+  gap: 16px;
+  padding: 18px;
+  overflow: hidden;
+}
+.mission-board .decision-code {
+  max-width: 510px;
+  padding: 14px 18px;
+}
+.trace-question {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #1c4c42;
+  font-size: 15px;
+  font-weight: 600;
+}
+.trace-question b,
+.trace-stats span,
+.probe-trail {
+  font: 600 14px var(--mono);
+  padding: 7px 10px;
+  background: #fffefa;
+  border: 1px solid #c3d9ce;
+  border-radius: 9px;
+}
+.trace-question b {
+  white-space: nowrap;
+  color: var(--teal);
+}
+.trace-stats,
+.trace-slots,
+.lab-presets,
+.race-actions,
+.lanes header,
+.lab-data {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trace-stats span:first-child {
+  background: #193f39;
+  color: white;
+}
+.probe-trail {
+  font-size: 13px;
+  color: var(--teal);
+}
+.trace-slots {
+  width: 100%;
+  gap: 12px;
+}
+.trace-slots > div {
+  border: 1px solid #accabe;
+  border-radius: 12px;
+  background: #fffefa;
+  box-shadow: 0 3px #bdd7c9;
+  min-width: 0;
+  flex: 1 1 65px;
+  max-width: 150px;
+  text-align: center;
+  padding: 10px 0;
+  font-family: var(--mono);
+}
+.trace-slots small {
+  display: block;
+  font-size: 13px;
+  color: #34544d;
+  padding-bottom: 6px;
+}
+.trace-slots strong {
+  font-size: 18px;
+  color: var(--teal);
+}
+.trace-cells {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: clamp(3px, 1vw, 10px);
+  width: 100%;
+  max-width: 570px;
+  margin: auto;
+}
+.trace-cell {
+  display: grid;
+  align-items: end;
+  flex: 1;
+  min-width: 0;
+  max-width: 80px;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: center;
+  gap: 6px;
+  font: 700 18px var(--mono);
+  color: #19453d;
+  border-radius: 10px;
+}
+.trace-mark {
+  height: 20px;
+  font-size: 14px;
+  color: #986117;
+  align-self: start;
+}
+.bars .trace-cell {
+  grid-template-rows: 20px 87px auto;
+}
+.trace-object {
+  display: grid;
+  place-content: center;
+  background: #c8e4dd;
+  box-shadow: inset 0 -3px #193f3929;
+  border: 1px solid #93b9b1;
+  border-radius: 9px;
+  height: var(--height);
+  position: relative;
+}
+.trace-cell small {
+  font: 500 13px var(--mono);
+  color: #45625f;
+}
+.trace-cell.active .trace-object,
+.trace-cell.miss .trace-object {
+  background: #ffdd9d;
+  border-color: #d99a39;
+  color: #653d06;
+}
+.trace-cell.fixed .trace-object {
+  background: #16685a;
+  color: white;
+  border-color: #124d44;
+}
+.trace-cell.fixed .trace-mark {
+  color: #12695a;
+}
+.trace-cell.away .trace-object {
+  box-shadow: none;
+  border: 1px dashed #aebcb8;
+  background: #e3ebe8;
+  color: #657875;
+}
+.trace-cell.away .trace-mark {
+  color: #677b76;
+}
+.trace-cell.covered .trace-object {
+  color: white;
+  background: repeating-linear-gradient(45deg, #295b61 0 6px, #25565c 6px 12px);
+}
+.trace-cell.miss .trace-object {
+  outline: 2px solid #b7502a;
+}
+button.trace-cell:hover .trace-object,
+button.trace-cell:focus-visible .trace-object {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+.trace-options.stacked {
+  gap: 7px;
+}
+.student .trace-options.stacked .token {
+  min-height: 39px;
+  padding: 9px;
+}
+.method-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.lab-data {
+  justify-content: flex-start;
+  align-items: end;
+}
+.lab-data label {
+  display: grid;
+  gap: 5px;
+  font: 600 14px var(--mono);
+  min-width: 0;
+  flex: 1 1 100px;
+}
+.lab-data label + label {
+  flex: 0 0 55px;
+}
+.lab-data input {
+  min-width: 0;
+  width: 100%;
+  padding: 10px 8px;
+  background: #fff;
+  border: 1px solid #9fbbaf;
+  border-radius: 9px;
+  font: 500 16px var(--mono);
+  color: var(--ink);
+}
+.lab-presets {
+  justify-content: start;
+  gap: 16px;
+}
+.method-lab small {
+  color: #486162;
+}
+.lab-error {
+  color: #943e24;
+}
+.lab-error:empty,
+.actual-results:empty {
+  display: none;
+}
+.lanes {
+  display: grid;
+  gap: 10px;
+}
+.lanes section {
+  background: #edf5f0;
+  padding: 11px 15px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.lanes header {
+  justify-content: space-between;
+  font: 500 14px var(--mono);
+  color: #2c534e;
+}
+.lanes header b {
+  color: var(--teal);
+}
+.lanes .trace-mark {
+  font-size: 12px;
+  height: 15px;
+}
+.lanes .trace-cell {
+  gap: 3px;
+  font-size: 16px;
+}
+.race-actions {
+  margin: 12px 0;
+}
+.race-actions input {
+  accent-color: var(--teal);
+  flex: 1 1 100px;
+  min-width: 0;
+}
+.race-actions output {
+  font: 600 13px var(--mono);
+  min-width: 7ch;
+}
+.race-actions button {
+  min-height: 42px;
+  min-width: 42px;
+}
+.actual-results {
+  border-left: 4px solid var(--teal);
+  background: #e7f4eb;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 600 14px/1.6 var(--mono);
+  padding: 9px 12px;
+  color: #20534a;
+}
+.method-lab summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--teal);
+}
+.method-lab .decision-code {
+  margin-top: 8px;
+  max-height: 420px;
+  overflow: auto;
+  justify-content: start;
+}
+.method-lab .price-types {
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  .mission-board {
+    padding: 10px 7px;
+    gap: 12px;
+  }
+  .trace-cell {
+    font-size: 15px;
+  }
+  .trace-cell small,
+  .trace-mark,
+  .trace-stats span,
+  .trace-question b,
+  .lanes header,
+  .trace-slots small {
+    font-size: 12px;
+  }
+  .trace-slots {
+    gap: 4px;
+  }
+  .trace-slots strong {
+    font-size: 14px;
+  }
+  .trace-question {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .trace-question b {
+    padding: 7px;
+  }
+  .mission-board .decision-code {
+    padding: 10px;
+  }
+  .lanes section {
+    padding: 10px 5px;
+  }
+  .lanes header {
+    gap: 4px;
+  }
+  .lanes .trace-cell {
+    font-size: 14px;
+  }
+  .race-actions .plain {
+    padding: 6px;
+  }
+  .lab-data label {
+    flex-basis: 140px;
+  }
+  .lab-data .primary {
+    flex-grow: 1;
+  }
+  .lab-presets {
+    gap: 10px;
+  }
+  .student .trace-options .token {
+    flex-basis: 60px;
+    padding: 9px 4px;
+  }
+}
+
+.race-note,
+.race-verdict {
+  font: 600 13px/1.4 var(--mono);
+  color: #1c5248;
+  text-align: center;
+  margin-top: 7px;
+}
+.race-verdict:not(:empty) {
+  padding: 8px;
+  color: white;
+  background: #145b50;
+  border-radius: 8px;
+}
+.student:has(.mission-board) h1 {
+  text-wrap: balance;
+}
