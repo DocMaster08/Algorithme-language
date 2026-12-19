@@ -1,4 +1,4 @@
-import { units } from "./bac/index.js";
+import { units } from "./syllabus.js";
 import type { ReadingId } from "./readings.js";
 import type { Text } from "../course.js";
 import type { Lesson, StepId } from "./course.js";
@@ -16,7 +16,7 @@ export const fileSteps = missionSteps(files);
 export const moduleSteps = missionSteps(modules);
 export const sortSteps = missionSteps(sorting);
 export const searchSteps = missionSteps(searching);
-export const bacSteps = missionSteps(units);
+export const unitSteps = missionSteps(units);
 const missions = {
   ...units,
   ...modules,

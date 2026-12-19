@@ -213,6 +213,8 @@ export function areEqualityComparable(
   left: AlgoType,
   right: AlgoType,
 ): boolean {
+  if (left.kind === "record" && right.kind === "record")
+    return areEquivalentTypes(left, right);
   if (left.kind === "nil")
     return right.kind === "pointer" || right.kind === "nil";
   if (right.kind === "nil") return left.kind === "pointer";

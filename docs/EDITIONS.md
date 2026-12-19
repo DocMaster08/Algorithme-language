@@ -54,6 +54,29 @@ var
 
 Strings start at index 1. Explicit array bounds apply in both editions. Open arrays allocated with `allouer(p, n)` retain the bounds `1..n` in both.
 
+In Faculté, place declarations under `Const`, `Types` (or `Type`) and `Var`. A previously declared integer literal constant can supply an array bound. Functions and procedures can go between the declarations and the main `Début`. Parameters and local declarations shadow the main program’s names. Assigning to a function’s own name updates its result and execution continues. Use `Retourner` for immediate exit.
+
+```algo
+Algorithme Exemple
+Const n = 3
+Types Ligne = Tableau[1..n] de Entier
+Var t : Ligne
+Fonction Somme(a : Ligne) : Entier
+Var i : Entier
+Début
+    Somme ← 0
+    Pour i De 1 à n Faire
+        Somme ← Somme + a[i]
+    FinPour
+Fin
+Début
+    Lire(t[1], t[2], t[3])
+    Écrire(Somme(t))
+Fin
+```
+
+`Pour` also accepts character counters and the step spelling `Par Pas De`. Use `#` for inequality, `XOR` for exclusive or and `Concat` to join text. `Struct … FinStruct` and `Structure … Fin Structure` define records. `Libérer(p)` releases an allocated cell and sets p to Nil. Trying to dereference or release a stale alias raises an error.
+
 ## Shared syntax and operations
 
 Use `←` or `<-`, `≠` or `<>`, `≤` or `<=`, and `≥` or `>=`. The lexer accepts brace comments and compact keywords such as `FinSi`, `FinPour` and `TantQue`. Use `@` or `var` for reference parameters. For example, `Procédure Ajouter(@n: entier ; x: entier)` can modify the caller’s variable. Both `chaîne de 40 caractères` and `entier non signé` enforce their limits when values are written.
@@ -71,6 +94,11 @@ Built-in names ignore accents and case. A user-defined module takes precedence o
 | `Pos(part,ch)`                             | First zero-based offset or −1 when absent.                                                                    |
 | `Sous_chaine(ch,d,f)`, `Effacer(ch,d,f)`   | Return a slice or remove it from a writable variable. Both use zero-based offsets and exclude f.              |
 | `ConvCh(x)`, `EstNum(ch)`, `Valeur(ch)`    | Format a number, test numeric text, or parse it. Assigning a fractional result to an integer raises an error. |
+| `Asc(c)`, `Car(n)`, `Pred(c)`, `Succ(c)`   | Get a code, convert it back, or move to the previous or next code.                                            |
+| `Position(part,ch)`                        | First one-based position or 0 when absent.                                                                    |
+| `Copy(ch,p,n)`, `Efface(ch,p,n)`           | Copy or remove up to n characters starting at position p, counting from 1.                                    |
+| `Insert(part,ch,p)`                        | Insert before position p in ch. Use Long(ch)+1 to append.                                                     |
+| `Convch(x,ch)`                             | Store the formatted number in ch.                                                                             |
 
 String functions count Unicode code points. Their offsets are identical across editions. In Faculté, add 1 to a successful `Pos` result before using it as a string subscript.
 

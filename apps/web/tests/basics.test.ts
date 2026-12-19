@@ -31,7 +31,9 @@ afterEach(() => {
 
 it("offers every step exactly once, in course order, with both translations", () => {
   expect(
-    lessons.filter((l) => !chapterFor(l.steps[0]!).bac).map((l) => l.id),
+    lessons
+      .filter((l) => chapterFor(l.steps[0]!).track === "course")
+      .map((l) => l.id),
   ).toEqual([
     "introduction",
     "constants",
@@ -265,8 +267,12 @@ it("continues after the old 30-step course, with distinct chapter recaps and sta
   expect(first!.recap).toBe("#recap");
   expect(second!.recap).toBe("#recap/2");
   expect(second!.steps).toHaveLength(13);
-  expect(new Set(path.filter((k) => !chapterFor(k).bac)).size).toBe(132);
-  expect(new Set(path).size).toBe(174);
+  expect(
+    new Set(path.filter((k) => chapterFor(k).track === "course")).size,
+  ).toBe(132);
+  expect(new Set(path.filter((k) => chapterFor(k).track !== "fac")).size).toBe(
+    174,
+  );
   expect(chapterFor("upper")).toBe(first);
   expect(chapterFor("compareScore")).toBe(second);
   const progress = loadProgress();
@@ -336,6 +342,13 @@ it("restores independent projects without overwriting course exercises", () => {
     "fiboTerm",
     "toBinary",
     "areaEstimate",
+    "facMarks",
+    "facPpcm",
+    "facMirror",
+    "facPay",
+    "facFib",
+    "facLength",
+    "facPrint",
   ]);
   progress.attempts.duration = {
     ...fresh(),
@@ -470,7 +483,7 @@ it("continues at arithmetic after chapter 7 and preserves editable file examples
 });
 
 it("keeps Bac order and progress independent from the 3ème SI journal", () => {
-  const bac = chapters.filter((c) => c.bac);
+  const bac = chapters.filter((c) => c.track === "bac");
   expect(bac.map((c) => c.steps[0])).toEqual([
     "cubes",
     "filePasses",
@@ -488,7 +501,7 @@ it("keeps Bac order and progress independent from the 3ème SI journal", () => {
   third.last = "score";
   third.attempts.score = fresh();
   saveProgress(third);
-  const fourth = loadProgress(true);
+  const fourth = loadProgress("bac");
   expect(resume(fourth)).toBe("cubes");
   fourth.last = "diagonals";
   fourth.attempts.diagonals = { ...fresh(), position: 5, input: "12" };
@@ -497,7 +510,7 @@ it("keeps Bac order and progress independent from the 3ème SI journal", () => {
     draft: { source: "Algorithme Aire", input: "4", declarations: [] },
   };
   saveProgress(fourth);
-  const restored = loadProgress(true);
+  const restored = loadProgress("bac");
   expect(resume(restored)).toBe("diagonals");
   expect(restored.attempts.diagonals).toMatchObject({
     position: 5,
@@ -507,4 +520,34 @@ it("keeps Bac order and progress independent from the 3ème SI journal", () => {
   expect(restored.attempts.score).toBeUndefined();
   expect(loadProgress().attempts.diagonals).toBeUndefined();
   expect(resume(loadProgress())).toBe("score");
+});
+
+it("isolates Faculté's seven chapters, partial answers and projects from both school journals", () => {
+  const track = chapters.filter((c) => c.track === "fac");
+  expect(track.map((c) => c.steps[0])).toEqual([
+    "facDeclare",
+    "facDecompose",
+    "facAscii",
+    "facCopy",
+    "facFrames",
+    "facAlias",
+    "facLifo",
+  ]);
+  expect(track.flatMap((c) => c.steps)).toHaveLength(40);
+  expect(new Set(path).size).toBe(path.length);
+  const university = loadProgress("fac");
+  expect(resume(university)).toBe("facDeclare");
+  university.last = "facText";
+  university.attempts.facText = { ...fresh(), position: 1, input: "6" };
+  university.attempts.facPay = {
+    ...fresh(),
+    draft: { source: "Algorithme Salaires", input: "2", declarations: [] },
+  };
+  saveProgress(university);
+  const restored = loadProgress("fac");
+  expect(resume(restored)).toBe("facText");
+  expect(restored.attempts.facText).toMatchObject({ position: 1, input: "6" });
+  expect(restored.attempts.facPay?.draft?.source).toBe("Algorithme Salaires");
+  expect(loadProgress().attempts.facText).toBeUndefined();
+  expect(loadProgress("bac").attempts.facPay).toBeUndefined();
 });

@@ -24,6 +24,7 @@ export function projectView(
   previous: string,
 ) {
   const chapter = chapterFor(id);
+  const fac = chapter.track === "fac";
   const task = projectSteps[id];
   const tests = projectCases[id];
   const [sample, expected] = tests[0]!;
@@ -33,13 +34,13 @@ export function projectView(
  <article class="project">
  <div class="project-intro"><div><div class="caps">${t("Chapter project · Write it yourself", "Projet de fin de chapitre · À toi d’écrire")}</div>
  <h1 tabindex="-1">${local(task.title)}</h1><p>${local(task.prompt)}</p>
- <p>${t("Declare your variables in the TDO and any new types in the TDNT. Write the full program, from Algorithme and its name through Début and Fin. Use Run with your own input, then Check all cases to test your solution.", "Déclare tes variables dans le TDO et tes nouveaux types dans le TDNT. Écris le programme complet avec Algorithme, son nom, Début et Fin. Utilise « Exécuter » avec tes entrées, puis « Vérifier tous les cas » pour tester ta solution.")}</p>
+ <p>${fac ? t("Write the complete V2 program. Put Const, Types and Var sections as needed before Début. Use Run with your input, then Check all cases.", "Écris le programme V2 complet. Place les sections Const, Types et Var nécessaires avant Début. Essaie tes entrées avec « Exécuter », puis vérifie tous les cas.") : t("Declare your variables in the TDO and any new types in the TDNT. Write the full program, from Algorithme and its name through Début and Fin. Use Run with your own input, then Check all cases to test your solution.", "Déclare tes variables dans le TDO et tes nouveaux types dans le TDNT. Écris le programme complet avec Algorithme, son nom, Début et Fin. Utilise « Exécuter » avec tes entrées, puis « Vérifier tous les cas » pour tester ta solution.")}</p>
  <details><summary>${t("Hint", "Indice")}</summary><p>${local(task.hint)}</p></details></div>
  <div class="example-io"><div><small>${t("Example input", "Exemple d’entrée")}</small><pre>${sample}</pre></div><div><small>${t("Expected output", "Sortie attendue")}</small><pre>${expected}</pre></div></div></div>
- <div class="project-actions"><strong>${t("Your program", "Ton programme")} · V1 Lycée</strong>
+ <div class="project-actions"><strong>${t("Your program", "Ton programme")} · ${fac ? "V2 Faculté" : "V1 Lycée"}</strong>
  <button class="plain" id="run-project"><span data-run-label>${t("Run", "Exécuter")}</span></button>
  <button class="primary" id="check-project">${t("Check all cases", "Vérifier tous les cas")}</button></div>
- <div class="project-tables"></div>
+ ${fac ? "" : '<div class="project-tables"></div>'}
  <div class="project-editor"></div>
  <div class="project-results"><div class="path-history cases">${tests.map((_, i) => `<span>${t("Case", "Cas")} ${i + 1}</span>`).join("")}</div>
  <p id="project-feedback" role="status"></p>
@@ -76,26 +77,29 @@ export function projectView(
   function edited() {
     cancel();
     attempt.position = 0;
-    tables.mark();
+    tables?.mark();
     status();
     save();
   }
-  const tables = declarationTables(
-    get(".project-tables"),
-    draft.declarations,
-    draft.source,
-    edited,
-    journal.language === "fr",
-  );
+  const tables = fac
+    ? undefined
+    : declarationTables(
+        get(".project-tables"),
+        draft.declarations,
+        draft.source,
+        edited,
+        journal.language === "fr",
+      );
   const workspace = mountWorkspace(container, run, {
     language: journal.language,
-    declarations: () => draft.declarations,
-    markRow: tables.mark,
+    ...(tables
+      ? { declarations: () => draft.declarations, markRow: tables.mark }
+      : {}),
     onChange(request, field) {
       draft.input = request.input;
       if (field === "source") {
         draft.source = request.source;
-        tables.update(request.source);
+        tables?.update(request.source);
         edited();
       } else save();
     },
@@ -125,7 +129,7 @@ export function projectView(
       return;
     }
     workspace.stop();
-    tables.mark();
+    tables?.mark();
     const controller = (pending = new AbortController());
     run.disabled = true;
     check.textContent = t("Stop checking", "Arrêter les tests");
@@ -137,7 +141,10 @@ export function projectView(
           (i + 1) +
           " / " +
           tests.length;
-        const trial = await runCase({ ...draft, input }, controller.signal);
+        const trial = await runCase(
+          fac ? { source: draft.source, input } : { ...draft, input },
+          controller.signal,
+        );
         if (!trial || controller.signal.aborted) return;
         const badge = badges[i]!;
         if (trial.result.kind !== "done") {
@@ -145,7 +152,7 @@ export function projectView(
           const message = describeRunFailure(trial.result, journal.language);
           feedback.textContent = message;
           if (trial.result.kind === "diagnostic") {
-            tables.mark(trial.result.row);
+            tables?.mark(trial.result.row);
             workspace.showError(
               message,
               trial.result.row === undefined

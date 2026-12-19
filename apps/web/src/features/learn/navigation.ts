@@ -25,6 +25,7 @@ function labels() {
 export function mountNavigation(
   page: "learn" | "practice",
   translate: () => void,
+  courseEdition?: () => "university" | "school",
 ) {
   labels();
   window.addEventListener("pageshow", (event) => {
@@ -36,7 +37,7 @@ export function mountNavigation(
       translate();
     }
   });
-  get("reference").onclick = () => openGuide(page === "learn");
+  get("reference").onclick = () => openGuide(courseEdition?.());
   for (const button of document.querySelectorAll<HTMLButtonElement>(
     "[data-lang]",
   )) {

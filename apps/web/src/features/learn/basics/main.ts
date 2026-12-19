@@ -1,4 +1,4 @@
-import { parts } from "./bac/index.js";
+import { parts } from "./syllabus.js";
 import { mountStrips } from "./bac/charts.js";
 import { getMission, isMission, reviews } from "./chapters.js";
 import { animateMove, escapeText } from "./mission-view.js";
@@ -56,19 +56,23 @@ import "./missions.css";
 import "./final.css";
 import "./reading.css";
 import "./bac/bac.css";
+import "./fac/fac.css";
 import { readLink, inlineReading, chapterReading } from "./reading-view.js";
 
 const root = document.querySelector<HTMLElement>("#app")!;
 const third = loadProgress();
-const fourth = loadProgress(true);
+const fourth = loadProgress("bac");
+const university = loadProgress("fac");
 let progress = third;
-const home = () => (progress.bac ? "#bac" : "#course");
+const home = () => "#" + (progress.track ?? "course");
 const count = (ids: StepId[]) =>
   ids.filter((id) => progress.attempts[id]?.completed).length;
 const lessonFor = (id: StepId) => lessons.find((l) => l.steps.includes(id))!;
 const url = (id: StepId) =>
   "#" +
-  (chapterFor(id).bac && !isProject(id) ? "bac" : lessonFor(id).id) +
+  (chapterFor(id).track !== "course" && !isProject(id)
+    ? chapterFor(id).track
+    : lessonFor(id).id) +
   "/" +
   id;
 
@@ -97,8 +101,9 @@ const chapterIcons: Record<number, string[]> = {
 };
 function overview() {
   document.title = t("Learn", "Apprendre") + " · Algorithme";
-  const bac = !!progress.bac;
-  const courseChapters = chapters.filter((c) => c.bac === bac);
+  const bac = progress.track === "bac",
+    fac = progress.track === "fac";
+  const courseChapters = chapters.filter((c) => c.track === progress.track);
   const path = courseChapters.flatMap((c) => c.steps);
   const next = resume(progress, path);
   const lesson = lessonFor(next);
@@ -115,22 +120,24 @@ function overview() {
     ? t("All chapters complete", "Tous les chapitres sont terminés")
     : started
       ? local(steps[next].title)
-      : bac
-        ? t("Bac · Algorithms", "Bac · Algorithmique")
-        : t("Your first algorithm", "Ton premier algorithme");
+      : fac
+        ? t("Faculté · Algorithms in V2", "Faculté · Algorithmique en V2")
+        : bac
+          ? t("Bac · Algorithms", "Bac · Algorithmique")
+          : t("Your first algorithm", "Ton premier algorithme");
   root.innerHTML = `
  <nav class="years" aria-label="${t("School year", "Année scolaire")}">
- <a href="#course" ${bac ? "" : 'aria-current="page"'}>3ème SI</a>
- <a href="#bac" ${bac ? 'aria-current="page"' : ""}>4ème SI · Bac</a></nav>
+ <a href="#course" ${bac || fac ? "" : 'aria-current="page"'}>3ème SI</a>
+ <a href="#bac" ${bac ? 'aria-current="page"' : ""}>4ème SI · Bac</a><a href="#fac" ${fac ? 'aria-current="page"' : ""}>Faculté · V2</a></nav>
  <div class="welcome">
  <div class="welcome-text">
  <div class="caps">${chapter.level} &nbsp; / &nbsp; ${chapterLabel(chapter)} &nbsp; · &nbsp; ${local(chapter.title)}</div>
  <h1 tabindex="-1">${title}</h1>
- <p>${showRecap ? t("Revisit a chapter or try a project again.", "Revois un chapitre ou refais un projet.") : started ? local(lesson.goal) : bac ? t("Build on 3ème SI with seven chapters, from matrix diagonals to numerical approximation.", "Prolonge les acquis de 3ème SI en sept chapitres, des diagonales aux approximations numériques.") : t("Draw a disk step by step. Use the same drawing to discover constants and variables.", "Dessine un disque étape par étape. Utilise ce même dessin pour découvrir les constantes et les variables.")}</p>
+ <p>${showRecap ? t("Revisit a chapter or try a project again.", "Revois un chapitre ou refais un projet.") : started ? local(lesson.goal) : fac ? t("Declare your data in the program, trace recursive calls and build a printer queue with linked cells.", "Déclare tes données dans le programme, suis les appels récursifs et construis une file d’impression avec des cellules chaînées.") : bac ? t("Build on 3ème SI with seven chapters, from matrix diagonals to numerical approximation.", "Prolonge les acquis de 3ème SI en sept chapitres, des diagonales aux approximations numériques.") : t("Draw a disk step by step. Use the same drawing to discover constants and variables.", "Dessine un disque étape par étape. Utilise ce même dessin pour découvrir les constantes et les variables.")}</p>
  <div class="welcome-action"><a class="begin" href="${showRecap ? chapter.recap : url(next)}">${action} <span>→</span></a>
  ${showRecap ? "" : `<span>${lessonNumber(lesson)} · ${local(lesson.title)}</span>`}</div>
  </div>
- <img src="${[compass, fork, cycle, grid, modulesArt, sortArt, searchArt, mathArt, recordArt, fileArt, grid, fileArt, sortArt, modulesArt, cycle, mathArt, searchArt][chapter.number - 1]}" alt="">
+ <img src="${[compass, fork, cycle, grid, modulesArt, sortArt, searchArt, mathArt, recordArt, fileArt, grid, fileArt, sortArt, modulesArt, cycle, mathArt, searchArt, grid, modulesArt, compass, recordArt, cycle, searchArt, fileArt][chapter.number - 1]}" alt="">
  </div>
  <div class="contents-title"><h2>${t("Course overview", "Sommaire du cours")}</h2><span>${count(path)} / ${path.length} ${t("steps", "étapes")}<progress max="${path.length}" value="${count(path)}" aria-label="${t("Course progress", "Progression du cours")}"></progress></span></div>
  ${courseChapters
@@ -142,7 +149,7 @@ function overview() {
    .map((l, index) => {
      const finished = count(l.steps);
      const key = l.steps[0]!;
-     const questions = bac && l.id !== "project";
+     const questions = (fac || bac) && l.id !== "project";
      const total = questions ? steps[key].answer.length : l.steps.length;
      const position = questions
        ? (progress.attempts[key]?.position ?? 0)
@@ -151,8 +158,8 @@ function overview() {
      const icon =
        l.id === "project"
          ? "&lt;/&gt;"
-         : bac
-           ? parts[c.part - 1]!.icons[index]
+         : bac || fac
+           ? parts[c.number - 11]!.icons[index]
            : (chapterIcons[c.number]?.[index] ??
              [
                '<svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="2"><circle cx="25" cy="25" r="18" stroke-dasharray="3 3"/><path d="M25 25h18a18 18 0 1 1-18-18" fill="#bfe8b4"/><circle cx="25" cy="25" r="3" fill="#f4b76c"/></svg>',
@@ -217,7 +224,7 @@ function lessonView(id: StepId) {
   const done = finished(id, current);
   const chapter = chapterFor(id);
   const previous =
-    index > 0 && chapterFor(path[index - 1]!).bac === chapter.bac
+    index > 0 && chapterFor(path[index - 1]!).track === chapter.track
       ? path[index - 1]
       : undefined;
   if (isProject(id)) {
@@ -248,7 +255,7 @@ function lessonView(id: StepId) {
  <div class="inner">
  <div class="mini"><span>${lessonNumber(lesson)} &nbsp; ${local(lesson.title)}</span>
  <span class="legend">${
-   chapter.bac
+   chapter.track !== "course"
      ? done
        ? t("Complete", "Terminée")
        : t("Activity", "Activité")
@@ -270,7 +277,8 @@ function lessonView(id: StepId) {
   function update(focus?: string) {
     lessonView(id);
     const lab =
-      chapter.bac && root.querySelector<HTMLElement>(".method-lab, .strip-lab");
+      chapter.track !== "course" &&
+      root.querySelector<HTMLElement>(".method-lab, .strip-lab");
     if (lab) {
       lab.setAttribute("tabindex", "-1");
       lab.focus({ preventScroll: true });
@@ -539,7 +547,7 @@ function recap(chapter: Chapter) {
   document.title = t("Chapter recap", "Bilan du chapitre") + " · Algorithme";
   const remaining = chapter.steps.find((k) => !progress.attempts[k]?.completed);
   const following =
-    chapters[chapter.number]?.bac === chapter.bac
+    chapters[chapter.number]?.track === chapter.track
       ? chapters[chapter.number]
       : undefined;
   const target =
@@ -553,7 +561,7 @@ function recap(chapter: Chapter) {
  <article class="student"><div class="inner">
  <div class="mini">${chapterLabel(chapter)} · ${t("Recap", "Bilan")} <span>${count(chapter.steps)} / ${chapter.steps.length}</span></div>
  ${
-   chapter.bac
+   chapter.track !== "course"
      ? `<h1 tabindex="-1">${local(chapter.title)}</h1><div class="stage summary-code">${chapter.lessons
          .filter((l) => l.id !== "project")
          .map(
@@ -605,14 +613,22 @@ function render() {
   const chapter = chapters.find((c) => c.recap === location.hash);
   const reading = chapters.find((c) => hash === `read/${c.number}`);
   const view = id ? chapterFor(id) : (chapter ?? reading);
-  let bac = view?.bac ?? hash === "bac";
+  let track =
+    view?.track ?? (hash === "fac" || hash === "bac" ? hash : "course");
   try {
-    if (!hash) bac = localStorage.getItem("algo.learn.year") === "4";
-    if (!reading) localStorage.setItem("algo.learn.year", bac ? "4" : "3");
+    if (!hash) {
+      const year = localStorage.getItem("algo.learn.year");
+      track = year === "fac" ? "fac" : year === "4" ? "bac" : "course";
+    }
+    if (!reading)
+      localStorage.setItem(
+        "algo.learn.year",
+        track === "fac" ? "fac" : track === "bac" ? "4" : "3",
+      );
   } catch {
     /* Bookmarks and year links also work without storage. */
   }
-  progress = bac ? fourth : third;
+  progress = track === "fac" ? university : track === "bac" ? fourth : third;
   if (reading) {
     document.title = local(reading.title) + " · Algorithme";
     const last = progress.last;
@@ -629,7 +645,9 @@ function render() {
   else if (chapter) recap(chapter);
   else overview();
 }
-mountNavigation("learn", render);
+mountNavigation("learn", render, () =>
+  progress.track === "fac" ? "university" : "school",
+);
 window.addEventListener("hashchange", () => {
   replay = false;
   render();

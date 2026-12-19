@@ -6,12 +6,15 @@ export type Label = string | Text;
 export interface Scene {
   chart?: import("./bac/numerics.js").Chart;
   stack?: string[];
+  pegs?: number[][];
+  links?: { value: number; label: string }[];
   triangle?: { row: (string | number)[]; active: number };
   ruler?: readonly [number, number, number?];
   tiles?: {
     name: string;
     items: string[];
     columns?: number;
+    first?: number;
     hideIndices?: boolean;
     cursor?: number;
     marked?: number[];

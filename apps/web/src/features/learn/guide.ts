@@ -10,7 +10,7 @@ import { local, t, journal, setLanguage } from "./journal.js";
 import { runCase } from "./assessment.js";
 import { describeRunFailure, editorText } from "../../editor/text.js";
 
-export function openGuide(schoolCourse = false) {
+export function openGuide(edition?: "school" | "university") {
   const dialog = document.querySelector<HTMLDialogElement>("#guide")!;
   dialog.innerHTML = `<div class="guide-head"><h2 id="guide-title">${t("Algorithme guide", "Guide Algorithme")}</h2><button class="plain" id="close" aria-label="${t("Close", "Fermer")}">×</button></div>
  <div class="guide-edition"></div>
@@ -34,12 +34,12 @@ export function openGuide(schoolCourse = false) {
   let active = 0;
   let controller: AbortController | undefined;
   function show() {
-    const school = schoolCourse || currentEdition() === "school";
+    const school = (edition ?? currentEdition()) === "school";
     const version = dialog.querySelector<HTMLElement>(".guide-edition")!;
     version.textContent = school
       ? "V1 · Lycée · TDO / TDNT"
       : "V2 · Faculté · type / var";
-    if (!playground && !schoolCourse) {
+    if (!playground && !edition) {
       version.innerHTML = `<button class="plain" aria-pressed="${school}">V1 · Lycée</button><button class="plain" aria-pressed="${!school}">V2 · Faculté</button>`;
       version.querySelectorAll("button").forEach(
         (b, i) =>

@@ -155,6 +155,10 @@ export class TypeChecker {
     const rightType = this.inferExpression(expression.right, scopeName);
 
     switch (expression.operator) {
+      case "CONCAT":
+        if (this.isTextual(leftType) && this.isTextual(rightType))
+          return STRING_TYPE;
+        break;
       case "PLUS":
         if (this.isNumeric(leftType) && this.isNumeric(rightType)) {
           return this.numericResult(leftType, rightType);
@@ -208,6 +212,7 @@ export class TypeChecker {
 
       case "ET":
       case "OU":
+      case "XOR":
         if (
           leftType.kind === "primitive" &&
           leftType.name === "BOOLEEN" &&
@@ -236,7 +241,7 @@ export class TypeChecker {
       case "GREATER_EQUAL":
         if (
           areOrderedComparable(leftType, rightType) ||
-          (this.school && this.isTextual(leftType) && this.isTextual(rightType))
+          (this.isTextual(leftType) && this.isTextual(rightType))
         ) {
           return BOOLEAN_TYPE;
         }
@@ -430,7 +435,7 @@ export class TypeChecker {
     name: string,
     procedure: boolean,
   ): AlgoType {
-    const signature = builtin(name)!;
+    const signature = builtin(name, call.arguments.length)!;
     if ((signature.result === null) !== procedure)
       throw new SemanticError(
         procedure
@@ -448,6 +453,7 @@ export class TypeChecker {
       const type = this.inferExpression(arg, scope);
       const writable =
         required === "string variable" ||
+        required === "pointer variable" ||
         required === "file" ||
         required === "text file" ||
         required === "data file";
@@ -470,6 +476,9 @@ export class TypeChecker {
         case "text":
           valid = this.isTextual(type);
           break;
+        case "pointer variable":
+          valid = type.kind === "pointer";
+          break;
         case "string variable":
           valid = areEquivalentTypes(type, STRING_TYPE);
           break;
@@ -490,6 +499,12 @@ export class TypeChecker {
         );
       return type;
     });
+    if (
+      name === "majus" &&
+      types[0] &&
+      areEquivalentTypes(types[0], CHARACTER_TYPE)
+    )
+      return CHARACTER_TYPE;
     return signature.result === "same"
       ? types.reduce((a, b) =>
           this.isReal(a) || this.isReal(b) ? REAL_TYPE : INTEGER_TYPE,

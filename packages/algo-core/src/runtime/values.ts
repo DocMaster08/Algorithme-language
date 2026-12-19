@@ -16,7 +16,8 @@ export interface Location {
 
 export interface PointerValue {
   readonly kind: "pointer";
-  readonly location: Location;
+  // All aliases share this handle, including copies in records.
+  location: Location | null;
 }
 
 export interface CompositeValue {

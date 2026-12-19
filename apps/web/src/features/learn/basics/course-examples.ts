@@ -1,3 +1,4 @@
+import { facPrograms } from "./fac/programs.js";
 import { bacPrograms } from "./bac/programs.js";
 import { splitDeclarations } from "@algo/core";
 import type { RunRequest } from "../../../execution/protocol.js";
@@ -360,6 +361,7 @@ Fin`;
 
 export const programs = {
   ...bacPrograms,
+  ...facPrograms,
   euclidCode,
   multiples,
   primeStop,
@@ -378,6 +380,7 @@ export function hasExample(id: string): id is ExampleId {
   return Object.hasOwn(programs, id);
 }
 export function lessonRequest(id: ExampleId, input: string): RunRequest {
+  if (Object.hasOwn(facPrograms, id)) return { source: programs[id], input };
   const { source, rows } = splitDeclarations(programs[id]);
   return { source, declarations: rows, input };
 }

@@ -3,10 +3,14 @@ import type { Scene } from "./mission.js";
 import { t } from "../journal.js";
 
 export function diagram(
-  { tiles, sheet, ruler, stack, chart, triangle }: Scene,
+  { tiles, sheet, ruler, stack, chart, triangle, pegs, links }: Scene,
   interactive: boolean,
   mistake?: number,
 ) {
+  if (pegs)
+    return `<div class="towers">${pegs.map((discs, i) => `<div><div class="peg">${discs.map((n) => `<b class="disc-${n}" style="--disc:${n}">${n}</b>`).join("")}</div><strong>${"ABC"[i]}</strong></div>`).join("")}</div>`;
+  if (links)
+    return `<div class="node-chain">${links.map((n) => `<div><small>${n.label}</small><b>${n.value}</b></div><span>→</span>`).join("")}<em>Nil</em></div>`;
   if (chart) return plot(chart);
   if (stack)
     return `<div class="call-stack">${stack.map((s, i) => `<span style="--i:${i}">${s}</span>`).join("")}</div>`;
@@ -23,10 +27,13 @@ export function diagram(
       : `<div ${cls}>${body}</div>`;
   }
   if (tiles) {
-    const { items, cursor, marked, name, columns } = tiles;
+    const { items, cursor, marked, name, columns, first = 0 } = tiles;
+    if (columns && tiles.hideIndices) {
+      return `<div class="chessboard">${items.map((v, i) => item(i, `<span class="sr-only">${1 + Math.floor(i / columns)},${1 + (i % columns)} · </span>${v}`, !!marked?.includes(i))).join("")}</div>`;
+    }
     if (columns)
-      return `<div class="bac-grid" style="--cols:${columns}">${items.map((v, i) => item(i, `<small>${Math.floor(i / columns)},${i % columns}</small><strong>${v}</strong>`, !!marked?.includes(i))).join("")}</div>`;
-    return `<div class="tile-panel"><b>${name}</b><div class="data-tape">${items.map((v, i) => item(i, `${tiles.hideIndices ? "" : `<small>${cursor === i ? "▼ " : ""}${i}</small>`}<strong>${v}</strong>`, cursor === i || !!marked?.includes(i))).join("")}</div>
+      return `<div class="bac-grid" style="--cols:${columns}">${items.map((v, i) => item(i, `<small>${Math.floor(i / columns) + first},${(i % columns) + first}</small><strong>${v}</strong>`, !!marked?.includes(i))).join("")}</div>`;
+    return `<div class="tile-panel"><b>${name}</b><div class="data-tape${first && items.length > 6 ? " long-word" : ""}">${items.map((v, i) => item(i, `${tiles.hideIndices ? "" : `<small>${cursor === i ? "▼ " : ""}${i + first}</small>`}<strong>${v}</strong>`, cursor === i || !!marked?.includes(i))).join("")}</div>
   ${cursor === items.length ? `<span class="at-end">→ ${t("End of file", "Fin de fichier")}</span>` : ""}</div>`;
   }
   if (sheet)

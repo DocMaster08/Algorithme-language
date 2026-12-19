@@ -9,7 +9,7 @@ function numeric(text: string) {
   );
 }
 
-// The string operations use half-open, zero-based offsets, counted in code points.
+// Both indexing conventions count Unicode code points.
 export function calculate(
   name: string,
   args: Value[],
@@ -63,13 +63,23 @@ export function calculate(
         );
       return lo + BigInt(Math.floor(Math.random() * Number(width)));
     }
+    case "succ":
+    case "pred":
+    case "asc":
     case "ord":
       if ([...text].length !== 1)
         fail(
-          "Ord expects a single character.",
-          "Ord attend un seul caractère.",
+          name + " expects a single character.",
+          name + " attend un seul caractère.",
+        );
+      if (name === "succ" || name === "pred")
+        return calculate(
+          "car",
+          [BigInt(text.codePointAt(0)!) + (name === "succ" ? 1n : -1n)],
+          span,
         );
       return BigInt(text.codePointAt(0)!);
+    case "car":
     case "chr": {
       const n = Number(x);
       if (n < 0 || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff))
@@ -81,6 +91,24 @@ export function calculate(
     }
     case "long":
       return BigInt([...text].length);
+    case "position":
+      return (calculate("pos", args, span) as bigint) + 1n;
+    case "insert":
+    case "copy":
+    case "efface": {
+      const insert = name === "insert";
+      const chars = [...(insert ? String(y) : text)];
+      const offset = Number(insert ? z : y) - 1;
+      const count = insert ? 0 : Number(z);
+      if (offset < 0 || offset > chars.length || count < 0)
+        fail(
+          "Use a position from 1 to Long(s) + 1 and a nonnegative count.",
+          "Utilisez une position de 1 à Long(s) + 1 et un nombre positif ou nul.",
+        );
+      if (name === "copy") return chars.slice(offset, offset + count).join("");
+      chars.splice(offset, count, insert ? text : "");
+      return chars.join("");
+    }
     case "pos": {
       const offset = String(y).indexOf(text);
       return offset < 0 ? -1n : BigInt([...String(y).slice(0, offset)].length);

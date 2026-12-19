@@ -214,7 +214,7 @@ it("accepts ordered comparisons between characters", () => {
   expect(checker.inferExpression(expression, "main")).toBe(BOOLEAN_TYPE);
 });
 
-it("rejects ordered comparisons between strings", () => {
+it("accepts lexicographic comparisons between strings", () => {
   const { checker } = prepare(`
     Algorithme Test
     debut
@@ -223,9 +223,7 @@ it("rejects ordered comparisons between strings", () => {
 
   const expression = parseExpression('"abc" < "xyz"');
 
-  expect(() => checker.inferExpression(expression, "main")).toThrow(
-    SemanticError,
-  );
+  expect(checker.inferExpression(expression, "main")).toBe(BOOLEAN_TYPE);
 });
 
 it("accepts equality comparisons between strings", () => {
@@ -239,4 +237,3 @@ it("accepts equality comparisons between strings", () => {
 
   expect(checker.inferExpression(expression, "main")).toBe(BOOLEAN_TYPE);
 });
-

@@ -320,3 +320,157 @@ it("checks file modes, element types and index bounds for direct access", async 
     /data file/,
   );
 });
+
+const fac = (source: string) => execute(source, "university");
+it("runs stepped loops, inline cases and operators from the Faculté introduction", async () => {
+  expect(
+    await fac(`Algorithme Impairs
+Const n = 5
+Var i : Entier
+Début
+  Pour i De n à 1 Par Pas De -2 Faire
+    Selon i Faire
+      1,3 : Écrire(i ** 2)
+      Sinon : Écrire("X" Concat "Y")
+    FinSelon
+  FinPour
+  Écrire(Vrai XOR Faux, Vrai XOR Vrai) -- exclusive
+Fin.`),
+  ).toEqual(["XY", "9", "1", "Vrai, Faux"]);
+});
+
+it("scopes global matrix bounds, local loop variables and the function result per call", async () => {
+  expect(
+    await fac(`Algorithme Matrix
+Const n : Entier = 2
+Types Matrice : Tableau[1..n,1..n] de Entier
+Var
+  M : Matrice
+  j : Entier
+Fonction SommeLigne(lig : Entier) : Entier
+Var j : Entier
+Début
+  SommeLigne ← 0
+  Pour j De 1 à n Faire
+    SommeLigne ← SommeLigne + M[lig,j]
+  FinPour
+Fin
+Début
+  M[1,1] ← 4
+  M[1,2] ← 3
+  j ← 8
+  Écrire(SommeLigne(1), SommeLigne(1), j)
+Fin`),
+  ).toEqual(["7, 7, 8"]);
+});
+
+it("distinguishes explicit return from V2 result assignment and retains the V1 exit", async () => {
+  const source = `Fonction ValeurTest() : Entier
+Début
+ ValeurTest ← 1
+ Retourner 2
+ Écrire(3)
+Fin
+Algorithme Test
+Début
+ Écrire(ValeurTest())
+Fin`;
+  expect(await fac(source)).toEqual(["2"]);
+  expect(await execute(source)).toEqual(["1"]);
+});
+
+it("uses single character counters and code point positions, including the absent marker", async () => {
+  expect(
+    await fac(`Algorithme Lettres
+Var c : Caractère
+Début
+ Pour c De "a" à "c" Faire
+   Écrire(c,Asc(c),Car(Asc(c)-32),Succ(c),Pred(c))
+ FinPour
+ Écrire("A" < "a", "az" < "b")
+ Écrire(Position("P","😀P"),Position("x","😀P"))
+Fin`),
+  ).toEqual([
+    "a, 97, A, b, `",
+    "b, 98, B, c, a",
+    "c, 99, C, d, b",
+    "Vrai, Vrai",
+    "2, 0",
+  ]);
+});
+
+it("edits the correct one-based range without changing legacy helpers", async () => {
+  expect(
+    await fac(
+      demo(`ch ← "Turbo Pascal"
+Écrire(ch[7], Copy(ch,7,6), Position("as",ch), Pos("as",ch))
+Efface(ch,6,7)
+Insert("!",ch,6)
+Écrire(ch)
+Convch(123,ch)
+Écrire(ch,Convch(123))`),
+    ),
+  ).toEqual(["P, Pascal, 8, 7", "Turbo!", "123, 123"]);
+});
+
+it("copies structure fields and compares their values including a field called Reel", async () => {
+  expect(
+    await fac(`Algorithme Test
+Types Complexe = Struct
+ Reel, Imag : Réel
+FinStruct.
+Var x,y : Complexe
+Début
+ x.Reel ← 1
+ x.Imag ← 2
+ y ← x
+ Écrire(x = y)
+ y.Reel ← 7
+ Écrire(x.Reel, x # y)
+Fin`),
+  ).toEqual(["Vrai", "1, Vrai"]);
+});
+
+it("releases one heap cell and invalidates aliases without touching copied contents", async () => {
+  const program = `Algorithme Test
+Types Pointeur : ^Chaine
+Var p,q,r : Pointeur
+Début
+ Allouer(p) (* first cell *)
+ Allouer(r)
+ p^ ← "Tunis"
+ q ← p
+ r^ ← p^
+ q^ ← "Sousse"
+ Écrire(p^,r^)
+ Libérer(q)
+ Écrire(q = Nil)`;
+  expect(await fac(program + "\nFin")).toEqual(["Sousse, Tunis", "Vrai"]);
+  await expect(fac(program + "\nÉcrire(p^)\nFin")).rejects.toThrow(/released/);
+  await expect(fac(program + "\nLibérer(p)\nFin")).rejects.toThrow(
+    /live pointer/,
+  );
+});
+
+it.each(['Copy("abc",0,2)', 'Copy("abc",2,-1)', 'Succ("ab")', "Car(-1)"])(
+  "diagnoses invalid Faculté expression %s",
+  async (expr) => {
+    await expect(fac(demo("Écrire(" + expr + ")"))).rejects.toThrow();
+  },
+);
+it.each(["Libérer(n)", 'Insert("x","txt",1)', 'Convch(1,"txt")'])(
+  "requires a writable, correctly typed destination for %s",
+  (statement) => {
+    expect(compile(demo(statement), "university").ok).toBe(false);
+  },
+);
+it("checks capacity after insertion", async () => {
+  await expect(
+    fac(
+      demo('ch ← "AB"\nInsert("C",ch,2)').replace(
+        "ch: chaine",
+        "ch: chaine[2]",
+      ),
+    ),
+  ).rejects.toThrow(/at most 2/);
+});

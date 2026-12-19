@@ -1,6 +1,6 @@
 import { RuntimeError } from "../diagnostics/runtime-error.js";
 import type { SourceSpan, TokenKind } from "../frontend/token.js";
-import { finiteReal, type Value } from "./values.js";
+import { isComposite, finiteReal, type Value } from "./values.js";
 
 type NumericValue = bigint | number;
 
@@ -18,6 +18,14 @@ function compareNumbers(left: NumericValue, right: NumericValue): number {
 export function valuesEqual(left: Value, right: Value): boolean {
   if (isNumeric(left) && isNumeric(right)) {
     return compareNumbers(left, right) === 0;
+  }
+  if (isComposite(left) && isComposite(right)) {
+    if (left.entries.size !== right.entries.size) return false;
+    for (const [key, value] of left.entries) {
+      const other = right.entries.get(key);
+      if (other === undefined || !valuesEqual(value, other)) return false;
+    }
+    return true;
   }
   return left === right;
 }
@@ -68,6 +76,7 @@ export function applyBinary(
       return compareOrdered(left, right, span) > 0;
     case "GREATER_EQUAL":
       return compareOrdered(left, right, span) >= 0;
+    case "CONCAT":
     case "PLUS":
       if (typeof left === "string" && typeof right === "string") {
         return left + right;

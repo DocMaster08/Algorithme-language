@@ -12,6 +12,7 @@ import type {
   IfBranch,
   MainAlgorithm,
   ParameterGroup,
+  PrimitiveTypeName,
   ProcedureDeclaration,
   Program,
   RecordTypeDefinition,
@@ -26,7 +27,7 @@ import type {
 } from "./ast.js";
 
 import { ParseError } from "../diagnostics/parse-error.js";
-import { normalizeKeyword } from "./normalization.js";
+import { normalizeIdentifier, normalizeKeyword } from "./normalization.js";
 
 const PREFIX_TOKENS = new Set<TokenKind>([
   "INTEGER_LITERAL",
@@ -46,6 +47,7 @@ const PREFIX_TOKENS = new Set<TokenKind>([
 const BINARY_PRECEDENCE: Partial<Record<TokenKind, number>> = {
   // Logical OR
   OU: 1,
+  XOR: 1,
 
   // Logical AND
   ET: 2,
@@ -60,6 +62,7 @@ const BINARY_PRECEDENCE: Partial<Record<TokenKind, number>> = {
 
   // Addition and subtraction
   PLUS: 4,
+  CONCAT: 4,
   MINUS: 4,
 
   // Multiplication and division
@@ -83,6 +86,7 @@ const COMPARISON_OPERATORS = new Set<TokenKind>([
 
 export class Parser {
   private current = 0;
+  private readonly bounds = new Map<string, bigint>();
 
   constructor(
     private readonly tokens: readonly Token[],
@@ -111,7 +115,7 @@ export class Parser {
       }
     };
     modules();
-    const main = this.parseMainAlgorithm();
+    const main = this.parseMainAlgorithm(modules);
     this.skipSeparators();
     modules();
     this.consume("EOF", "Unexpected content after the main algorithm.");
@@ -190,16 +194,18 @@ export class Parser {
     };
   }
 
-  private parseMainAlgorithm(): MainAlgorithm {
+  private parseMainAlgorithm(modules: () => void): MainAlgorithm {
     const start = this.consume("ALGORITHME", "Expected 'Algorithme'.");
 
     const name = this.parseDeclaredName();
 
     this.consumeHeaderNewline();
 
+    const constants = this.parseConstantSection(true);
     const types = this.parseTypeSection();
-    const constants = this.parseConstantSection();
+    constants.push(...this.parseConstantSection(true));
     const variables = this.parseVariableSection();
+    if (!this.school) modules();
 
     const block = this.parseBlock();
 
@@ -217,38 +223,53 @@ export class Parser {
     };
   }
 
+  private atBody() {
+    return (
+      this.check("DEBUT") ||
+      this.check("EOF") ||
+      this.check("FONCTION") ||
+      this.check("PROCEDURE")
+    );
+  }
+
   private parseTypeSection(): TypeDeclaration[] {
     if (!this.match("TYPE")) {
       return [];
     }
 
-    this.consumeHeaderNewline();
+    this.skipSeparators();
 
     const declarations: TypeDeclaration[] = [];
 
-    while (
-      !this.check("CONST") &&
-      !this.check("VAR") &&
-      !this.check("DEBUT") &&
-      !this.check("EOF")
-    ) {
+    while (!this.check("CONST") && !this.check("VAR") && !this.atBody()) {
       declarations.push(this.parseTypeDeclaration());
     }
 
     return declarations;
   }
 
-  private parseConstantSection(): ConstantDeclaration[] {
+  private parseConstantSection(global = false): ConstantDeclaration[] {
     if (!this.match("CONST")) {
       return [];
     }
 
-    this.consumeHeaderNewline();
+    this.skipSeparators();
 
     const declarations: ConstantDeclaration[] = [];
 
-    while (!this.check("VAR") && !this.check("DEBUT") && !this.check("EOF")) {
-      declarations.push(this.parseConstantDeclaration());
+    while (!this.check("VAR") && !this.check("TYPE") && !this.atBody()) {
+      const declaration = this.parseConstantDeclaration();
+      declarations.push(declaration);
+      if (
+        global &&
+        declaration.initializer.kind === "IntegerLiteral" &&
+        declaration.type.kind === "PrimitiveType" &&
+        declaration.type.name === "ENTIER"
+      )
+        this.bounds.set(
+          declaration.name.normalizedName,
+          declaration.initializer.value,
+        );
     }
 
     return declarations;
@@ -259,11 +280,11 @@ export class Parser {
       return [];
     }
 
-    this.consumeHeaderNewline();
+    this.skipSeparators();
 
     const declarations: VariableDeclaration[] = [];
 
-    while (!this.check("DEBUT") && !this.check("EOF")) {
+    while (!this.atBody()) {
       declarations.push(this.parseVariableDeclaration());
     }
 
@@ -281,6 +302,7 @@ export class Parser {
     const body = this.parseStatementsUntil(["FIN"]);
 
     const end = this.consume("FIN", "Expected 'fin' to close the block.");
+    if (!this.school) this.match("DOT");
 
     this.consumeStatementEnd();
 
@@ -586,20 +608,13 @@ export class Parser {
 
       // Record field access: expression.field
       if (this.match("DOT")) {
-        const field = this.consume(
-          "IDENTIFIER",
-          "Expected a field name after '.'.",
-        );
-
-        if (field.normalizedIdentifier === null) {
-          throw new ParseError("Invalid field identifier.", field.span);
-        }
+        const field = this.parseFieldName();
 
         expression = {
           kind: "FieldAccessExpression",
           target: expression,
-          fieldName: field.lexeme,
-          normalizedFieldName: field.normalizedIdentifier,
+          fieldName: field.name,
+          normalizedFieldName: field.normalizedName,
           span: {
             start: expression.span.start,
             end: field.span.end,
@@ -987,7 +1002,12 @@ export class Parser {
 
     let step: Expression | null = null;
 
-    if (this.match("PAS")) {
+    if (this.peek().normalizedIdentifier === "par") {
+      this.advance();
+      this.consume("PAS", "Expected pas after par.");
+      this.consume("DE", "Expected de after par pas.");
+      step = this.parsePrecedence(1);
+    } else if (this.match("PAS")) {
       step = this.parsePrecedence(1);
     }
 
@@ -1043,7 +1063,7 @@ export class Parser {
       if (this.match("SINON")) {
         this.consume("COLON", "Expected ':' after 'sinon'.");
 
-        this.consumeHeaderNewline();
+        this.skipSeparators();
 
         elseBranch = this.parseStatementsUntil(["FIN"]);
 
@@ -1052,8 +1072,6 @@ export class Parser {
 
       // Parse a normal case.
       const labels = this.parseSelectionLabels();
-
-      this.consumeHeaderNewline();
 
       const body = this.parseSelectionBody();
 
@@ -1211,13 +1229,27 @@ export class Parser {
     return groups;
   }
 
-  private parseVariableDeclaration(): VariableDeclaration {
+  // A member such as z.Reel is unambiguous even though Réel is also a type.
+  private parseFieldName(): DeclaredName {
+    if (!this.school && this.check("REEL")) {
+      const token = this.advance();
+      return {
+        name: token.lexeme,
+        normalizedName: normalizeIdentifier(token.lexeme),
+        span: token.span,
+      };
+    }
+    return this.parseDeclaredName();
+  }
+  private parseVariableDeclaration(field = false): VariableDeclaration {
     const start = this.peek();
 
-    const names: DeclaredName[] = [this.parseDeclaredName()];
+    const nextName = () =>
+      field ? this.parseFieldName() : this.parseDeclaredName();
+    const names: DeclaredName[] = [nextName()];
 
     while (this.match("COMMA")) {
-      names.push(this.parseDeclaredName());
+      names.push(nextName());
     }
 
     this.consume("COLON", "Expected ':' after variable names.");
@@ -1239,13 +1271,29 @@ export class Parser {
   private parseConstantDeclaration(): ConstantDeclaration {
     const name = this.parseDeclaredName();
 
-    this.consume("COLON", "Expected ':' after constant name.");
-
-    const type = this.parseTypeReference();
+    let type = this.match("COLON") ? this.parseTypeReference() : undefined;
 
     this.consume("EQUAL", "Expected '=' before constant initializer.");
 
     const initializer = this.parsePrecedence(1);
+    if (!type) {
+      const literalTypes: Partial<
+        Record<Expression["kind"], PrimitiveTypeName>
+      > = {
+        IntegerLiteral: "ENTIER",
+        RealLiteral: "REEL",
+        StringLiteral: "CHAINE",
+        CharacterLiteral: "CARACTERE",
+        BooleanLiteral: "BOOLEEN",
+      };
+      const primitive = literalTypes[initializer.kind];
+      if (!primitive)
+        throw new ParseError(
+          "Declare the constant's type before = for a non-literal value.",
+          name.span,
+        );
+      type = { kind: "PrimitiveType", name: primitive, span: name.span };
+    }
 
     this.consumeDeclarationEnd();
 
@@ -1268,7 +1316,7 @@ export class Parser {
     const fields: VariableDeclaration[] = [];
 
     while (!this.check("FIN") && !this.check("EOF")) {
-      fields.push(this.parseVariableDeclaration());
+      fields.push(this.parseVariableDeclaration(true));
     }
 
     this.consume("FIN", "Expected 'fin' to close the record declaration.");
@@ -1281,6 +1329,7 @@ export class Parser {
       end = this.tokens[this.current - 1]!;
     }
 
+    if (!this.school) this.match("DOT");
     this.consumeDeclarationEnd();
 
     return {
@@ -1405,6 +1454,19 @@ export class Parser {
       case "BOOLEEN":
       case "CARACTERE":
       case "CHAINE":
+        if (token.kind === "CHAINE" && this.match("LEFT_BRACKET")) {
+          const maxLength = this.parseSignedInteger().value;
+          const end = this.consume(
+            "RIGHT_BRACKET",
+            "Expected ] after the string capacity.",
+          );
+          return {
+            kind: "PrimitiveType",
+            name: "CHAINE",
+            maxLength,
+            span: { start: token.span.start, end: end.span.end },
+          };
+        }
         if (token.kind === "CHAINE" && this.match("DE")) {
           const length = this.check("INTEGER_LITERAL")
             ? this.parseSignedInteger().value
@@ -1500,6 +1562,17 @@ export class Parser {
       ? this.tokens[this.current - 1]
       : undefined;
 
+    const bound = this.bounds.get(this.peek().normalizedIdentifier ?? "");
+    if (bound !== undefined) {
+      const token = this.advance();
+      return {
+        value: sign ? -bound : bound,
+        span: {
+          start: sign?.span.start ?? token.span.start,
+          end: token.span.end,
+        },
+      };
+    }
     const token = this.consume(
       "INTEGER_LITERAL",
       "Expected an integer literal.",

@@ -7,6 +7,7 @@ import type {
 } from "./symbol.js";
 
 export class SymbolTable {
+  constructor(private readonly globalScope = false) {}
   private readonly scopes = new Map<string, Scope>();
 
   private readonly types = new Map<string, TypeSymbol>();
@@ -42,7 +43,12 @@ export class SymbolTable {
   }
 
   lookup(scopeName: string, normalizedName: string): ValueSymbol | undefined {
-    return this.scopes.get(scopeName)?.lookup(normalizedName);
+    return (
+      this.scopes.get(scopeName)?.lookup(normalizedName) ??
+      (this.globalScope
+        ? this.scopes.get("main")?.lookup(normalizedName)
+        : undefined)
+    );
   }
 
   declareType(symbol: TypeSymbol): boolean {

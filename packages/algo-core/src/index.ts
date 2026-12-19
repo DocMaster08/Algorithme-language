@@ -45,13 +45,13 @@ export function compile(
   edition: Edition = "university",
 ): Result<Compilation> {
   return checked(() => {
-    const tokens = new Lexer(source).scanTokens();
+    const tokens = new Lexer(source, edition === "school").scanTokens();
     const ast = new Parser(tokens, edition === "school").parseProgram();
     const symbols = new SemanticAnalyzer().analyze(ast, edition === "school");
     return {
       program: {
         [execute]: (io) =>
-          new Interpreter(symbols, io, edition === "school" ? 0n : 1n).run(ast),
+          new Interpreter(symbols, io, edition === "school").run(ast),
       },
       tokenCount: tokens.length - 1,
     };
@@ -79,7 +79,7 @@ export function inspectAst(
   edition: Edition = "university",
 ): Result<string> {
   return checked(() => {
-    const tokens = new Lexer(source).scanTokens();
+    const tokens = new Lexer(source, edition === "school").scanTokens();
     return formatProgramAst(
       new Parser(tokens, edition === "school").parseProgram(),
     );
