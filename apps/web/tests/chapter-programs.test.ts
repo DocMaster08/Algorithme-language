@@ -1,3 +1,5 @@
+import { lessonRequest } from "../src/features/learn/basics/course-examples.js";
+import type { RunRequest } from "../src/execution/protocol.js";
 import { expect, it } from "vitest";
 import {
   assembleDeclarations,
@@ -22,6 +24,9 @@ import { path, steps } from "../src/features/learn/basics/course.js";
 
 async function demo(method: Method, values: number[], target?: number) {
   const request = demoRequest(method, values, target);
+  return runExample(request);
+}
+async function runExample(request: RunRequest) {
   const assembled = assembleDeclarations(request.source, request.declarations!);
   expect(assembled.issue).toBeUndefined();
   const result = compile(assembled.source, "school");
@@ -63,7 +68,8 @@ it("offers each guided move in both languages with a valid control", () => {
     const { moves } = getMission(id);
     expect(moves.length).toBeGreaterThan(0);
     for (const [index, m] of moves.entries()) {
-      const buttons = m.choices ?? m.row?.values ?? [];
+      const buttons =
+        m.choices ?? m.row?.values ?? m.tiles?.items ?? m.sheet?.fields ?? [];
       expect(buttons.length).toBeGreaterThan(m.answer);
       expect(m.answer).toBe(steps[id].answer[index]);
       for (const lang of [0, 1] as const) {
@@ -139,4 +145,38 @@ it("checks both endpoints, shrinks each interval and agrees with both search fun
       }
     }
   }
+});
+it.each([
+  ["euclidCode", "15 27", "3"],
+  ["multiples", "6 8", "24"],
+  ["primeStop", "1", "Faux Faux"],
+  ["primeStop", "2", "Vrai Vrai"],
+  ["primeStop", "9", "Faux Faux"],
+  ["product", "0", "1"],
+  ["factorTree", "60", "2 2 3 5"],
+  [
+    "studentDate",
+    "4 " + "Kéfi Nour F 27 11 1983 13.25 ".repeat(4),
+    Array(4).fill("Nour, 1983, 13.25").join(" "),
+  ],
+  [
+    "gradeCount",
+    "4 A G1 1 O B G2 2 N C G3 3 O D G2 4 N G2",
+    "A, G1, 1, O B, G2, 2, N C, G3, 3, O D, G2, 4, N 2 50%",
+  ],
+  ["readWhole", "3 10 13.5 14", "10\n13.5\n14\n"],
+  ["averageFile", "3 10 13.5 14", "12.5"],
+  [
+    "countBoys",
+    "2 Nour F 01/02/2007 10 15 20 Sami G 11/06/2007 12 13 14",
+    "Nour, F, 01/02/2007 10, 15, 20 Sami, G, 11/06/2007 12, 13, 14 1",
+  ],
+  ["positiveFile", "8 0 13 -1 9", "8 0 13"],
+  ["positiveFile", "-1", ""],
+  ["seekFile", "2", "4 13"],
+  ["seekFile", "4", "4 Fin"],
+] as const)("executes %s with course data", async (id, values, expected) => {
+  expect(
+    await runExample(lessonRequest(id, values.trim().replaceAll(" ", "\n"))),
+  ).toBe(expected);
 });

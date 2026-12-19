@@ -4,6 +4,15 @@ import { step } from "./step.js";
 
 export type Label = string | Text;
 export interface Scene {
+  ruler?: readonly [number, number, number?];
+  tiles?: {
+    name: string;
+    items: string[];
+    hideIndices?: boolean;
+    cursor?: number;
+    marked?: number[];
+  };
+  sheet?: { title: string; fields: string[][]; active?: number };
   code?: string;
   slots?: [string, Label][];
   row?: Frame;

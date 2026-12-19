@@ -102,6 +102,39 @@ export const projectSteps = {
       "Garde l’ordre initial. Pars de −1 et cesse de modifier le résultat après la première égalité.",
     ],
   ),
+  reduceFraction: project(
+    ["Reduce a fraction", "Simplifie une fraction"],
+    [
+      "Read two positive integers, numerator then denominator, one per line. Reduce the fraction to lowest terms and print the two resulting integers on separate lines.",
+      "Lis deux entiers positifs, numérateur puis dénominateur, un par ligne. Rends la fraction irréductible puis affiche les deux entiers obtenus sur deux lignes.",
+    ],
+    [
+      "Keep the original numbers. Use div to divide each by their PGCD.",
+      "Conserve les valeurs initiales. Utilise div pour diviser chaque nombre par leur PGCD.",
+    ],
+  ),
+  weightedMark: project(
+    ["A weighted mark", "Une note pondérée"],
+    [
+      "Declare a Note record with a subject, integer mark and integer coefficient. Read those three fields in that order, one per line. Print the subject, then the mark times its coefficient on the next line.",
+      "Déclare un enregistrement Note avec une matière, une note entière et un coefficient entier. Lis ces trois champs dans cet ordre, un par ligne. Affiche la matière puis le produit de la note par le coefficient à la ligne suivante.",
+    ],
+    [
+      "Define Note in the TDNT and a variable in the TDO. Use a separate Lire when the field type changes.",
+      "Définis Note dans le TDNT et une variable dans le TDO. Utilise un autre Lire quand le type change.",
+    ],
+  ),
+  lastEntry: project(
+    ["Read the last record", "Lis le dernier élément"],
+    [
+      "Read nonnegative integers, one per line, until a negative value. Write them to a data file, excluding the stop value. Reopen it and print the count, then the last stored number or −1 if empty, on separate lines.",
+      "Lis des entiers positifs ou nuls, un par ligne, jusqu’à une valeur négative. Écris-les dans un fichier de données sans la valeur d’arrêt. Rouvre-le puis affiche sur deux lignes l’effectif et le dernier nombre stocké ou −1 si le fichier est vide.",
+    ],
+    [
+      "Create a fichier de entier in wb mode. Close it, reopen in rb and use Taille_fichier. Seek to size − 1 only if the size is positive.",
+      "Crée un fichier de entier en mode wb. Ferme-le, rouvre-le en rb et utilise Taille_fichier. Vise la taille moins un uniquement si le fichier est non vide.",
+    ],
+  ),
 };
 export type ProjectId = keyof typeof projectSteps;
 export const isProject = (id: StepId): id is ProjectId =>
@@ -131,6 +164,27 @@ export function restoreDraft(value: unknown): Draft {
 }
 
 export const projectCases: Record<ProjectId, [string, string][]> = {
+  reduceFraction: [
+    ["15\n27", "5\n9"],
+    ["13\n13", "1\n1"],
+    ["24\n6", "4\n1"],
+    ["7\n11", "7\n11"],
+    ["84\n30", "14\n5"],
+  ],
+  weightedMark: [
+    ["Algo\n14\n3", "Algo\n42"],
+    ["Maths\n0\n4", "Maths\n0"],
+    ["Français\n17\n2", "Français\n34"],
+    ["Sport\n11\n1", "Sport\n11"],
+    ["Info\n20\n5", "Info\n100"],
+  ],
+  lastEntry: [
+    ["8\n0\n13\n-1", "3\n13"],
+    ["-4", "0\n-1"],
+    ["0\n-1", "1\n0"],
+    ["4\n4\n4\n0\n-8", "4\n0"],
+    ["21\n-2\n5", "1\n21"],
+  ],
   factorialSum: [
     ["3\n4", "30"],
     ["0\n0", "2"],

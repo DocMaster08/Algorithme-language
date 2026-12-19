@@ -5,10 +5,23 @@ import { modules } from "./modules.js";
 import { sorting } from "./sorting.js";
 import { searching } from "./searching.js";
 
+import { arithmetic } from "./arithmetic.js";
+import { records } from "./records.js";
+import { files } from "./files.js";
+export const arithmeticSteps = missionSteps(arithmetic);
+export const recordSteps = missionSteps(records);
+export const fileSteps = missionSteps(files);
 export const moduleSteps = missionSteps(modules);
 export const sortSteps = missionSteps(sorting);
 export const searchSteps = missionSteps(searching);
-const missions = { ...modules, ...sorting, ...searching };
+const missions = {
+  ...modules,
+  ...sorting,
+  ...searching,
+  ...arithmetic,
+  ...records,
+  ...files,
+};
 export type MissionId = keyof typeof missions;
 export function isMission(id: StepId): id is MissionId {
   return Object.hasOwn(missions, id);
@@ -112,8 +125,215 @@ export const searchLessons = [
     ["sortedOnly", "halve", "crossed", "searchRace"],
   ),
 ];
+export const arithmeticLessons = [
+  lesson(
+    "pgcd",
+    ["Activity 1 · Greatest common divisor", "Activité 1 · Le PGCD"],
+    [
+      "Cut equal lengths and rebuild Euclid’s algorithm.",
+      "Découpe des longueurs égales et reconstruis l’algorithme d’Euclide.",
+    ],
+    ["commonDivisor", "euclid", "euclidCode"],
+  ),
+  lesson(
+    "ppcm",
+    ["Least common multiple", "Le PPCM"],
+    [
+      "Find when two bells ring together.",
+      "Cherche quand deux cloches sonnent ensemble.",
+    ],
+    ["multiples"],
+  ),
+  lesson(
+    "primes",
+    ["Prime numbers", "Les nombres premiers"],
+    [
+      "Compare two ways of testing primality.",
+      "Compare deux méthodes de test de primalité.",
+    ],
+    ["countDivisors", "primeStop"],
+  ),
+  lesson(
+    "factorials",
+    ["Factorials", "La factorielle"],
+    ["Accumulate a product from 1.", "Calcule un produit à partir de 1."],
+    ["product"],
+  ),
+  lesson(
+    "factors",
+    ["Prime factors", "La décomposition en facteurs premiers"],
+    [
+      "Collect repeated prime factors in an array.",
+      "Range les facteurs premiers dans un tableau.",
+    ],
+    ["factorTree"],
+  ),
+];
+export const recordLessons = [
+  lesson(
+    "note",
+    [
+      "Activity 1 · Declare a record",
+      "Activité 1 · Déclarer un enregistrement",
+    ],
+    ["Define each field of a mark.", "Définis chaque champ d’une note."],
+    ["fields", "declareNote"],
+  ),
+  lesson(
+    "student",
+    ["Activity 2 · Student file", "Activité 2 · Fiche d’un élève"],
+    [
+      "Read, update and display named fields.",
+      "Lis, modifie et affiche les champs.",
+    ],
+    ["dotField", "studentCard"],
+  ),
+  lesson(
+    "class",
+    ["Activity 3 · A class roster", "Activité 3 · Une classe"],
+    [
+      "Navigate nested records inside an array.",
+      "Parcours des fiches imbriquées dans un tableau.",
+    ],
+    ["studentDate"],
+  ),
+  lesson(
+    "staff",
+    ["Activity 4 · Employee management", "Activité 4 · Gestion du personnel"],
+    [
+      "Validate entries and calculate the percentage for a grade.",
+      "Contrôle les saisies puis calcule le pourcentage par grade.",
+    ],
+    ["validateStaff", "staffPlan", "gradeCount"],
+  ),
+];
+export const fileLessons = [
+  lesson(
+    "access",
+    ["File organization and access", "Organisation et accès"],
+    [
+      "Move a file cursor sequentially or directly.",
+      "Déplace le pointeur en accès séquentiel ou direct.",
+    ],
+    ["blocks", "direct"],
+  ),
+  lesson(
+    "textFile",
+    ["Activity 1 · Read notes.txt", "Activité 1 · Lire notes.txt"],
+    [
+      "Read marks line by line or in one call.",
+      "Lis les notes ligne par ligne ou en un seul appel.",
+    ],
+    ["textTypes", "openNotes", "readLines", "readWhole"],
+  ),
+  lesson(
+    "average",
+    ["Activity 2 · Write moyenne.txt", "Activité 2 · Écrire moyenne.txt"],
+    [
+      "Calculate and save the class mean.",
+      "Calcule et enregistre la moyenne de classe.",
+    ],
+    ["averageFile"],
+  ),
+  lesson(
+    "carnet",
+    ["Activity 3 · Student data file", "Activité 3 · Le fichier CARNET"],
+    [
+      "Write records, read them back and count matches.",
+      "Écris des fiches, relis-les et compte les correspondances.",
+    ],
+    ["carnetTypes", "writeStudent", "readStudent", "countBoys"],
+  ),
+  lesson(
+    "numbers",
+    ["Activity 4 · FichePositif", "Activité 4 · FichePositif"],
+    [
+      "Store numbers up to a stop value and seek by position.",
+      "Stocke des nombres jusqu’à une valeur d’arrêt puis accède aux positions.",
+    ],
+    ["positiveFile", "seekFile"],
+  ),
+];
 export const reviews: Record<number, { title: Text; lines: [string, Text][] }> =
   {
+    8: {
+      title: ["From remainders to factors", "Des restes aux facteurs"],
+      lines: [
+        [
+          "PGCD(a, b) = PGCD(b, a mod b)",
+          [
+            "Stop at b = 0. The remaining a is the greatest common divisor.",
+            "Arrête-toi à b = 0. La valeur de a est le PGCD.",
+          ],
+        ],
+        [
+          "PPCM(6, 8) = 24",
+          [
+            "Test successive multiples of 8 until one is divisible by 6.",
+            "Teste les multiples successifs de 8 jusqu’au premier divisible par 6.",
+          ],
+        ],
+        [
+          "4! = 24 · 24 = 2 × 2 × 2 × 3",
+          [
+            "A factorial multiplies consecutive integers. Prime decomposition repeatedly divides out prime factors.",
+            "La factorielle multiplie des entiers consécutifs. La décomposition extrait les facteurs premiers par divisions successives.",
+          ],
+        ],
+      ],
+    },
+    9: {
+      title: ["From one field to a whole class", "D’un champ à une classe"],
+      lines: [
+        [
+          "resultat.matiere",
+          [
+            "Use a field name to access one part of a record.",
+            "Utilise le nom du champ pour accéder à une partie de la fiche.",
+          ],
+        ],
+        [
+          "T[0].date_nais.annee",
+          [
+            "Select the record by index, then follow the dots.",
+            "Sélectionne la fiche par indice puis suis les points.",
+          ],
+        ],
+        [
+          "nb * 100 / n",
+          [
+            "Count the matching records and divide by the total after multiplying by 100.",
+            "Compte les fiches correspondantes, multiplie par 100 et divise par l’effectif.",
+          ],
+        ],
+      ],
+    },
+    10: {
+      title: ["From opening to closing", "De l’ouverture à la fermeture"],
+      lines: [
+        [
+          'Ouvrir("notes.txt", fiche, "r")',
+          [
+            "r reads, w replaces and a appends. Use Lire_ligne for a line or Lire for all remaining text.",
+            "r lit, w remplace et a ajoute. Utilise Lire_ligne pour une ligne ou Lire pour tout le texte restant.",
+          ],
+        ],
+        [
+          "Tant que Non Fin_fichier(f) Faire",
+          [
+            "Data files use rb, wb or ab. Each read advances one element. Close the handle before changing modes.",
+            "Les fichiers de données utilisent rb, wb ou ab. Chaque lecture avance d’un élément. Ferme le fichier avant de changer de mode.",
+          ],
+        ],
+        [
+          "Pointer(f, Taille_fichier(f) - 1)",
+          [
+            "For a nonempty data file, this selects the last record. Virtual files last one run.",
+            "Pour un fichier de données non vide, cette instruction vise le dernier élément. Les fichiers virtuels durent une exécution.",
+          ],
+        ],
+      ],
+    },
     5: {
       title: ["What comes back from a call?", "Que renvoie un appel ?"],
       lines: [

@@ -9,7 +9,13 @@ import {
 } from "./semantics/types.js";
 
 export type Parameter =
-  "number" | "integer" | "text" | "string variable" | "file" | "text file";
+  | "number"
+  | "integer"
+  | "text"
+  | "string variable"
+  | "file"
+  | "text file"
+  | "data file";
 type Signature = {
   args: Parameter[];
   result: PrimitiveAlgoType | "same" | null;
@@ -44,6 +50,8 @@ register("effacer", null, "string variable", "integer", "integer");
 register("ouvrir", null, "text", "file", "text");
 register("fermer", null, "file");
 register("fin_fichier", BOOLEAN_TYPE, "file");
+register("pointer", null, "data file", "integer");
+register("taille_fichier", INTEGER_TYPE, "data file");
 register("lire_ligne", null, "text file", "string variable");
 register("ecrire_nl", null, "text file", "text");
 

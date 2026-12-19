@@ -56,6 +56,22 @@ export class Files {
       );
     return file.stream;
   }
+  size(file: FileHandle, span: SourceSpan) {
+    if (!file.stream)
+      throw new RuntimeError("Use Ouvrir before accessing this file.", span);
+    return BigInt(file.stream.data.records.length);
+  }
+  seek(file: FileHandle, position: bigint, span: SourceSpan) {
+    const stream = this.stream(file, true, span);
+    const size = stream.data.records.length;
+    // The position just after the last record is a valid end-of-file cursor.
+    if (position < 0n || position > size)
+      throw new RuntimeError(
+        `Pointer expects a position from 0 to ${size}.`,
+        span,
+      );
+    stream.cursor = Number(position);
+  }
   end(file: FileHandle, span: SourceSpan) {
     const { cursor, data } = this.stream(file, true, span);
     return (
