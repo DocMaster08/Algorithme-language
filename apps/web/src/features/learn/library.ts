@@ -76,13 +76,15 @@ export const examples: Example[] = [
   },
   {
     schoolNote: [
-      "Define Tab in TDNT, then declare t as Tab in TDO. Tableau de 3 entiers has indices 0 through 2.",
-      "Définissez Tab dans le TDNT et déclarez t de type Tab dans le TDO. Tableau de 3 entiers utilise les indices 0 à 2.",
+      "Define Tab in TDNT, then declare t as Tab in TDO. Tableau de 3 entiers has indices 0 through 2. Pas -1 visits them in reverse.",
+      "Définissez Tab dans le TDNT et déclarez t de type Tab dans le TDO. Tableau de 3 entiers utilise les indices 0 à 2. Pas -1 permet de les parcourir en sens inverse.",
     ],
     schoolSource: program(
       "    t: Tab\n    i: entier",
       `    Pour i de 0 à 2 faire
         t[i] ← i * i
+    Fin pour
+    Pour i de 2 à 0 Pas -1 faire
         Écrire(t[i])
     Fin pour`,
       "    Tab = Tableau de 3 entiers",

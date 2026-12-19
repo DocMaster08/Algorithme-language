@@ -1,3 +1,4 @@
+import { isPriceProgram, isArrayStep } from "./array-steps.js";
 import { restoreDraft, isProject, type Draft } from "./projects.js";
 import { isDemo } from "./loop-steps.js";
 import { path, steps, type StepId } from "./course.js";
@@ -12,6 +13,8 @@ export interface Attempt {
   input?: string;
   draft?: Draft;
   conditions?: string[];
+  prices?: string[];
+  expressions?: string[];
   tenth?: number;
 }
 interface Progress {
@@ -51,7 +54,7 @@ export function loadProgress(): Progress {
       if (
         Number.isInteger(entry.mistake) &&
         entry.mistake >= 0 &&
-        entry.mistake <= (id === "real" ? 10 : 5)
+        entry.mistake <= (isArrayStep(id) ? 34 : id === "real" ? 10 : 5)
       )
         attempt.mistake = entry.mistake;
       if (
@@ -78,6 +81,21 @@ export function loadProgress(): Progress {
       }
       if (isDemo(id) && typeof entry.input === "string")
         attempt.input = entry.input.slice(0, 160);
+      if (isPriceProgram(id)) {
+        attempt.expressions = [0, 1].map((i) =>
+          typeof entry.expressions?.[i] === "string"
+            ? entry.expressions[i].slice(0, 72)
+            : "",
+        );
+        if (
+          Array.isArray(entry.prices) &&
+          entry.prices.length === (id === "weekProgram" ? 7 : 35) &&
+          entry.prices.every(
+            (v: unknown) => typeof v === "string" && v.length <= 8,
+          )
+        )
+          attempt.prices = entry.prices;
+      }
       if (isProject(id)) attempt.draft = restoreDraft(entry.draft);
       attempt.hint = entry.hint === true;
       result.attempts[id] = attempt;

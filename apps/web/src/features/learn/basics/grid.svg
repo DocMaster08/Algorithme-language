@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 260" fill="none">
+  <defs>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1" fill="#99d4b2" opacity=".36"/>
+    </pattern>
+    <pattern id="cells" width="42" height="34" patternUnits="userSpaceOnUse">
+      <rect x="3" y="3" width="36" height="28" rx="6" fill="#d3ebdd" opacity=".5"/>
+    </pattern>
+  </defs>
+  <path fill="url(#dots)" d="M0 0h410v260H0z"/>
+  <g transform="translate(58 55)">
+    <rect y="68" width="294" height="34" rx="8" fill="#abe6b5"/>
+    <rect x="168" width="42" height="170" rx="8" fill="#abe6b5"/>
+    <rect width="294" height="170" fill="url(#cells)"/>
+    <rect x="170" y="69" width="38" height="32" rx="7" fill="#ffc176" stroke="#183f38" stroke-width="3"/>
+    <path d="M210 83q37 0 55-43l10-23" stroke="#ffd8a5" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="228" y="-42" width="110" height="52" rx="14" fill="#ffdfb6"/>
+    <g text-anchor="middle" font-family="monospace" font-weight="bold" font-size="19" fill="#193f39">
+      <text x="283" y="-10">T[2,4]</text>
+      <text x="189" y="91">35</text>
+      <text x="189" y="-10" fill="#bef1bc">4</text>
+      <text x="-17" y="91" fill="#bef1bc">2</text>
+    </g>
+  </g>
+</svg>

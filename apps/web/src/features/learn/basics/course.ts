@@ -1,3 +1,4 @@
+import { arraySteps } from "./array-steps.js";
 import { loopSteps } from "./loop-steps.js";
 import { projectSteps, type ProjectId } from "./projects.js";
 import { conditionalSteps } from "./conditional-steps.js";
@@ -293,6 +294,8 @@ export const steps = {
   ticket: projectSteps.ticket,
   ...loopSteps,
   tally: projectSteps.tally,
+  ...arraySteps,
+  reverseWeek: projectSteps.reverseWeek,
 } satisfies Record<string, Step>;
 export type StepId = keyof typeof steps;
 export interface Lesson {
@@ -452,6 +455,48 @@ const loops: Lesson[] = [
   },
   project("tally"),
 ];
+const arrays: Lesson[] = [
+  {
+    id: "arrays",
+    title: ["One-dimensional arrays", "Les tableaux à une dimension"],
+    goal: [
+      "Find a cell by its index and declare an array in two ways.",
+      "Repère une case par son indice et découvre deux façons de déclarer un tableau.",
+    ],
+    steps: ["elementType", "arrayIndex", "directArray", "namedArray"],
+  },
+  {
+    id: "week",
+    title: [
+      "Activity 1 · Weekly prices",
+      "Activité 1 · Les prix de la semaine",
+    ],
+    goal: [
+      "Fill seven cells and calculate the total for one product.",
+      "Remplis sept cases et calcule la somme des prix d’un produit.",
+    ],
+    steps: ["weekRange", "fillWeek", "weekSum", "weekProgram"],
+  },
+  {
+    id: "matrices",
+    title: ["Two-dimensional arrays", "Les tableaux à deux dimensions"],
+    goal: [
+      "Use a row and a column to locate a cell in a matrix.",
+      "Retrouve une case dans une matrice grâce à sa ligne et sa colonne.",
+    ],
+    steps: ["coordinates", "directMatrix", "namedMatrix"],
+  },
+  {
+    id: "products",
+    title: ["Activity 2 · Five products", "Activité 2 · Cinq produits"],
+    goal: [
+      "Trace nested loops and total a 5 × 7 grid of prices.",
+      "Suis deux boucles imbriquées et additionne les prix d’une grille de 5 × 7 cases.",
+    ],
+    steps: ["nestedBounds", "nextRow", "grandTotal", "matrixProgram"],
+  },
+  project("reverseWeek"),
+];
 function chapter(number: number, title: Text, lessons: Lesson[]) {
   return {
     number,
@@ -469,6 +514,7 @@ export const chapters = [
     decisions,
   ),
   chapter(3, ["Loops", "Les structures itératives"], loops),
+  chapter(4, ["Arrays", "Les tableaux"], arrays),
 ];
 export type Chapter = (typeof chapters)[number];
 export const lessons = chapters.flatMap((c) => c.lessons);
