@@ -449,7 +449,8 @@ export class TypeChecker {
       const writable =
         required === "string variable" ||
         required === "file" ||
-        required === "text file";
+        required === "text file" ||
+        required === "data file";
       if (writable) {
         if (!isAssignableExpression(arg))
           throw new SemanticError(
@@ -474,6 +475,9 @@ export class TypeChecker {
           break;
         case "file":
           valid = type.kind === "file";
+          break;
+        case "data file":
+          valid = type.kind === "file" && type.elementType !== null;
           break;
         case "text file":
           valid = type.kind === "file" && type.elementType === null;

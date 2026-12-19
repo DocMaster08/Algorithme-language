@@ -82,6 +82,7 @@ Each run starts with an empty in-memory filesystem. Names are isolated from the 
 - `Ouvrir("notes.txt", f, "w")` creates or replaces a file. Use `"a"` to append or `"r"` to read. Typed files use `"wb"`, `"ab"` and `"rb"`.
 - `Écrire(f, value)` writes text or one typed item. `Écrire_nl(f, ch)` adds a newline to text.
 - `Lire_ligne(f, ch)` reads one line without its terminator. `Lire(f, x)` reads the remaining text or one typed item.
+- For an open data file, `Taille_fichier(f)` returns the number of records. In `rb` mode, `Pointer(f, p)` sets the next read position. Index 0 selects the first record and the size selects the end of the file.
 - `Fin_fichier(f)` tests the read position. Call `Fermer(f)` before reopening the handle.
 
 ## Core and CLI

@@ -1,5 +1,10 @@
 import { isMission, reviews } from "./chapters.js";
 import { animateMove } from "./mission-view.js";
+import { hasExample } from "./course-examples.js";
+import { mountExample } from "./examples-view.js";
+import mathArt from "./math.svg?url";
+import recordArt from "./record.svg?url";
+import fileArt from "./file.svg?url";
 import { mountLab } from "./method-lab.js";
 import modulesArt from "./modules.svg?url";
 import searchArt from "./search.svg?url";
@@ -46,6 +51,7 @@ import "./conditions.css";
 import "./loops.css";
 import "./arrays.css";
 import "./missions.css";
+import "./final.css";
 
 const root = document.querySelector<HTMLElement>("#app")!;
 const progress = loadProgress();
@@ -73,6 +79,9 @@ const chapterIcons: Record<number, string[]> = {
   5: ["↳", "ƒ", "@", "C"],
   6: ["↗", "⇄", "min"],
   7: ["→", "½"],
+  8: ["÷", "×", "P", "n!", "∏"],
+  9: ["{}", "·", "[ ]", "%"],
+  10: ["↦", "r", "w", "rb", "wb"],
 };
 function overview() {
   document.title = t("Learn", "Apprendre") + " · Algorithme";
@@ -97,11 +106,11 @@ function overview() {
  <div class="welcome-text">
  <div class="caps">3ème SI &nbsp; / &nbsp; ${chapterLabel(chapter)} &nbsp; · &nbsp; ${local(chapter.title)}</div>
  <h1 tabindex="-1">${title}</h1>
- <p>${showRecap ? t("Review searches and revisit your chapter projects.", "Revois les recherches et retrouve tes projets de fin de chapitre.") : started ? local(lesson.goal) : t("Draw a disk step by step. Use the same drawing to discover constants and variables.", "Dessine un disque étape par étape. Utilise ce même dessin pour découvrir les constantes et les variables.")}</p>
+ <p>${showRecap ? t("Review files and revisit all ten chapter projects.", "Revois les fichiers et retrouve tes dix projets de fin de chapitre.") : started ? local(lesson.goal) : t("Draw a disk step by step. Use the same drawing to discover constants and variables.", "Dessine un disque étape par étape. Utilise ce même dessin pour découvrir les constantes et les variables.")}</p>
  <div class="welcome-action"><a class="begin" href="${showRecap ? chapter.recap : url(next)}">${action} <span>→</span></a>
  ${showRecap ? "" : `<span>${lessonNumber(lesson)} · ${local(lesson.title)}</span>`}</div>
  </div>
- <img src="${[compass, fork, cycle, grid, modulesArt, sortArt, searchArt][chapter.number - 1]}" alt="">
+ <img src="${[compass, fork, cycle, grid, modulesArt, sortArt, searchArt, mathArt, recordArt, fileArt][chapter.number - 1]}" alt="">
  </div>
  <div class="contents-title"><h2>${t("Course overview", "Sommaire du cours")}</h2><span>${count(path)} / ${path.length} ${t("steps", "étapes")}<progress max="${path.length}" value="${count(path)}" aria-label="${t("Course progress", "Progression du cours")}"></progress></span></div>
  ${chapters
@@ -256,6 +265,16 @@ function lessonView(id: StepId) {
   if (done && (id === "sortRace" || id === "searchRace" || id === "combine")) {
     running = new AbortController();
     mountLab(
+      root.querySelector(".method-lab")!,
+      id,
+      current,
+      running.signal,
+      () => saveProgress(progress),
+    );
+  }
+  if (done && hasExample(id)) {
+    running = new AbortController();
+    mountExample(
       root.querySelector(".method-lab")!,
       id,
       current,

@@ -265,3 +265,58 @@ Fin`,
     /negative/,
   );
 });
+
+const direct = `Algorithme Acces
+var
+ f: fichier de entier
+ v: entier
+Début
+ Ouvrir("notes",f,"wb")
+ Écrire(f,4)
+ Fermer(f)
+ Ouvrir("notes",f,"ab")
+ Écrire(f,9)
+ Écrire(Taille_fichier(f))
+ Fermer(f)
+ Ouvrir("notes",f,"rb")
+ Pointer(f,1)
+ Lire(f,v)
+ Écrire(v,Fin_fichier(f))
+ Pointer(f,0)
+ Lire(f,v)
+ Écrire(v,Fin_fichier(f))
+ Pointer(f,Taille_fichier(f))
+ Écrire(Fin_fichier(f))
+ Fermer(f)
+Fin`;
+it.each(["school", "university"] as const)(
+  "seeks to a record and EOF in %s",
+  async (edition) => {
+    expect(await execute(direct, edition)).toEqual([
+      "2",
+      "9, Vrai",
+      "4, Faux",
+      "Vrai",
+    ]);
+  },
+);
+it("checks file modes, element types and index bounds for direct access", async () => {
+  for (const pos of [-1, 3])
+    await expect(
+      execute(direct.replace("Pointer(f,1)", `Pointer(f,${pos})`)),
+    ).rejects.toThrow(/position from 0 to 2/);
+  await expect(
+    execute(direct.replace("Pointer(f,1)", "Pointer(f,1.5)")),
+  ).rejects.toThrow(/integer/);
+  await expect(
+    execute(direct.replace("Écrire(f,4)", "Pointer(f,0)")),
+  ).rejects.toThrow(/reading/);
+  await expect(
+    execute(
+      direct.replace('Ouvrir("notes",f,"wb")', "Écrire(Taille_fichier(f))"),
+    ),
+  ).rejects.toThrow(/Ouvrir/);
+  await expect(execute(demo("Écrire(Taille_fichier(ch))"))).rejects.toThrow(
+    /data file/,
+  );
+});

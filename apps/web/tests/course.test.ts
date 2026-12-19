@@ -251,6 +251,47 @@ it.each([
 });
 
 const solutions: Record<ProjectId, [string, string]> = {
+  reduceFraction: [
+    "a,b,x,y,r",
+    `Lire(a,b)
+  x ← a
+  y ← b
+  Tant que y <> 0 Faire
+    r ← x mod y
+    x ← y
+    y ← r
+  Fin Tant que
+  Écrire(a div x)
+  Écrire(b div x)`,
+  ],
+  weightedMark: [
+    "resultat",
+    `Lire(resultat.matiere)
+  Lire(resultat.valeur,resultat.coefficient)
+  Écrire(resultat.matiere)
+  Écrire(resultat.valeur * resultat.coefficient)`,
+  ],
+  lastEntry: [
+    "v,n",
+    `Ouvrir("valeurs.FCH", f, "wb")
+  Lire(v)
+  Tant que v >= 0 Faire
+    Écrire(f, v)
+    Lire(v)
+  Fin Tant que
+  Fermer(f)
+  Ouvrir("valeurs.FCH", f, "rb")
+  n ← Taille_fichier(f)
+  Écrire(n)
+  Si n > 0 Alors
+    Pointer(f, n - 1)
+    Lire(f,v)
+    Écrire(v)
+  Sinon
+    Écrire(-1)
+  Fin Si
+  Fermer(f)`,
+  ],
   factorialSum: [
     "a,b",
     `Lire(a)
@@ -352,9 +393,23 @@ Fin
         : id === "orderFive" || id === "firstMatch"
           ? "Tableau de 5 entiers"
           : "";
-    const split = splitDeclarations(`${prefix}Algorithme Projet
+    const declarations =
+      id === "weightedMark"
+        ? `type
+  Note = Enregistrement
+    matiere: chaîne
+    valeur, coefficient: entier
+  Fin Note
 var
-  ${name}: entier${array ? "\n  T: " + array : ""}
+  resultat: Note`
+        : id === "lastEntry"
+          ? `var
+  f: fichier de entier
+  v,n: entier`
+          : `var
+  ${name}: entier`;
+    const split = splitDeclarations(`${prefix}Algorithme Projet
+${declarations}${array ? "\n  T: " + array : ""}
 Début
  ${body}
 Fin`);

@@ -310,15 +310,17 @@ Fin`,
   {
     title: ["Data files", "Fichiers de données"],
     note: [
-      "Use wb, ab and rb for typed values. Lire reads one item. A data file can also store records.",
-      "Utilisez wb, ab et rb pour les valeurs typées. Lire lit un élément. Un fichier peut aussi contenir des enregistrements.",
+      "Use wb to write, ab to append and rb to read. Taille_fichier counts records. Pointer sets the next read position, starting at 0.",
+      "Utilisez wb pour écrire, ab pour ajouter et rb pour lire. Taille_fichier compte les éléments. Pointer place la prochaine lecture à un indice à partir de 0.",
     ],
     source: program(
       "    f: Notes\n    n: entier",
       `    Ouvrir("notes.dat", f, "wb")
+    Écrire(f, 12)
     Écrire(f, 17)
     Fermer(f)
     Ouvrir("notes.dat", f, "rb")
+    Pointer(f, Taille_fichier(f) - 1)
     Lire(f, n)
     Fermer(f)
     Écrire(n)`,

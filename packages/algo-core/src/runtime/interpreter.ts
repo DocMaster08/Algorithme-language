@@ -586,6 +586,11 @@ export class Interpreter {
       case "fermer":
         this.files.close(file, span);
         return;
+      case "pointer":
+        this.files.seek(file, args[1] as bigint, span);
+        return;
+      case "taille_fichier":
+        return this.files.size(file, span);
       case "fin_fichier":
         return this.files.end(file, span);
       case "lire_ligne":

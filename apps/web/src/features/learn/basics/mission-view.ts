@@ -1,3 +1,5 @@
+import { diagram } from "./diagrams.js";
+import { hasExample } from "./course-examples.js";
 import { local, t } from "../journal.js";
 import type { Attempt } from "./progress.js";
 import type { Scene, Label } from "./mission.js";
@@ -156,6 +158,7 @@ export function missionView(id: MissionId, a: Attempt) {
   const { slots, code, row, trail } = scene;
   const choices = move?.choices;
   const panel = `<div class="experiment mission-board">
+ ${diagram(scene, !!move && !choices, choices ? undefined : a.mistake)}
  ${row ? stats(scene, row) + cells(row, scene, !!move && !choices, choices ? undefined : a.mistake) : ""}
  ${trail?.length ? `<div class="probe-trail">${t("Middle indices", "Indices du milieu")} · ${trail.join(" → ")}</div>` : ""}
  ${slots ? `<div class="trace-slots">${slots.map(([key, v]) => `<div><small>${key}</small><strong>${label(v)}</strong></div>`).join("")}</div>` : ""}
@@ -166,10 +169,15 @@ export function missionView(id: MissionId, a: Attempt) {
     ? `<div class="lab-options decision-options trace-options ${choices.some((c) => label(c).length > 14) ? "stacked" : ""}">${choices.map((c, i) => `<button data-pick="${i}" class="token ${a.mistake === i ? "miss" : ""}">${label(c)}</button>`).join("")}</div>`
     : "";
   const lab =
-    !move && (id === "combine" || id === "sortRace" || id === "searchRace");
+    !move &&
+    (hasExample(id) ||
+      id === "combine" ||
+      id === "sortRace" ||
+      id === "searchRace");
   return (
-    (row || slots || code || move ? panel + buttons : "") +
-    (lab ? '<section class="method-lab"></section>' : "")
+    (row || slots || code || move || scene.ruler || scene.tiles || scene.sheet
+      ? panel + buttons
+      : "") + (lab ? '<section class="method-lab"></section>' : "")
   );
 }
 
@@ -228,6 +236,8 @@ export function missionFeedback(id: MissionId, a: Attempt) {
     return local(mission.hint);
   }
   if (a.hint) return local(move.miss ?? mission.hint);
+  if (!move.choices && (move.tiles || move.sheet))
+    return t("Select an entry above.", "Sélectionne un élément ci-dessus.");
   if (move.row && !move.choices)
     return t(
       "Select a cell. Its index is below it.",

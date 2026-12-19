@@ -1,4 +1,10 @@
 import {
+  arithmeticSteps,
+  recordSteps,
+  fileSteps,
+  arithmeticLessons,
+  recordLessons,
+  fileLessons,
   moduleSteps,
   sortSteps,
   searchSteps,
@@ -310,6 +316,12 @@ export const steps = {
   orderFive: projectSteps.orderFive,
   ...searchSteps,
   firstMatch: projectSteps.firstMatch,
+  ...arithmeticSteps,
+  reduceFraction: projectSteps.reduceFraction,
+  ...recordSteps,
+  weightedMark: projectSteps.weightedMark,
+  ...fileSteps,
+  lastEntry: projectSteps.lastEntry,
 } satisfies Record<string, Step>;
 export type StepId = keyof typeof steps;
 export interface Lesson {
@@ -543,6 +555,21 @@ export const chapters = [
     7,
     ["Search algorithms", "Les algorithmes de recherche"],
     [...searchLessons, project("firstMatch")],
+  ),
+  chapter(
+    8,
+    ["Arithmetic", "Calcul arithmétique"],
+    [...arithmeticLessons, project("reduceFraction")],
+  ),
+  chapter(
+    9,
+    ["Records", "Les enregistrements"],
+    [...recordLessons, project("weightedMark")],
+  ),
+  chapter(
+    10,
+    ["Files", "Les fichiers"],
+    [...fileLessons, project("lastEntry")],
   ),
 ];
 export type Chapter = (typeof chapters)[number];

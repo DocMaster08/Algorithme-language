@@ -1,3 +1,4 @@
+import { hasExample } from "./course-examples.js";
 import { isPriceProgram, isArrayStep } from "./array-steps.js";
 import { restoreDraft, isProject, type Draft } from "./projects.js";
 import { isDemo } from "./loop-steps.js";
@@ -14,6 +15,7 @@ export interface Attempt {
   draft?: Draft;
   conditions?: string[];
   lab?: string[];
+  example?: string[];
   prices?: string[];
   expressions?: string[];
   tenth?: number;
@@ -89,6 +91,15 @@ export function loadProgress(): Progress {
         entry.lab.every((v: unknown) => typeof v === "string" && v.length <= 40)
       )
         attempt.lab = entry.lab;
+      if (
+        hasExample(id) &&
+        Array.isArray(entry.example) &&
+        entry.example.length <= 481 &&
+        entry.example.every(
+          (v: unknown) => typeof v === "string" && v.length <= 300,
+        )
+      )
+        attempt.example = entry.example;
       if (isPriceProgram(id)) {
         attempt.expressions = [0, 1].map((i) =>
           typeof entry.expressions?.[i] === "string"

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 260" fill="none">
+  <defs>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1" fill="#99d4b2" opacity=".36"/>
+    </pattern>
+  </defs>
+  <path fill="url(#dots)" d="M0 0h410v260H0z"/>
+  <g font-family="monospace" font-weight="bold" text-anchor="middle" font-size="20">
+    <rect x="125" y="18" width="160" height="42" rx="10" fill="#ffda9b"/>
+    <text x="205" y="45" fill="#163e39">Note</text>
+    <rect x="54" y="75" width="148" height="45" rx="10" fill="#b9e7cc"/>
+    <text x="128" y="102" fill="#163e39">matiere</text>
+    <rect x="215" y="75" width="134" height="45" rx="10" fill="#fbefe0"/>
+    <text x="282" y="102" fill="#163e39">Algo</text>
+    <rect x="54" y="128" width="148" height="45" rx="10" fill="#b9e7cc"/>
+    <text x="128" y="155" fill="#163e39">valeur</text>
+    <rect x="215" y="128" width="134" height="45" rx="10" fill="#fbefe0"/>
+    <text x="282" y="155" fill="#163e39">14</text>
+    <rect x="54" y="181" width="148" height="45" rx="10" fill="#b9e7cc"/>
+    <text x="128" y="208" fill="#163e39">coefficient</text>
+    <rect x="215" y="181" width="134" height="45" rx="10" fill="#fbefe0"/>
+    <text x="282" y="208" fill="#163e39">3</text>
+  </g>
+</svg>

@@ -63,6 +63,23 @@ it("offers every step exactly once, in course order, with both translations", ()
     "sequential",
     "binary",
     "project",
+    "pgcd",
+    "ppcm",
+    "primes",
+    "factorials",
+    "factors",
+    "project",
+    "note",
+    "student",
+    "class",
+    "staff",
+    "project",
+    "access",
+    "textFile",
+    "average",
+    "carnet",
+    "numbers",
+    "project",
   ]);
   expect(path).toEqual(Object.keys(steps));
   for (const id of path) {
@@ -246,7 +263,7 @@ it("continues after the old 30-step course, with distinct chapter recaps and sta
   expect(first!.recap).toBe("#recap");
   expect(second!.recap).toBe("#recap/2");
   expect(second!.steps).toHaveLength(13);
-  expect(new Set(path).size).toBe(100);
+  expect(new Set(path).size).toBe(132);
   expect(chapterFor("upper")).toBe(first);
   expect(chapterFor("compareScore")).toBe(second);
   const progress = loadProgress();
@@ -306,6 +323,9 @@ it("restores independent projects without overwriting course exercises", () => {
     "factorialSum",
     "orderFive",
     "firstMatch",
+    "reduceFraction",
+    "weightedMark",
+    "lastEntry",
   ]);
   progress.attempts.duration = {
     ...fresh(),
@@ -399,4 +419,42 @@ it("continues a complete four-chapter journal and saves a half-finished search",
   });
   expect(restored.attempts.sortRace?.lab).toEqual(["8 2 6 1 4", ""]);
   expect(restored.attempts.reverseWeek?.completed).toBe(true);
+});
+
+it("continues at arithmetic after chapter 7 and preserves editable file examples and the final draft", () => {
+  const progress = loadProgress();
+  for (const id of path.slice(0, 100))
+    progress.attempts[id] = {
+      position: steps[id].answer.length || 1,
+      completed: true,
+    };
+  progress.last = "firstMatch";
+  saveProgress(progress);
+  expect(resume(loadProgress())).toBe("commonDivisor");
+  progress.attempts.averageFile = {
+    completed: true,
+    position: steps.averageFile.answer.length,
+    example: ["12.5\n14"],
+  };
+  progress.attempts.lastEntry = {
+    ...fresh(),
+    draft: {
+      source: "Algorithme Fin",
+      declarations: [
+        { table: "TDO", name: "f", definition: "fichier de entier", scope: "" },
+      ],
+      input: "2\n-1",
+    },
+  };
+  progress.attempts.seekFile = { ...fresh(), example: ["1".repeat(301)] };
+  progress.last = "lastEntry";
+  saveProgress(progress);
+  const restored = loadProgress();
+  expect(resume(restored)).toBe("lastEntry");
+  expect(restored.attempts.firstMatch?.completed).toBe(true);
+  expect(restored.attempts.lastEntry?.draft).toEqual(
+    progress.attempts.lastEntry.draft,
+  );
+  expect(restored.attempts.averageFile?.example).toEqual(["12.5\n14"]);
+  expect(restored.attempts.seekFile?.example).toBeUndefined();
 });
