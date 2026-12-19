@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 260" fill="none">
+  <defs>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1" fill="#99d4b2" opacity=".36"/>
+    </pattern>
+  </defs>
+  <path fill="url(#dots)" d="M0 0h410v260H0z"/>
+  <g font-family="monospace" font-weight="bold" text-anchor="middle" font-size="20">
+    <rect x="31" y="113" width="43" height="48" rx="10" fill="#83b4aa"/>
+    <text x="52" y="140" fill="#163e39">2</text>
+    <rect x="82" y="113" width="43" height="48" rx="10" fill="#83b4aa"/>
+    <text x="103" y="140" fill="#163e39">4</text>
+    <rect x="133" y="113" width="43" height="48" rx="10" fill="#83b4aa"/>
+    <text x="154" y="140" fill="#163e39">6</text>
+    <rect x="184" y="113" width="43" height="48" rx="10" fill="#83b4aa"/>
+    <text x="205" y="140" fill="#163e39">8</text>
+    <rect x="235" y="113" width="43" height="48" rx="10" fill="#b9e7cc"/>
+    <text x="256" y="140" fill="#163e39">10</text>
+    <rect x="286" y="113" width="43" height="48" rx="10" fill="#ffc888"/>
+    <text x="307" y="140" fill="#163e39">12</text>
+    <rect x="337" y="113" width="43" height="48" rx="10" fill="#b9e7cc"/>
+    <text x="358" y="140" fill="#163e39">14</text>
+    <path d="M209 92V70h98v22m-7-8 7 8 7-8M33 181h192" stroke="#fbe7bb" stroke-width="3" stroke-linecap="round"/>
+    <text x="205" y="46" fill="#fff1ca">x = 12</text>
+    <circle cx="307" cy="137" r="34" stroke="#fff1ca" stroke-width="4"/>
+    <path d="M331 162l29 29" stroke="#fff1ca" stroke-width="9" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -13,6 +13,7 @@ export interface Attempt {
   input?: string;
   draft?: Draft;
   conditions?: string[];
+  lab?: string[];
   prices?: string[];
   expressions?: string[];
   tenth?: number;
@@ -54,7 +55,7 @@ export function loadProgress(): Progress {
       if (
         Number.isInteger(entry.mistake) &&
         entry.mistake >= 0 &&
-        entry.mistake <= (isArrayStep(id) ? 34 : id === "real" ? 10 : 5)
+        entry.mistake <= (isArrayStep(id) ? 34 : id === "real" ? 10 : 6)
       )
         attempt.mistake = entry.mistake;
       if (
@@ -81,6 +82,13 @@ export function loadProgress(): Progress {
       }
       if (isDemo(id) && typeof entry.input === "string")
         attempt.input = entry.input.slice(0, 160);
+      if (
+        (id === "sortRace" || id === "searchRace" || id === "combine") &&
+        Array.isArray(entry.lab) &&
+        entry.lab.length === 2 &&
+        entry.lab.every((v: unknown) => typeof v === "string" && v.length <= 40)
+      )
+        attempt.lab = entry.lab;
       if (isPriceProgram(id)) {
         attempt.expressions = [0, 1].map((i) =>
           typeof entry.expressions?.[i] === "string"

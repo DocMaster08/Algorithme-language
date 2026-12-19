@@ -251,6 +251,44 @@ it.each([
 });
 
 const solutions: Record<ProjectId, [string, string]> = {
+  factorialSum: [
+    "a,b",
+    `Lire(a)
+  Lire(b)
+  Écrire(Fact(a) + Fact(b))`,
+  ],
+  orderFive: [
+    "i,j,temp",
+    `Pour i de 0 à 4 Faire
+    Lire(T[i])
+  Fin Pour
+  Pour j de 0 à 3 Faire
+    Pour i de 0 à 3 Faire
+      Si T[i] > T[i+1] Alors
+        temp ← T[i]
+        T[i] ← T[i+1]
+        T[i+1] ← temp
+      Fin Si
+    Fin Pour
+  Fin Pour
+  Pour i de 0 à 4 Faire
+    Écrire(T[i])
+  Fin Pour`,
+  ],
+  firstMatch: [
+    "i,x,posi",
+    `Pour i de 0 à 4 Faire
+    Lire(T[i])
+  Fin Pour
+  Lire(x)
+  posi ← -1
+  Pour i de 0 à 4 Faire
+    Si T[i] = x et posi = -1 Alors
+      posi ← i
+    Fin Si
+  Fin Pour
+  Écrire(posi)`,
+  ],
   reverseWeek: [
     "i",
     `Pour i de 0 à 6 Faire
@@ -294,25 +332,33 @@ it.each(Object.keys(solutions) as ProjectId[])(
   "can solve project %s with a fresh Lycée program",
   async (id) => {
     const [name, body] = solutions[id];
-    const program = assembleDeclarations(
-      `Algorithme Projet
+    const prefix =
+      id === "factorialSum"
+        ? `Fonction Fact(n: entier): entier
+var
+  i,f: entier
+Début
+  f ← 1
+  Pour i de 1 à n Faire
+    f ← f * i
+  Fin Pour
+  Retourner f
+Fin
+`
+        : "";
+    const array =
+      id === "reverseWeek"
+        ? weekType
+        : id === "orderFive" || id === "firstMatch"
+          ? "Tableau de 5 entiers"
+          : "";
+    const split = splitDeclarations(`${prefix}Algorithme Projet
+var
+  ${name}: entier${array ? "\n  T: " + array : ""}
 Début
  ${body}
-Fin`,
-      [
-        { name, definition: "entier", table: "TDO", scope: "" },
-        ...(id === "reverseWeek"
-          ? [
-              {
-                name: "T",
-                definition: weekType,
-                table: "TDO" as const,
-                scope: "",
-              },
-            ]
-          : []),
-      ],
-    );
+Fin`);
+    const program = assembleDeclarations(split.source, split.rows);
     expect(program.issue).toBeUndefined();
     for (const [input, answer] of projectCases[id]) {
       expect(

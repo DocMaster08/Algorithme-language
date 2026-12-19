@@ -1,3 +1,9 @@
+import { isMission, reviews } from "./chapters.js";
+import { animateMove } from "./mission-view.js";
+import { mountLab } from "./method-lab.js";
+import modulesArt from "./modules.svg?url";
+import searchArt from "./search.svg?url";
+import sortArt from "./sort.svg?url";
 import { isPriceProgram } from "./array-steps.js";
 import { mountPrices } from "./price-program.js";
 import grid from "./grid.svg?url";
@@ -39,6 +45,7 @@ import "./basics.css";
 import "./conditions.css";
 import "./loops.css";
 import "./arrays.css";
+import "./missions.css";
 
 const root = document.querySelector<HTMLElement>("#app")!;
 const progress = loadProgress();
@@ -59,6 +66,14 @@ let running: AbortController | undefined;
 const overviewLink = () =>
   `<a class="overview-link" href="#course">← ${t("Course overview", "Sommaire du cours")}</a>`;
 
+const chapterIcons: Record<number, string[]> = {
+  2: ["Si", "÷", "±"],
+  3: ["↦", "↻", "⟳"],
+  4: ["[i]", "7", "▦", "Σ"],
+  5: ["↳", "ƒ", "@", "C"],
+  6: ["↗", "⇄", "min"],
+  7: ["→", "½"],
+};
 function overview() {
   document.title = t("Learn", "Apprendre") + " · Algorithme";
   const next = resume(progress);
@@ -82,11 +97,11 @@ function overview() {
  <div class="welcome-text">
  <div class="caps">3ème SI &nbsp; / &nbsp; ${chapterLabel(chapter)} &nbsp; · &nbsp; ${local(chapter.title)}</div>
  <h1 tabindex="-1">${title}</h1>
- <p>${showRecap ? t("Review arrays and revisit your chapter projects.", "Revois les tableaux et retrouve tes projets de fin de chapitre.") : started ? local(lesson.goal) : t("Draw a disk step by step. Use the same drawing to discover constants and variables.", "Dessine un disque étape par étape. Utilise ce même dessin pour découvrir les constantes et les variables.")}</p>
+ <p>${showRecap ? t("Review searches and revisit your chapter projects.", "Revois les recherches et retrouve tes projets de fin de chapitre.") : started ? local(lesson.goal) : t("Draw a disk step by step. Use the same drawing to discover constants and variables.", "Dessine un disque étape par étape. Utilise ce même dessin pour découvrir les constantes et les variables.")}</p>
  <div class="welcome-action"><a class="begin" href="${showRecap ? chapter.recap : url(next)}">${action} <span>→</span></a>
  ${showRecap ? "" : `<span>${lessonNumber(lesson)} · ${local(lesson.title)}</span>`}</div>
  </div>
- <img src="${chapter.number === 1 ? compass : chapter.number === 2 ? fork : chapter.number === 3 ? cycle : grid}" alt="">
+ <img src="${[compass, fork, cycle, grid, modulesArt, sortArt, searchArt][chapter.number - 1]}" alt="">
  </div>
  <div class="contents-title"><h2>${t("Course overview", "Sommaire du cours")}</h2><span>${count(path)} / ${path.length} ${t("steps", "étapes")}<progress max="${path.length}" value="${count(path)}" aria-label="${t("Course progress", "Progression du cours")}"></progress></span></div>
  ${chapters
@@ -100,20 +115,15 @@ function overview() {
      const icon =
        l.id === "project"
          ? "&lt;/&gt;"
-         : c.number === 4
-           ? ["[i]", "7", "▦", "Σ"][index]
-           : c.number === 3
-             ? ["↦", "↻", "⟳"][index]
-             : c.number === 2
-               ? ["Si", "÷", "±"][index]
-               : [
-                   '<svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="2"><circle cx="25" cy="25" r="18" stroke-dasharray="3 3"/><path d="M25 25h18a18 18 0 1 1-18-18" fill="#bfe8b4"/><circle cx="25" cy="25" r="3" fill="#f4b76c"/></svg>',
-                   "π",
-                   '<svg viewBox="0 0 50 50" stroke="currentColor" stroke-width="2" fill="none"><rect x="8" y="11" width="34" height="28" rx="6"/><path d="M9 20h32M16 15.5h3M23 15.5h3M16 29h18M29 24l5 5-5 5"/></svg>',
-                   "01",
-                   "⇄",
-                   "ƒ",
-                 ][index];
+         : (chapterIcons[c.number]?.[index] ??
+           [
+             '<svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="2"><circle cx="25" cy="25" r="18" stroke-dasharray="3 3"/><path d="M25 25h18a18 18 0 1 1-18-18" fill="#bfe8b4"/><circle cx="25" cy="25" r="3" fill="#f4b76c"/></svg>',
+             "π",
+             '<svg viewBox="0 0 50 50" stroke="currentColor" stroke-width="2" fill="none"><rect x="8" y="11" width="34" height="28" rx="6"/><path d="M9 20h32M16 15.5h3M23 15.5h3M16 29h18M29 24l5 5-5 5"/></svg>',
+             "01",
+             "⇄",
+             "ƒ",
+           ][index]);
      return `<a class="lesson-row${l.id === "project" ? " final-project" : ""}" href="${url(resume(progress, l.steps))}">
  <span class="lesson-icon" aria-hidden="true">${icon}</span>
  <span class="row-title"><strong><small>${lessonNumber(l)}</small> ${local(l.title)}</strong><span>${local(l.goal)}</span></span>
@@ -230,6 +240,7 @@ function lessonView(id: StepId) {
   )) {
     button.onclick = () => {
       const index = Number(button.dataset.pick);
+      const before = current.position;
       if (id === "radius" && done) replay = !replay;
       else pick(id, current, index);
       update(
@@ -237,7 +248,20 @@ function lessonView(id: StepId) {
           ? `[data-pick="${index}"]`
           : undefined,
       );
+      if (isMission(id) && before !== current.position) {
+        animateMove(root, id, current.position);
+      }
     };
+  }
+  if (done && (id === "sortRace" || id === "searchRace" || id === "combine")) {
+    running = new AbortController();
+    mountLab(
+      root.querySelector(".method-lab")!,
+      id,
+      current,
+      running.signal,
+      () => saveProgress(progress),
+    );
   }
   function clearMistake() {
     if (current.mistake === undefined) return;
@@ -417,6 +441,10 @@ function lessonView(id: StepId) {
     };
 }
 
+function review(number: number) {
+  const { title, lines } = reviews[number]!;
+  return `<h1 tabindex="-1">${local(title)}</h1><div class="stage summary-code">${lines.map(([code, text]) => `<code>${code}</code><p>${local(text)}</p>`).join("")}</div>`;
+}
 function recap(chapter: Chapter) {
   document.title = t("Chapter recap", "Bilan du chapitre") + " · Algorithme";
   const remaining = chapter.steps.find((k) => !progress.attempts[k]?.completed);
@@ -438,19 +466,21 @@ function recap(chapter: Chapter) {
  <div class="stage">${recapVisual()}<p>${t("Pi stayed at 3.14. The radius r held 2, then 5. Its type stayed entier.", "Pi est restée à 3.14. Le rayon r a contenu 2 puis 5. Son type est resté entier.")}</p>
  <div class="summary-code"><code>Lire(n) → n ← n + 1 → Écrire(n)</code><p>${t("Read a value, update the variable, then display it. Entering 8 gives 9.", "Lis une valeur, modifie la variable puis affiche-la. Si tu saisis 8, tu obtiens 9.")}</p>
  <code>Sous_chaine("banane", 2, 5) → "nan"</code><p>${t("The slice includes position 2 and stops before position 5.", "L’extrait commence à la position 2 et s’arrête avant la position 5.")}</p></div></div>`
-     : chapter.number === 4
-       ? `<h1 tabindex="-1">${t("From a week to a matrix", "D’une semaine à une matrice")}</h1>
+     : reviews[chapter.number]
+       ? review(chapter.number)
+       : chapter.number === 4
+         ? `<h1 tabindex="-1">${t("From a week to a matrix", "D’une semaine à une matrice")}</h1>
  <p class="lede">${t("Each cell holds one value of the declared type. The TDO can describe an array directly or refer to a type in the TDNT.", "Chaque case contient une valeur du type déclaré. Le TDO peut décrire directement un tableau ou reprendre un type défini dans le TDNT.")}</p>
  <div class="stage summary-code">
  <code>T[0] … T[6]</code><p>${t("One index selects one of seven days. The seven course prices add up to 81965.", "Un indice désigne un jour parmi sept. La somme des sept prix du cours vaut 81965.")}</p>
  <code>T[i,j] · 0 ≤ i ≤ 4 · 0 ≤ j ≤ 6</code><p>${t("Use the product row first, then the day column. The inner loop restarts at 0 for every product.", "Indique la ligne du produit puis la colonne du jour. La boucle interne repart de 0 pour chaque produit.")}</p>
  <code>Pour i de 6 à 0 Pas -1 Faire</code><p>${t("Visiting the indices in reverse leaves the stored prices unchanged.", "Parcourir les indices en sens inverse conserve les prix dans leurs cases.")}</p></div>`
-       : chapter.number === 3
-         ? `<h1 tabindex="-1">${t("When does the loop stop?", "Quand la boucle s’arrête-t-elle ?")}</h1>
+         : chapter.number === 3
+           ? `<h1 tabindex="-1">${t("When does the loop stop?", "Quand la boucle s’arrête-t-elle ?")}</h1>
  <div class="stage summary-code"><code>Pour i de 1 à n - 1 Faire</code><p>${t("A known range lets you visit each possible divisor. For 6 the proper divisors sum to 6.", "Une plage connue permet de visiter chaque diviseur possible. Pour 6, la somme des diviseurs propres vaut 6.")}</p>
  <code>Répéter … Jusqu'à n > 0</code><p>${t("Read at least once and stop when the value is positive.", "Lis au moins une fois et arrête-toi dès que la valeur est positive.")}</p>
  <code>Tant que Pos(" ", ch) ≠ -1 Faire</code><p>${t("Check before each deletion. With no spaces, the body runs zero times.", "Teste avant chaque suppression. Sans espace, la boucle fait zéro tour.")}</p></div>`
-         : `<h1 tabindex="-1">${t("Which branch runs?", "Quelle branche s’exécute ?")}</h1>
+           : `<h1 tabindex="-1">${t("Which branch runs?", "Quelle branche s’exécute ?")}</h1>
  <p class="lede">${t("Si tests a boolean. A false test skips the body. Sinon gives an alternative. Sinon Si checks another condition only when earlier tests failed.", "Si évalue un booléen. Si le test est faux, le traitement est ignoré. Sinon propose une alternative. Sinon Si évalue une autre condition uniquement si les tests précédents ont échoué.")}</p>
  <div class="stage summary-code"><code>Si n MOD 2 = 0 Alors</code><p>${t("Zero passes this test because its remainder is zero.", "Zéro vérifie cette condition car son reste est nul.")}</p>
  <code>Si n &lt; 0 Alors … Sinon Si n > 0 Alors … Sinon … Fin Si</code><p>${t("Only the first matching branch runs. Test −1, 0 and 1 to check all three outcomes.", "Seule la première branche qui convient s’exécute. Teste −1, 0 et 1 pour vérifier les trois résultats.")}</p></div>`

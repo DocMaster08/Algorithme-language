@@ -1,3 +1,5 @@
+import { isMission } from "./chapters.js";
+import { missionView, missionFeedback } from "./mission-view.js";
 import { isArrayStep } from "./array-steps.js";
 import { arrayActivity, arrayPrompt } from "./arrays.js";
 import { loopActivity, loopPrompt, isLoop } from "./loops.js";
@@ -16,6 +18,7 @@ export function feedback(id: StepId, attempt: Attempt, replay: boolean) {
   const step: Step = steps[id];
   if (replay) return local(step.start);
   if (finished(id, attempt)) return local(step.success);
+  if (isMission(id)) return missionFeedback(id, attempt);
   if (attempt.mistake !== undefined) {
     if (id === "draw" && attempt.mistake === 0)
       return t(
@@ -147,6 +150,7 @@ export function activity(
   initial: number,
 ) {
   if (isProject(id)) throw new Error("Projects use the full editor");
+  if (isMission(id)) return missionView(id, attempt);
   if (isArrayStep(id)) return arrayActivity(id, attempt);
   if (isLoop(id)) return loopActivity(id, attempt);
   if (isConditional(id)) return conditionalActivity(id, attempt);

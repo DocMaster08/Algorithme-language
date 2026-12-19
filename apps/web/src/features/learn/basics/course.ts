@@ -1,3 +1,11 @@
+import {
+  moduleSteps,
+  sortSteps,
+  searchSteps,
+  moduleLessons,
+  sortLessons,
+  searchLessons,
+} from "./chapters.js";
 import { arraySteps } from "./array-steps.js";
 import { loopSteps } from "./loop-steps.js";
 import { projectSteps, type ProjectId } from "./projects.js";
@@ -296,6 +304,12 @@ export const steps = {
   tally: projectSteps.tally,
   ...arraySteps,
   reverseWeek: projectSteps.reverseWeek,
+  ...moduleSteps,
+  factorialSum: projectSteps.factorialSum,
+  ...sortSteps,
+  orderFive: projectSteps.orderFive,
+  ...searchSteps,
+  firstMatch: projectSteps.firstMatch,
 } satisfies Record<string, Step>;
 export type StepId = keyof typeof steps;
 export interface Lesson {
@@ -515,6 +529,21 @@ export const chapters = [
   ),
   chapter(3, ["Loops", "Les structures itératives"], loops),
   chapter(4, ["Arrays", "Les tableaux"], arrays),
+  chapter(
+    5,
+    ["Subprograms", "Les sous-programmes"],
+    [...moduleLessons, project("factorialSum")],
+  ),
+  chapter(
+    6,
+    ["Sorting algorithms", "Les algorithmes de tri"],
+    [...sortLessons, project("orderFive")],
+  ),
+  chapter(
+    7,
+    ["Search algorithms", "Les algorithmes de recherche"],
+    [...searchLessons, project("firstMatch")],
+  ),
 ];
 export type Chapter = (typeof chapters)[number];
 export const lessons = chapters.flatMap((c) => c.lessons);
