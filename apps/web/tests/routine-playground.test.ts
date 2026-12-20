@@ -11,6 +11,8 @@ import {
 } from "@algo/core";
 import {
   createFields,
+  argument,
+  generateSample,
   generate,
   parseCall,
   paste,
@@ -165,13 +167,16 @@ it("maps diagnostics back to a school table and to the original body", () => {
   expect(error.ok).toBe(false);
   if (!error.ok) expect(bad.mapSpan(error.diagnostic.span).row).toBe(1);
 });
-it("reports unsupported pointer parameters without hiding useful routines", () => {
+it("discovers allocated pointer inputs alongside other routines", () => {
   const lib = ok(
     compileRoutines(
       "Procédure Observe(p: ^Entier)\nDébut\n Écrire(1)\nFin\nFonction Test(): Entier\nDébut\n Retourner 2\nFin",
     ),
   );
-  expect(lib.signatures[0]?.unsupported).toBeTruthy();
+  expect(lib.signatures[0]?.parameters[0]).toMatchObject({
+    pointer: true,
+    primitive: "ENTIER",
+  });
   expect(lib.signatures[1]?.unsupported).toBeUndefined();
 });
 const vector: ParameterInfo = {
@@ -286,4 +291,254 @@ Fin`),
     expect(change.before.entries[2]).toEqual({ index: "3,5", value: "3" });
     expect(change.after.entries[2]).toEqual({ index: "3,5", value: "4" });
   }
+});
+
+describe.each(["school", "university"] as const)(
+  "structured routines · %s",
+  (edition) => {
+    const named = (title: string) =>
+      example(
+        edition,
+        routineExamples(edition === "school").findIndex(
+          (e) => e.title === title,
+        ),
+      );
+    it("generates and runs every structured example", async () => {
+      for (const ex of routineExamples(edition === "school").slice(4, -1)) {
+        const library = named(ex.title);
+        for (const sig of library.signatures) {
+          const args = createFields(structuredClone(sig)).map(argument);
+          ok(await library.invoke({ name: sig.name, args }, io));
+        }
+      }
+    });
+    it("preserves named record fields, quoting, and copy semantics", async () => {
+      const lib = named("Student record");
+      const { changes } = await call(lib, 'Bonus({note:12.5, nom:"A, B"})');
+      expect(changes[0]!.before.entries).toEqual([
+        { index: ".nom", value: "A, B" },
+        { index: ".note", value: "12.5" },
+      ]);
+      expect(changes[0]!.after.entries[1]!.value).toBe("13.5");
+      expect(() => parseCall(lib.signatures, "Bonus({note:2})")).toThrow(/nom/);
+      expect(() =>
+        parseCall(lib.signatures, 'Bonus({note:2,nom:"A",note:1})'),
+      ).toThrow(/Duplicate/);
+    });
+    it("runs Allouer for nil and mutates allocated cells", async () => {
+      const lib = named("Allocate a pointer");
+      for (const [value, expected] of [
+        ["nil", "1"],
+        ["14", "15"],
+      ]) {
+        const ref = (await call(lib, "Incrementer(" + value + ")")).changes[0]!;
+        expect(ref.before.entries[0]!.value).toBe(value);
+        expect(ref.after.entries[0]!.value).toBe(expected);
+      }
+    });
+    it("reports mutation through a pointer passed by value and release through an alias", async () => {
+      const lib = ok(
+        compileRoutines(
+          `Procédure Maj(p: ^Entier)
+Début
+ p^ ← 7
+Fin
+Procédure Retirer(p: ^Entier)
+Début
+ Libérer(p)
+Fin`,
+          edition,
+        ),
+      );
+      expect(
+        (await call(lib, "Maj(2)")).changes[0]?.after.entries[0]?.value,
+      ).toBe("7");
+      expect(
+        (await call(lib, "Retirer(2)")).changes[0]?.after.entries[0]?.value,
+      ).toBe("released");
+    });
+    it("creates a linked list from a vector, including nil", async () => {
+      const lib = named("Linked list");
+      for (const empty of ["nil", "[]"])
+        expect(
+          (await call(lib, "Compter(" + empty + ")")).returned!.entries[0]
+            ?.value,
+        ).toBe("0");
+      const ref = (await call(lib, "Ajouter([3,5], 1)")).changes[0]!;
+      expect(ref.before.entries.map((e) => e.value)).toEqual(["3", "5", "nil"]);
+      expect(ref.after.entries.map((e) => e.value)).toEqual([
+        "1",
+        "3",
+        "5",
+        "nil",
+      ]);
+      expect(ref.after.chain?.slice(1)).toEqual(ref.before.chain);
+      const text = Array.from({ length: 1000 }, (_, i) => i).join(",");
+      expect(
+        (await call(lib, "Compter([" + text + "])")).returned!.entries[0]
+          ?.value,
+      ).toBe("1000");
+    });
+    it("follows declared names in multi-field lists and terminates snapshots on cycles", async () => {
+      const lib = ok(
+        compileRoutines(
+          `Type
+ Cellule = Enregistrement
+    nom: Chaîne
+    prix: Entier
+    lien: ^Cellule
+ Fin Enregistrement
+Procédure Boucle(Var p: ^Cellule)
+Début
+ p^.lien ← p
+Fin`,
+          edition,
+        ),
+      );
+      const ref = (
+        await call(lib, 'Boucle([{nom:"A",prix:3},{nom:"B",prix:6}])')
+      ).changes[0]!;
+      expect(ref.before.entries).toContainEqual({
+        index: "#2.nom",
+        value: "B",
+      });
+      expect(ref.after.entries.at(-1)?.value).toBe("↩ #1");
+    });
+    it("links N to the allocation length and checks actual dynamic bounds", async () => {
+      const lib = named("Dynamic array");
+      const fields = createFields(lib.signatures[0]!);
+      fields[0]!.nil = true;
+      syncLinks(fields);
+      expect(fields[1]!.cells).toEqual(["0"]);
+      const ref = (await call(lib, "Doubler([5,6],2)")).changes[0]!;
+      expect(ref.after.entries).toContainEqual({ index: "^[2]", value: "12" });
+      await expect(call(lib, "Doubler([5],2)")).rejects.toThrow(
+        /out of bounds/,
+      );
+      await expect(call(lib, "Doubler(nil,1)")).rejects.toThrow(/nil/);
+    });
+    it("reads multiline text with a fresh file cursor on each invocation", async () => {
+      const lib = named("Read a text file");
+      const fields = createFields(lib.signatures[0]!);
+      fields[0]!.cells = ["a\r\nb\n"];
+      for (let i = 0; i < 2; i++) {
+        const output: string[] = [];
+        const result = ok(
+          await lib.invoke(
+            { name: "Lignes", args: fields.map(argument) },
+            { ...io, writeLine: (line) => output.push(line) },
+          ),
+        );
+        expect(result.returned!.entries[0]!.value).toBe("2");
+        expect(output).toEqual(["a", "b"]);
+      }
+    });
+    it("supports reading records and writing typed values", async () => {
+      const lib = named("File of records");
+      const result = await call(
+        lib,
+        'TotalPrix([{nom: "X", prix: 10},{nom:"Y",prix:4}])',
+      );
+      expect(result.returned!.entries[0]?.value).toBe("14");
+      const write = ok(
+        compileRoutines(
+          `Procédure Ajout(Var f:Fichier de Entier)
+Début
+ Écrire(f,42)
+ Fermer(f)
+Fin`,
+          edition,
+        ),
+      );
+      const { fields } = parseCall(write.signatures, "Ajout([1,2])");
+      for (const mode of ["append", "write"] as const) {
+        fields[0]!.file = { path: "notes.dat", mode };
+        const result = ok(
+          await write.invoke({ name: "Ajout", args: fields.map(argument) }, io),
+        );
+        expect(
+          result.changes.at(-1)!.after.entries.map((e) => e.value),
+        ).toEqual(mode === "append" ? ["1", "2", "42"] : ["42"]);
+      }
+    });
+    it("exposes seeded closed files to Ouvrir and keeps outputs after Fermer", async () => {
+      const lib = ok(
+        compileRoutines(
+          `Procédure Copie(Var f:Fichier Texte)
+Var
+ g: Fichier Texte
+ s: Chaîne
+Début
+ Ouvrir("in.txt",f,"r")
+ Lire_ligne(f,s)
+ Fermer(f)
+ Ouvrir("out.txt",g,"w")
+ Écrire_nl(g,s)
+ Fermer(g)
+Fin`,
+          edition,
+        ),
+      );
+      const { fields } = parseCall(lib.signatures, 'Copie("Bonjour")');
+      fields[0]!.file = { path: "in.txt", mode: "closed" };
+      const result = ok(
+        await lib.invoke({ name: "Copie", args: fields.map(argument) }, io),
+      );
+      expect(
+        result.changes.find((c) => c.file && c.name === "out.txt")!.after
+          .entries[0]?.value,
+      ).toBe("Bonjour\n");
+    });
+  },
+);
+it("passes arrays of records and returns nested records with pointer fields", async () => {
+  const lib = ok(
+    compileRoutines(`Type
+ Point = Enregistrement
+  x: Entier
+  y: ^Entier
+ Fin Enregistrement
+ Bloc = Enregistrement
+  origine: Point
+ Fin Enregistrement
+ Tab = Tableau [2..3] de Bloc
+Fonction Premier(T:Tab): Bloc
+Début
+ Retourner T[2]
+Fin`),
+  );
+  const result = await call(
+    lib,
+    "Premier([{origine:{x:9007199254740995,y:4}}])",
+  );
+  expect(result.returned!.entries).toEqual([
+    { index: ".origine.x", value: "9007199254740995" },
+    { index: ".origine.y^", value: "4" },
+  ]);
+  expect(() =>
+    generateSample(lib.signatures[0]!.parameters[0]!, [3]),
+  ).toThrow();
+});
+
+it("can seed text by name without passing a file handle", async () => {
+  const lib = ok(
+    compileRoutines(`Fonction Premier(nom: Chaîne): Chaîne
+Var
+ f: Fichier Texte
+ ch: Chaîne
+Début
+ Ouvrir(nom,f,"r")
+ Lire_ligne(f,ch)
+ Fermer(f)
+ Retourner ch
+Fin`),
+  );
+  const req = { name: "Premier", args: [{ shape: [], cells: ["in.txt"] }] };
+  const fixture = { path: "in.txt", text: "hello\nthere" };
+  const result = ok(await lib.invoke({ ...req, textFiles: [fixture] }, io));
+  expect(result.returned!.entries[0]?.value).toBe("hello");
+  expect(
+    (await lib.invoke({ ...req, textFiles: [fixture, fixture] }, io)).ok,
+  ).toBe(false);
+  expect((await lib.invoke(req, io)).ok).toBe(false);
 });

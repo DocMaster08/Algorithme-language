@@ -185,7 +185,7 @@ export function generate(
   return cells;
 }
 export function connections(fields: Field[], p: ParameterInfo): Link[] {
-  if (p.bounds.length || p.byReference) return [];
+  if (!p.primitive || p.pointer || p.bounds.length || p.byReference) return [];
   return fields.flatMap(({ parameter: q }, source) => {
     const result: Link[] = [];
     if (q.bounds.length) {
@@ -204,12 +204,102 @@ export function syncLinks(fields: Field[], pickAgain = false) {
     if (!link) continue;
     const target = fields[link.source]!;
     if (link.kind === "item") {
-      if (pickAgain || !target.cells.includes(f.cells[0]!))
+      if (target.nil) f.cells[0] = "";
+      else if (pickAgain || !target.cells.includes(f.cells[0]!))
         f.cells[0] =
           target.cells[Math.floor(Math.random() * target.cells.length)] ?? "";
-    } else f.cells[0] = String(target.shape[link.kind === "columns" ? 1 : 0]);
+    } else
+      f.cells[0] = String(
+        target.nil ? 0 : target.shape[link.kind === "columns" ? 1 : 0],
+      );
   }
 }
+function initialShape(p: ParameterInfo, hasSize = false) {
+  return p.bounds.map((_, i) => {
+    const max = limit(p, i);
+    if (p.item || p.file || p.list) return Math.min(max, 3);
+    if (!hasSize && max <= (p.bounds.length === 1 ? 64 : 10)) return max;
+    return Math.min(max, p.bounds.length === 1 ? 6 : 3);
+  });
+}
+export function defaultSettings(p: ParameterInfo): Settings {
+  return {
+    min: 1,
+    max: p.bounds.length ? 50 : 8,
+    unique: false,
+    pattern: "random",
+  };
+}
+
+function budget() {
+  let left = MAX_SAMPLE_CELLS;
+  return (n: number) => {
+    left -= n;
+    if (left < 0)
+      throw Error(
+        "Use at most " +
+          MAX_SAMPLE_CELLS +
+          " values per argument, including record fields.",
+      );
+  };
+}
+export function generateSample(
+  p: ParameterInfo,
+  shape = initialShape(p),
+  settings = defaultSettings(p),
+  consume = budget(),
+): ArgumentSample {
+  const count = validateShape(p, shape);
+  const sample: ArgumentSample = { shape, cells: [] };
+  if (p.nilOnly) return { ...sample, nil: true };
+  if (p.file)
+    sample.file = {
+      path: p.name + (p.file === "text" ? ".txt" : ".dat"),
+      mode: "read",
+    };
+  const child = (q: ParameterInfo) =>
+    generateSample(q, initialShape(q), defaultSettings(q), consume);
+  if (p.file === "text") {
+    consume(1);
+    sample.cells = [
+      Array.from({ length: 3 }, () =>
+        String(1 + Math.floor(Math.random() * 20)),
+      ).join("\n"),
+    ];
+  } else if (p.item)
+    sample.children = Array.from({ length: count }, () => child(p.item!));
+  else if (p.members) sample.children = p.members.map(child);
+  else if (p.target) sample.children = [child(p.target)];
+  else {
+    consume(count);
+    sample.cells = generate(p, shape, settings);
+  }
+  return sample;
+}
+export function updateSample(field: Field, sample: ArgumentSample) {
+  const file = field.file;
+  Object.assign(field, sample);
+  if (file) field.file = file;
+  if (!sample.nil) delete field.nil;
+}
+
+// Strip editor metadata, including nested controls, before crossing the worker boundary.
+export function argument({
+  shape,
+  cells,
+  children,
+  nil,
+  file,
+}: ArgumentSample): ArgumentSample {
+  return {
+    shape,
+    cells,
+    ...(children ? { children: children.map(argument) } : {}),
+    ...(nil ? { nil } : {}),
+    ...(file ? { file } : {}),
+  };
+}
+
 const sizeName =
   /^((n|m|taille|nb|len|size)\d*|l|c|lignes?|colonnes?|rows?|cols?)$/i;
 export function createFields(routine: RoutineInfo): Field[] {
@@ -221,31 +311,11 @@ export function createFields(routine: RoutineInfo): Field[] {
       !p.byReference &&
       sizeName.test(p.name),
   );
-  const fields = routine.parameters.map((parameter): Field => {
-    const shape = parameter.bounds.map((_, i) => {
-      const max = limit(parameter, i);
-      return Math.min(
-        max,
-        !hasSize && max <= (parameter.bounds.length === 1 ? 64 : 10)
-          ? max
-          : parameter.bounds.length === 1
-            ? 6
-            : 3,
-      );
-    });
-    const settings: Settings = {
-      min: 1,
-      max: shape.length ? 50 : 8,
-      unique: false,
-      pattern: "random",
-    };
-    return {
-      shape,
-      parameter,
-      cells: generate(parameter, shape, settings),
-      settings,
-    };
-  });
+  const fields = routine.parameters.map((parameter): Field => ({
+    parameter,
+    settings: defaultSettings(parameter),
+    ...generateSample(parameter, initialShape(parameter, hasSize)),
+  }));
   const sizes = fields.map((f) => f.parameter.name.toLowerCase());
   for (const [i, f] of fields.entries()) {
     const options = connections(fields, f.parameter);
@@ -286,8 +356,8 @@ function parts(text: string, separator: RegExp): string[] {
       continue;
     }
     if (c === '"' || c === "'") quote = c;
-    else if (c === "[") depth++;
-    else if (c === "]") depth--;
+    else if (c === "[" || c === "{") depth++;
+    else if (c === "]" || c === "}") depth--;
     else if (!depth && separator.test(c)) {
       const piece = text.slice(start, i).trim();
       if (piece) result.push(piece);
@@ -317,13 +387,67 @@ function scalar(s: string) {
   if (s.startsWith("'") && s.endsWith("'")) return s.slice(1, -1);
   return s;
 }
-export function paste(p: ParameterInfo, text: string): ArgumentSample {
+export function paste(
+  p: ParameterInfo,
+  text: string,
+  consume = budget(),
+): ArgumentSample {
   const s = text.trim();
+  if ((p.pointer || p.list) && /^(nil|null)$/i.test(s)) {
+    if (p.list)
+      return { shape: [0], cells: [], ...(p.item ? { children: [] } : {}) };
+    return { ...generateSample(p), nil: true };
+  }
+  if (p.nilOnly) throw Error("Use nil for a recursive branch.");
+  if (p.target)
+    return { shape: [], cells: [], children: [paste(p.target, s, consume)] };
+  if (p.members) {
+    if (!s.startsWith("{") || !s.endsWith("}"))
+      throw Error("Enter a record with named fields in braces.");
+    const entries = new Map<string, string>();
+    for (const pair of parts(s.slice(1, -1), /,/)) {
+      const split = parts(pair, /:/);
+      if (split.length !== 2) throw Error("Give each field a name and value.");
+      const key = scalar(split[0]!).toLowerCase();
+      if (entries.has(key)) throw Error("Duplicate field " + key + ".");
+      entries.set(key, split[1]!);
+    }
+    const children = p.members.map((member) => {
+      const key = member.name.toLowerCase();
+      const val = entries.get(key);
+      if (val === undefined)
+        throw Error("Supply a value for " + member.name + ".");
+      entries.delete(key);
+      return paste(member, val, consume);
+    });
+    if (entries.size)
+      throw Error("Unknown field " + entries.keys().next().value + ".");
+    return { shape: [], cells: [], children };
+  }
+  if (p.item) {
+    const matrix = p.bounds.length === 2;
+    const rows = matrix
+      ? parts(unbox(s), /,/).map((r) => parts(unbox(r), /,/))
+      : [parts(unbox(s), /[,;\n]/)];
+    const width = rows[0]?.length ?? 0;
+    if (rows.some((r) => r.length !== width))
+      throw Error("Every row needs the same number of columns.");
+    const shape = matrix ? [rows.length, width] : [width];
+    validateShape(p, shape);
+    return {
+      shape,
+      cells: [],
+      children: rows.flat().map((v) => paste(p.item!, v, consume)),
+    };
+  }
   const row = (value: string) => {
     const line = unbox(value);
     return parts(line, line.includes(",") ? /,/ : /\s/).map(scalar);
   };
-  if (!p.bounds.length) return { shape: [], cells: [scalar(s)] };
+  if (!p.bounds.length) {
+    consume(1);
+    return { shape: [], cells: [scalar(s)] };
+  }
   const matrix = p.bounds.length === 2;
   let rows: string[][];
   if (!matrix) rows = [parts(unbox(s), /[;\n]/).flatMap(row)];
@@ -334,7 +458,7 @@ export function paste(p: ParameterInfo, text: string): ArgumentSample {
   if (rows.some((r) => r.length !== width))
     throw Error("Every row needs the same number of columns.");
   const shape = matrix ? [rows.length, width] : [width];
-  validateShape(p, shape);
+  consume(validateShape(p, shape));
   return { shape, cells: rows.flat() };
 }
 
@@ -354,13 +478,15 @@ export function parseCall(signatures: RoutineInfo[], text: string) {
     );
   const fields = createFields(routine);
   fields.forEach((f, i) => {
-    Object.assign(f, paste(f.parameter, values[i]!));
+    updateSample(f, paste(f.parameter, values[i]!));
   });
   fields.forEach((f) => {
     if (
       f.link &&
       Number(f.cells[0]) !==
-        fields[f.link.source]?.shape[f.link.kind === "columns" ? 1 : 0]
+        (fields[f.link.source]?.nil
+          ? 0
+          : fields[f.link.source]?.shape[f.link.kind === "columns" ? 1 : 0])
     )
       delete f.link;
   });
