@@ -88,6 +88,10 @@ The 3ème SI course includes 132 steps across ten chapters. Each chapter ends wi
 
 The Faculté collection adapts TD1–TD4, linked lists and stacks, with an extra queue exercise. The Bac problems adapt selected questions from Tunisian Sciences de l’informatique exams. Links in each problem open scans from the [Devoirat archive](https://www.devoirat.net/examens-bac-tunisie/). Input limits and output formats are specific to these coding exercises.
 
+### Generate challenges from an exercise
+
+Choose **Challenges → Paste exercise**, select a V1 or V2 track and paste the shared instructions and questions. Use the hosted Groq assistant with a free-tier server key, run Ollama locally, or copy the prompt to a free assistant. Each question has its own reference checks and saved progress under **Local exercises**. See [assistant setup and privacy](docs/EXERCISE-ASSISTANT.md).
+
 ### Local exercises
 
 Go to **Challenges → Local exercises**. Choose **V1 · Recursion** to write a function or **V2 · Var array** to update an array without a caller. Try the first example with **Run code**, then choose **Check all cases**. To author your own, paste JSON or open a local file and select **Check and open**. [See the definition format and examples](docs/CHALLENGE-ENGINE.md).

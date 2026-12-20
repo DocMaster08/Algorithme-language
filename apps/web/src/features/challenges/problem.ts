@@ -1,3 +1,4 @@
+import { openLocal } from "./local.js";
 import { routineTask } from "./routine-task.js";
 import { splitDeclarations } from "@algo/core";
 import { local, t } from "../learn/journal.js";
@@ -88,6 +89,13 @@ export function problem(
  <button class="primary" value="show">${t("Show solution", "Voir la solution")}</button></div>
  </form></dialog>`;
   if (p.localExercise) {
+    if (p.id.startsWith("local.ai-")) {
+      const other = document.createElement("button");
+      other.className = "plain";
+      other.textContent = t("Other questions", "Autres questions");
+      other.onclick = () => openLocal(root);
+      root.querySelector(".crumb-line")!.firstElementChild!.after(other);
+    }
     const guidance = root.querySelector(".io-guide")!;
     guidance.textContent =
       t(

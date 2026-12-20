@@ -1,0 +1,58 @@
+import { messages, responseFormat, type RequestData } from "./contract.js";
+
+export const api = "/api/exercises";
+export type Provider = "groq" | "ollama" | "manual";
+
+export async function generate(
+  provider: Exclude<Provider, "manual">,
+  data: RequestData,
+  signal: AbortSignal,
+): Promise<string> {
+  const local = provider === "ollama";
+  const url = local ? "http://localhost:11434/api/chat" : api;
+  const body = local
+    ? {
+        model: "qwen2.5-coder:7b",
+        stream: false,
+        format: responseFormat(data),
+        messages: messages(data).map((m) =>
+          m.role === "system"
+            ? {
+                ...m,
+                content:
+                  m.content +
+                  "\nJSON Schema\n" +
+                  JSON.stringify(responseFormat(data)),
+              }
+            : m,
+        ),
+        options: { temperature: 0.1, num_ctx: 12288, num_predict: 6000 },
+      }
+    : data;
+  const timeout = AbortSignal.timeout(local ? 600000 : 55000);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      signal: AbortSignal.any([signal, timeout]),
+      redirect: "error",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw Error(timeout.aborted ? "timeout" : local ? "local" : "network");
+  }
+  const reply = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (local) throw Error("local");
+    if (response.status === 429) throw Error("quota");
+    if (response.status === 503) throw Error("disabled");
+    if (reply?.error === "size") throw Error("large");
+    if (response.status === 504) throw Error("timeout");
+    throw Error("provider");
+  }
+  if (!local) return JSON.stringify(reply);
+  if (reply?.done_reason === "length") throw Error("large");
+  if (typeof reply?.message?.content !== "string") throw Error("format");
+  return reply.message.content;
+}
