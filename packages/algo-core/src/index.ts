@@ -163,3 +163,54 @@ export {
   localScopes,
   type DeclarationRow,
 } from "./declarations.js";
+
+import {
+  prepareRoutines,
+  type Invocation,
+  type InvocationResult,
+  type RoutineInfo,
+} from "./runtime/routines.js";
+export {
+  MAX_SAMPLE_CELLS,
+  type ArgumentSample,
+  type Invocation,
+  type InvocationResult,
+  type ParameterInfo,
+  type RoutineInfo,
+  type Snapshot,
+} from "./runtime/routines.js";
+export interface RoutineLibrary {
+  signatures: RoutineInfo[];
+  invoke(
+    request: Invocation,
+    io: InterpreterIO,
+  ): Promise<Result<InvocationResult>>;
+}
+/** Compile standalone routines and shared declarations without a main algorithm. */
+export function compileRoutines(
+  source: string,
+  edition: Edition = "university",
+): Result<RoutineLibrary> {
+  return checked(() => {
+    const school = edition === "school";
+    const program = new Parser(
+      new Lexer(source, school).scanTokens(),
+      school,
+    ).parseProgram(true);
+    const symbols = new SemanticAnalyzer().analyze(program, school);
+    const library = prepareRoutines(program, symbols, school);
+    return {
+      signatures: library.signatures,
+      async invoke(request: Invocation, io: InterpreterIO) {
+        try {
+          return {
+            ok: true as const,
+            value: await library.invoke(request, io),
+          };
+        } catch (error) {
+          return failure(error);
+        }
+      },
+    };
+  });
+}

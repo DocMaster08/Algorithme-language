@@ -31,22 +31,25 @@ export function localScopes(source: string) {
 }
 
 // Only move complete declaration sections. Leave unfinished code in the editor.
-export function splitDeclarations(source: string) {
+export function splitDeclarations(source: string, routinesOnly = false) {
   const rows: DeclarationRow[] = [];
   const lines = source.split(/\r?\n/);
   const body: string[] = [];
-  for (let i = 0; i < lines.length; i++) {
+  for (let i = routinesOnly ? -1 : 0; i < lines.length; i++) {
+    // Standalone routines may start with shared declarations before the first header.
     const line = lines[i]!;
-    body.push(line);
-    const scope = header(line);
+    if (i >= 0) body.push(line);
+    const scope = i < 0 ? "" : header(line);
     if (scope === undefined) continue;
     const pending: DeclarationRow[] = [];
     const comments: string[] = [];
     let section = "";
     for (let j = i + 1; j < lines.length; j++) {
       const text = lines[j]!.trim();
-      const key = normalizeKeyword(text);
-      if (/^debut\b/.test(key)) {
+      const key = normalizeKeyword(text)
+        .replace(/^types$/, "type")
+        .replace(/^variables$/, "var");
+      if (/^debut\b/.test(key) || (i < 0 && header(text) !== undefined)) {
         if (section) {
           rows.push(...pending);
           body.push(...comments);
@@ -168,6 +171,7 @@ function constant(text: string) {
 export function assembleDeclarations(
   source: string,
   rows: readonly DeclarationRow[],
+  routinesOnly = false,
 ) {
   const lines: string[] = [];
   const origins: {
@@ -204,11 +208,7 @@ export function assembleDeclarations(
       .filter((r) => r.table === "TDNT")
       .map((r) => normalizeIdentifier(r.name)),
   );
-  for (const [index, line] of source.split("\n").entries()) {
-    append(line, index + 1);
-    sourceOffset += line.length + 1;
-    const scope = header(line);
-    if (scope === undefined) continue;
+  function insert(scope: string, index: number) {
     const local = entries.filter(
       (r) => normalizeIdentifier(r.scope) === normalizeIdentifier(scope),
     );
@@ -253,6 +253,14 @@ export function assembleDeclarations(
           append("    " + part, index + 1, i);
       }
     }
+  }
+  if (routinesOnly) insert("", 0);
+  for (const [index, line] of source.split("\n").entries()) {
+    append(line, index + 1);
+    sourceOffset += line.length + 1;
+    const scope = header(line);
+    if (scope === undefined) continue;
+    if (!routinesOnly || scope) insert(scope, index);
   }
   for (const row of entries)
     if (!used.has(row.i))

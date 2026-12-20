@@ -680,6 +680,40 @@ export class Interpreter {
     }
   }
 
+  /** Use ordinary call semantics, including value copies and Var aliases.
+   * Arguments are typed values, never interpolated into program text. */
+  async invoke(
+    name: DeclaredName,
+    args: readonly { type: AlgoType; value: Value }[],
+  ) {
+    const caller: Frame = { scopeName: "main", locals: new Map() };
+    const identifiers = args.map((arg, index) => {
+      const key = String(index);
+      caller.locals.set(key, local(arg.type, arg.value));
+      return {
+        kind: "Identifier" as const,
+        name: key,
+        normalizedName: key,
+        span: name.span,
+      };
+    });
+    const result = await this.call(
+      {
+        kind: "CallExpression",
+        callee: { kind: "Identifier", ...name },
+        arguments: identifiers,
+        span: name.span,
+      },
+      caller,
+    );
+    const after = await Promise.all(
+      identifiers.map((id) =>
+        readValue(caller.locals.get(id.name)!, name.span),
+      ),
+    );
+    return { result, after };
+  }
+
   private async call(
     expression: CallExpression,
     caller: Frame,

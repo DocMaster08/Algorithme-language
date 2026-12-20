@@ -23,6 +23,7 @@ export function declarationTables(
   changed: () => void,
   fr = false,
   routinesOnly = false,
+  playgroundRoutines = false,
 ) {
   const tr = (en: string, french: string) => (fr ? french : en);
   let scopes = localScopes(source);
@@ -31,7 +32,16 @@ export function declarationTables(
     for (const [field, row] of scopeFields) {
       field.hidden = !scopes.length && !row.scope;
       field.replaceChildren(
-        ...(routinesOnly ? [] : [new Option(tr("Main", "Principal"), "")]),
+        ...(routinesOnly
+          ? []
+          : [
+              new Option(
+                playgroundRoutines
+                  ? tr("Shared", "Partagé")
+                  : tr("Main", "Principal"),
+                "",
+              ),
+            ]),
       );
       for (const name of new Set([...scopes, row.scope])) {
         if (name) field.add(new Option(name, name));
@@ -64,7 +74,10 @@ export function declarationTables(
           name: "",
           definition: "",
           table,
-          scope: routinesOnly ? (scopes[0] ?? "") : "",
+          scope:
+            !types && (routinesOnly || playgroundRoutines)
+              ? (scopes[0] ?? "")
+              : "",
         });
         changed();
         draw();

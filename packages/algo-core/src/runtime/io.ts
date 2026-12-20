@@ -1,7 +1,7 @@
 import type { ExecutionObserver } from "./observer.js";
 import { RuntimeError } from "../diagnostics/runtime-error.js";
 import type { SourceSpan } from "../frontend/token.js";
-import type { AlgoType } from "../semantics/types.js";
+import type { AlgoType, PrimitiveAlgoType } from "../semantics/types.js";
 import type { Value } from "./values.js";
 
 export interface InterpreterIO {
@@ -36,6 +36,15 @@ export async function readInput(
       fr: "lire attend une autre valeur. Saisissez une ligne pour chaque valeur lue par le programme.",
     });
   }
+  return parseInput(line, type, span);
+}
+
+export function parseInput(
+  line: string,
+  type: PrimitiveAlgoType,
+  span: SourceSpan,
+  label?: string,
+): Value {
   const trimmed = line.trim();
   switch (type.name) {
     case "ENTIER":
@@ -63,6 +72,11 @@ export async function readInput(
     BOOLEEN: "vrai",
     CARACTERE: "a",
   }[type.name];
+  if (label)
+    throw new RuntimeError(
+      `${label} expects ${type.name.toLowerCase()}. Try ${example}.`,
+      span,
+    );
   throw new RuntimeError(
     `Invalid ${type.name.toLowerCase()} input in lire.`,
     span,

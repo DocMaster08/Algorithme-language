@@ -31,6 +31,8 @@ export function mountWorkspace(
     declarations?(): NonNullable<RunRequest["declarations"]> | undefined;
     markRow?(index: number | undefined): void;
     onChange?(draft: RunRequest, field: keyof RunRequest): void;
+    prepareRun?(draft: RunRequest): RunRequest | undefined;
+    onClear?(): void;
     onFinish?(result: RunResult, output: string, request: RunRequest): void;
   },
 ) {
@@ -173,6 +175,7 @@ export function mountWorkspace(
   }
 
   function clearOutput() {
+    options.onClear?.();
     options.markRow?.(undefined);
     clearIssue();
     output.textContent = "";
@@ -262,10 +265,13 @@ export function mountWorkspace(
     }
 
     clearOutput();
+    const draft = getDraft();
+    const request = options.prepareRun ? options.prepareRun(draft) : draft;
+    if (!request) return;
     emptyOutput.textContent = text.runningOutput;
     setStatus("running", text.running);
     const started = performance.now();
-    const request = getDraft();
+
     let resultOutput = "";
 
     try {
@@ -281,7 +287,7 @@ export function mountWorkspace(
           cancelExecution = undefined;
           if (result.kind === "done") {
             if (!output.textContent) {
-              emptyOutput.hidden = false;
+              emptyOutput.hidden = !!result.invocation;
               emptyOutput.textContent = text.noOutput;
               clearButton.disabled = false;
             }
@@ -422,6 +428,11 @@ export function mountWorkspace(
     load,
     getDraft,
     stop: stopRun,
+    resetOutput() {
+      stopRun();
+      clearOutput();
+      setStatus("ready", text.ready);
+    },
     showError,
     focusSource: () => source.focus(),
     dispose() {

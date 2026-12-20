@@ -2,6 +2,8 @@ import { Evidence } from "../grading/trace.js";
 import { wrapRoutines } from "../grading/routines.js";
 import {
   compile,
+  compileRoutines,
+  type InterpreterIO,
   run,
   assembleDeclarations,
   type Diagnostic,
@@ -30,7 +32,8 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
 
   try {
     const school =
-      data.declarations && assembleDeclarations(data.source, data.declarations);
+      data.declarations &&
+      assembleDeclarations(data.source, data.declarations, !!data.routine);
     function report(diagnostic: Diagnostic) {
       if (
         data.driver &&
@@ -71,21 +74,8 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
     }
     const edition = school ? "school" : "university";
     const source = school?.source ?? data.source;
-    const prepared = data.driver
-      ? wrapRoutines(source, data.driver, edition)
-      : { source };
-    if ("diagnostic" in prepared) {
-      report(prepared.diagnostic);
-      return;
-    }
-    const compilation = compile(prepared.source, edition);
-    if (!compilation.ok) {
-      report(compilation.diagnostic);
-      return;
-    }
-
     const observer = data.trace ? new Evidence() : undefined;
-    const result = await run(compilation.value.program, {
+    const io: InterpreterIO = {
       ...(observer ? { observer } : {}),
       readLine: async () => inputLines[nextInput++],
       writeLine(line) {
@@ -99,7 +89,31 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
         if (pending.length >= 2048 || performance.now() - lastFlush >= 50)
           flush();
       },
-    });
+    };
+    if (data.routine) {
+      const library = compileRoutines(source, edition);
+      if (!library.ok) return report(library.diagnostic);
+      if (data.routine === "inspect")
+        return post({ kind: "done", signatures: library.value.signatures });
+      const result = await library.value.invoke(data.routine, io);
+      flush();
+      if (!result.ok) return report(result.diagnostic);
+      return post({ kind: "done", invocation: result.value });
+    }
+    const prepared = data.driver
+      ? wrapRoutines(source, data.driver, edition)
+      : { source };
+    if ("diagnostic" in prepared) {
+      report(prepared.diagnostic);
+      return;
+    }
+    const compilation = compile(prepared.source, edition);
+    if (!compilation.ok) {
+      report(compilation.diagnostic);
+      return;
+    }
+
+    const result = await run(compilation.value.program, io);
 
     flush();
     if (result.ok) {

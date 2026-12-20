@@ -42,7 +42,16 @@
     <main>
       <div class="intro">
         <div>
-          <h1>Playground</h1>
+          <div class="mode-row">
+            <h1>Playground</h1>
+            <div class="edition" role="group" aria-label="Editor mode">
+              <button type="button" data-mode="full" aria-pressed="true">
+                Full program</button
+              ><button type="button" data-mode="routines" aria-pressed="false">
+                Routines only
+              </button>
+            </div>
+          </div>
           <p id="edition-note"></p>
         </div>
         <div class="playground-tools">
