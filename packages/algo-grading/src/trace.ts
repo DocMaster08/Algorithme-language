@@ -37,6 +37,8 @@ export class Evidence implements ExecutionObserver {
   private stack: Marks[] = [];
   private current: Marks = new Set();
   private calls: Call[] = [];
+  private argumentSizes: readonly number[] = [];
+  private written = new Set<string>();
   private outputMarks: Marks = new Set();
   private actions: Marks = new Set();
   private allocations = 0;
@@ -298,6 +300,7 @@ export class Evidence implements ExecutionObserver {
   }
   builtin(name: string) {
     this.current.add(name);
+    if (name === "alea") this.actions.add("random");
     if (name === "liberer") this.releases++;
     if (name === "pointer") this.actions.add("seek");
   }
@@ -310,7 +313,10 @@ export class Evidence implements ExecutionObserver {
       const marks = this.files.get(data) ?? new Set<string>();
       merge(marks, this.current);
       this.files.set(data, marks);
+      merge(this.written, this.current);
+      this.written.add("writeFile");
     } else {
+      this.current.add("readFile");
       const prior = this.files.get(data);
       if (prior) {
         this.fileReads++;
@@ -319,12 +325,20 @@ export class Evidence implements ExecutionObserver {
       }
     }
   }
+  resultSlot(slot: Slot) {
+    merge(this.outputMarks, this.cell(slot).marks);
+  }
+  invoked(argumentSizes: readonly number[]) {
+    this.argumentSizes = argumentSizes;
+    merge(this.outputMarks, this.written);
+  }
   output() {
     merge(this.outputMarks, this.current);
   }
   summary() {
     return {
       used: [...this.outputMarks],
+      argumentSizes: this.argumentSizes,
       actions: [...this.actions],
       allocations: this.allocations,
       releases: this.releases,

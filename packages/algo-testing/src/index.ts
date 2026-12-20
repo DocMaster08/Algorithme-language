@@ -248,6 +248,7 @@ export function generateSample(
   shape = initialShape(p),
   settings = defaultSettings(p),
   consume = budget(),
+  random = Math.random,
 ): ArgumentSample {
   const count = validateShape(p, shape);
   const sample: ArgumentSample = { shape, cells: [] };
@@ -258,12 +259,12 @@ export function generateSample(
       mode: "read",
     };
   const child = (q: ParameterInfo) =>
-    generateSample(q, initialShape(q), defaultSettings(q), consume);
+    generateSample(q, initialShape(q), defaultSettings(q), consume, random);
   if (p.file === "text") {
     consume(1);
     sample.cells = [
       Array.from({ length: 3 }, () =>
-        String(1 + Math.floor(Math.random() * 20)),
+        String(1 + Math.floor(random() * 20)),
       ).join("\n"),
     ];
   } else if (p.item)
@@ -272,7 +273,7 @@ export function generateSample(
   else if (p.target) sample.children = [child(p.target)];
   else {
     consume(count);
-    sample.cells = generate(p, shape, settings);
+    sample.cells = generate(p, shape, settings, random);
   }
   return sample;
 }
@@ -462,7 +463,7 @@ export function paste(
   return { shape, cells: rows.flat() };
 }
 
-export function parseCall(signatures: RoutineInfo[], text: string) {
+export function splitCall(signatures: RoutineInfo[], text: string) {
   const match = /^\s*([\p{L}_][\p{L}\p{M}\d_]*)\s*\(([\s\S]*)\)\s*$/u.exec(
     text,
   );
@@ -476,6 +477,11 @@ export function parseCall(signatures: RoutineInfo[], text: string) {
     throw Error(
       routine.name + " expects " + routine.parameters.length + " arguments.",
     );
+  return { routine, values };
+}
+
+export function parseCall(signatures: RoutineInfo[], text: string) {
+  const { routine, values } = splitCall(signatures, text);
   const fields = createFields(routine);
   fields.forEach((f, i) => {
     updateSample(f, paste(f.parameter, values[i]!));

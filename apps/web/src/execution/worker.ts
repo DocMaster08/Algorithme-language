@@ -1,4 +1,5 @@
-import { Evidence } from "../grading/trace.js";
+import { describeOutcome } from "./outcome.js";
+import { Evidence } from "@algo/grading";
 import { wrapRoutines } from "../grading/routines.js";
 import {
   compile,
@@ -31,9 +32,20 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
   }
 
   try {
+    if (data.definition !== undefined) {
+      const { prepareChallenge } = await import("@algo/challenge-engine");
+      return post({
+        kind: "done",
+        prepared: await prepareChallenge(data.definition),
+      });
+    }
     const school =
       data.declarations &&
-      assembleDeclarations(data.source, data.declarations, !!data.routine);
+      assembleDeclarations(
+        data.source,
+        data.declarations,
+        !!(data.routine || data.exercise?.contract),
+      );
     function report(diagnostic: Diagnostic) {
       if (
         data.driver &&
@@ -74,6 +86,22 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
     }
     const edition = school ? "school" : "university";
     const source = school?.source ?? data.source;
+    if (data.exercise) {
+      const { evaluate } = await import("@algo/challenge-engine");
+      const result = await evaluate(
+        source,
+        edition,
+        data.exercise.test,
+        data.exercise.contract,
+      );
+      if (!result.ok) return report(result.diagnostic);
+      const { actual, summary } = result.value;
+      post({
+        kind: "output",
+        text: describeOutcome(actual, data.exercise.french),
+      });
+      return post({ kind: "done", actual, summary });
+    }
     const observer = data.trace ? new Evidence() : undefined;
     const io: InterpreterIO = {
       ...(observer ? { observer } : {}),
@@ -98,7 +126,11 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
       const result = await library.value.invoke(data.routine, io);
       flush();
       if (!result.ok) return report(result.diagnostic);
-      return post({ kind: "done", invocation: result.value });
+      return post({
+        kind: "done",
+        invocation: result.value,
+        ...(observer ? { summary: observer.summary() } : {}),
+      });
     }
     const prepared = data.driver
       ? wrapRoutines(source, data.driver, edition)

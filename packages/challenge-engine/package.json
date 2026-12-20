@@ -1,0 +1,22 @@
+{
+  "name": "@algo/challenge-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@algo/core": "0.1.0",
+    "@algo/testing": "0.1.0",
+    "@algo/grading": "0.1.0",
+    "zod": "^4.6.7"
+  }
+}

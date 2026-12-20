@@ -1,5 +1,6 @@
 import { criteria } from "../../../grading/rubrics.js";
-import type { Summary } from "../../../grading/trace.js";
+import { assessMethods, requirements, type Summary } from "@algo/grading";
+import { matches, type PreparedChallenge } from "@algo/challenge-engine";
 import type { Driver } from "../../../grading/routines.js";
 import "../../../grading/styles.css";
 import type { Text } from "../course.js";
@@ -79,6 +80,7 @@ export function editorMarkup(
 interface Exercise {
   kind: "project" | "challenge";
   driver?: Driver;
+  challenge?: PreparedChallenge;
   id: string;
   attempt: Attempt;
   draft: Draft;
@@ -93,6 +95,7 @@ export function mountExercise(
   root: HTMLElement,
   {
     kind,
+    challenge,
     driver,
     id,
     attempt,
@@ -110,7 +113,10 @@ export function mountExercise(
     check = get<HTMLButtonElement>("#check-project");
   const feedback = get("#project-feedback"),
     next = get("#next-step");
-  const rules = criteria(kind, id);
+  const rules = challenge
+    ? requirements(challenge.definition.methods)
+    : criteria(kind, id);
+  get(".method-check").hidden = !rules.length;
   const list = get(".method-check ul");
   const checklist = rules.map((rule) => {
     const li = document.createElement("li");
@@ -172,9 +178,25 @@ export function mountExercise(
         edited,
         journal.language === "fr",
         !!driver,
+        !!challenge?.contract,
       );
   const workspace = mountWorkspace(container, run, {
     language: journal.language,
+    prepareRun(request) {
+      if (!challenge) return request;
+      const first = challenge.tests[0]!;
+      return {
+        ...request,
+        exercise: {
+          french: journal.language === "fr",
+          ...(challenge.contract ? { contract: challenge.contract } : {}),
+          test:
+            request.input === first.input
+              ? first
+              : { ...challenge.definition.cases[0]!, input: request.input },
+        },
+      };
+    },
     driver,
     ...(tables
       ? { declarations: () => draft.declarations, markRow: tables.mark }
@@ -189,6 +211,14 @@ export function mountExercise(
     },
   });
   workspace.load({ ...draft, filename: id + ".algo" });
+  if (challenge?.contract) {
+    container.querySelector("#input-help")!.textContent = t(
+      "Enter a call on line 1. Add one line per Lire below.",
+      "Écris un appel sur la première ligne puis une ligne par Lire.",
+    );
+    container.querySelector(".input-command")!.textContent =
+      challenge.contract.name + "(…)";
+  }
   status();
   signal.addEventListener(
     "abort",
@@ -205,12 +235,16 @@ export function mountExercise(
       return;
     }
     if (!draft.source.trim()) {
-      feedback.textContent = driver
-        ? t("Write the required routines first.", "Écris les modules demandés.")
-        : t(
-            "Write your algorithm in the empty editor first.",
-            "Écris d’abord ton algorithme dans l’éditeur vide.",
-          );
+      feedback.textContent =
+        driver || challenge?.contract
+          ? t(
+              "Write the required routines first.",
+              "Écris les modules demandés.",
+            )
+          : t(
+              "Write your algorithm in the empty editor first.",
+              "Écris d’abord ton algorithme dans l’éditeur vide.",
+            );
       workspace.focusSource();
       return;
     }
@@ -234,6 +268,17 @@ export function mountExercise(
             source: draft.source,
             input,
             trace: true,
+            ...(challenge
+              ? {
+                  exercise: {
+                    french: journal.language === "fr",
+                    test: challenge.tests[i]!,
+                    ...(challenge.contract
+                      ? { contract: challenge.contract }
+                      : {}),
+                  },
+                }
+              : {}),
             ...(fac ? {} : { declarations: draft.declarations }),
             ...(driver ? { driver } : {}),
           },
@@ -257,7 +302,12 @@ export function mountExercise(
           return;
         }
         const actual = normalizeOutput(trial.output);
-        if (actual !== answer) {
+        if (
+          challenge
+            ? !trial.result.actual ||
+              !matches(challenge.tests[i]!.expected, trial.result.actual)
+            : actual !== answer
+        ) {
           badge.className = "failed";
           feedback.textContent = [
             badge.textContent,
@@ -274,7 +324,7 @@ export function mountExercise(
         runs.push(trial.result.summary);
         badge.className = "passed";
       }
-      const checks = rules.map((rule) => rule.pass(runs));
+      const checks = assessMethods(rules, runs);
       showChecks(checks);
       if (checks.includes(false)) {
         feedback.textContent = [

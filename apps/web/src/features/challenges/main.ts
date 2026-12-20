@@ -1,6 +1,7 @@
 import { mountNavigation } from "../learn/navigation.js";
 import { t, local } from "../learn/journal.js";
 import { chapters, type Track } from "../learn/basics/course.js";
+import { openLocal, restoreLocal } from "./local.js";
 import { catalog } from "./catalog.js";
 import { entry, state } from "./progress.js";
 import type { Challenge } from "./model.js";
@@ -91,8 +92,10 @@ function listing() {
  )
    .map(([id, label]) => `<option value="${id}">${label}</option>`)
    .join("")}</select></div>
- <div class="results-bar"><span id="count" role="status"></span><button id="clear" hidden>${t("Clear filters", "Effacer les filtres")}</button></div>
+ <div class="results-bar"><span id="count" role="status"></span><button id="local-exercises">${t("Local exercises", "Exercices locaux")} ↗</button><button id="clear" hidden>${t("Clear filters", "Effacer les filtres")}</button></div>
  <div id="results"></div>`;
+  root.querySelector<HTMLButtonElement>("#local-exercises")!.onclick = () =>
+    openLocal(root);
   const clear = root.querySelector<HTMLButtonElement>("#clear")!;
   const update = () => {
     const { chapter, progress, difficulty, query } = filters;
@@ -140,8 +143,9 @@ function listing() {
   update();
 }
 
-function render() {
+async function render() {
   controller?.abort();
+  root.querySelector<HTMLDialogElement>("dialog.local-import")?.close();
   const [level, id] = location.hash.slice(1).split("/");
   if (!readTrack(level)) history.replaceState(null, "", "#" + track);
   const target = readTrack(level) ?? track;
@@ -150,17 +154,34 @@ function render() {
   try {
     localStorage.setItem(key, track);
   } catch {}
-  const p = catalog.find((p) => p.track === track && p.id === id);
+  const active = (controller = new AbortController());
+  let p = catalog.find((p) => p.track === track && p.id === id);
+  if (id?.startsWith("local.")) {
+    root.textContent = t(
+      "Opening local exercise…",
+      "Ouverture de l’exercice local…",
+    );
+    try {
+      p = await restoreLocal(id, active.signal);
+      if (active.signal.aborted) return;
+      if (p?.track !== track)
+        throw Error(t("Unknown exercise.", "Exercice inconnu."));
+    } catch (e) {
+      if (active.signal.aborted) return;
+      listing();
+      root.querySelector("#count")!.textContent = (e as Error).message;
+      return;
+    }
+  }
   if (!p) {
     listing();
     return;
   }
-  controller = new AbortController();
   problem(
     root,
     p,
     controller.signal,
-    origin(p),
+    p.localExercise ? t("Local exercise", "Exercice local") : origin(p),
     badge(p),
     tracks[track],
     render,

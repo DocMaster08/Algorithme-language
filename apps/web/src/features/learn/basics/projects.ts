@@ -490,9 +490,4 @@ export const projectCases: Record<ProjectId, [string, string][]> = {
     ["6\n0\n-1\n1\n2\n0\n-3", "2"],
   ],
 };
-export const normalizeOutput = (s: string) =>
-  s
-    .trim()
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .join("\n");
+export { normalizeOutput } from "@algo/grading";

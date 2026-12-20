@@ -1,5 +1,10 @@
+import type {
+  PreparedChallenge,
+  TestInput,
+  Expectation,
+} from "@algo/challenge-engine";
 import type { Driver } from "../grading/routines.js";
-import type { Summary } from "../grading/trace.js";
+import type { Summary } from "@algo/grading";
 import type {
   Diagnostic,
   DeclarationRow,
@@ -9,6 +14,12 @@ import type {
 } from "@algo/core";
 
 export interface RunRequest {
+  readonly definition?: unknown;
+  readonly exercise?: {
+    french: boolean;
+    contract?: RoutineInfo;
+    test: TestInput;
+  };
   readonly routine?: "inspect" | Invocation;
   readonly driver?: Driver;
   readonly trace?: true;
@@ -21,6 +32,8 @@ export type RunResult =
   | {
       kind: "done";
       summary?: Summary;
+      prepared?: PreparedChallenge;
+      actual?: Expectation;
       signatures?: RoutineInfo[];
       invocation?: InvocationResult;
     }

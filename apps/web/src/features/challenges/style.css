@@ -494,3 +494,97 @@
 .worked-solution p {
   margin: 10px 0 16px;
 }
+
+#local-exercises {
+  margin-left: auto;
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.results-bar {
+  flex-wrap: wrap;
+}
+.local-import {
+  width: min(560px, 94vw);
+  max-height: 90vh;
+  padding: 24px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 25px 85px #12283344;
+}
+.local-import::backdrop {
+  background: #12343277;
+}
+.local-import :is(header, footer, .templates) {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.local-import h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.local-import .close {
+  font-size: 24px;
+  line-height: 1;
+  padding: 3px;
+}
+.local-import h3 {
+  margin: 20px 0 10px;
+  font-size: 15px;
+}
+.local-import p {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.local-import .templates {
+  justify-content: flex-start;
+}
+.local-import .templates button,
+.saved-local a {
+  background: #e4f1e9;
+  border-radius: 8px;
+  color: #165749;
+  font: 600 13px system-ui;
+  padding: 10px;
+}
+.local-import .templates button:hover,
+.saved-local a:hover {
+  background: #d4eade;
+}
+.local-import textarea {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  font: 13px/1.5 var(--mono);
+}
+.local-import [role="status"] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #934627;
+}
+.local-import footer {
+  margin-top: 14px;
+}
+.local-import .saved-local:not(:empty) {
+  margin-top: 12px;
+}
+.saved-local {
+  display: grid;
+  gap: 6px;
+  max-height: 140px;
+  overflow: auto;
+}
+.saved-local a {
+  overflow-wrap: anywhere;
+}

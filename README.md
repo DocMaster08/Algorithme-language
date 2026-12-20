@@ -88,7 +88,13 @@ The 3ème SI course includes 132 steps across ten chapters. Each chapter ends wi
 
 The Faculté collection adapts TD1–TD4, linked lists and stacks, with an extra queue exercise. The Bac problems adapt selected questions from Tunisian Sciences de l’informatique exams. Links in each problem open scans from the [Devoirat archive](https://www.devoirat.net/examens-bac-tunisie/). Input limits and output formats are specific to these coding exercises.
 
-To add a problem, use a stable ID and the track’s local chapter number in `apps/web/src/features/challenges`. Include bilingual instructions, an explanation, a complete solution and at least three cases. The first case supplies the visible example. Use `|` between lines. Add the method requirements in `apps/web/src/grading/rubrics.ts` and register any learner-written routines in `grading/routines.ts`. Run `npm test -- challenges grading` to check the catalog and execute solutions in their assigned editions.
+### Local exercises
+
+Go to **Challenges → Local exercises**. Choose **V1 · Recursion** to write a function or **V2 · Var array** to update an array without a caller. Try the first example with **Run code**, then choose **Check all cases**. To author your own, paste JSON or open a local file and select **Check and open**. [See the definition format and examples](docs/CHALLENGE-ENGINE.md).
+
+Local exercises are experimental. The browser checks the supplied solution against the examples and uses it for extra seeded cases. A local pass is provisional. The catalog, its scores and saved work stay separate.
+
+To add a catalog problem, use a stable ID and the track’s local chapter number in `apps/web/src/features/challenges`. Include bilingual instructions, an explanation, a complete solution and at least three cases. The first case supplies the visible example. Use `|` between lines. Add the method requirements in `apps/web/src/grading/rubrics.ts` and register any learner-written routines in `grading/routines.ts`. Run `npm test -- challenges grading` to check the catalog and execute solutions in their assigned editions.
 
 Learn, Practice and Challenges share a language preference and save progress separately in the same browser. Existing drafts, completions and scheduled reviews remain in Practice. Solving an exercise schedules a review after three days, or one day with hints. Successful unaided reviews extend the interval to seven and then fourteen days. Reviews start with fresh code and keep your original draft separate.
 
@@ -99,22 +105,24 @@ npm start -- --run examples/linked-list.algo
 npm run playground:preview
 ```
 
-`npm run build` builds all four workspaces. The static playground build is in `apps/web/dist`. To build only the playground and its dependencies, use `npm run playground:build`.
+`npm run build` builds all six workspaces. The static playground build is in `apps/web/dist`. To build only the playground and its dependencies, use `npm run playground:build`.
 
 ## Vercel
 
-Use the repository root (`.`) as the Vercel Root Directory. Leave custom install, build and output overrides off so Vercel reads `vercel.json`. It runs `npm ci --include=dev`, builds the core, testing and web workspaces with `npm run playground:build` and publishes `apps/web/dist`. Use Node.js 24.x.
+Use the repository root (`.`) as the Vercel Root Directory. Leave custom install, build and output overrides off so Vercel reads `vercel.json`. It runs `npm ci --include=dev`, builds the web workspace and its dependencies with `npm run playground:build` and publishes `apps/web/dist`. Use Node.js 24.x.
 
-If your existing project uses `apps/web` as its root, enable **Include source files outside of the Root Directory in the Build Step** so Vercel can see the lockfile, `packages/algo-core` and `packages/algo-testing`. The configuration in `apps/web/vercel.json` installs from the repository root, runs `npm run build` in the web workspace and publishes `dist`. Remove any install override that omits development dependencies, then redeploy without the old build cache.
+If your existing project uses `apps/web` as its root, enable **Include source files outside of the Root Directory in the Build Step** so Vercel can see the lockfile and all workspaces under `packages/`. The configuration in `apps/web/vercel.json` installs from the repository root, runs `npm run build` in the web workspace and publishes `dist`. Remove any install override that omits development dependencies, then redeploy without the old build cache.
 
 ## Workspaces
 
-| Workspace               | Responsibility                                                    |
-| ----------------------- | ----------------------------------------------------------------- |
-| `packages/algo-core`    | Lexer, parser, semantic analysis, interpreter, and language tests |
-| `packages/algo-testing` | Typed sample generation, size links, bulk paste and quick calls   |
-| `packages/algo-cli`     | File handling, command flags, terminal input and output           |
-| `apps/web`              | Browser editor and execution in a Web Worker                      |
+| Workspace                   | Responsibility                                                    |
+| --------------------------- | ----------------------------------------------------------------- |
+| `packages/algo-core`        | Lexer, parser, semantic analysis, interpreter, and language tests |
+| `packages/algo-testing`     | Typed sample generation, size links, bulk paste and quick calls   |
+| `packages/algo-grading`     | Shared runtime evidence, method checks and output normalization   |
+| `packages/challenge-engine` | JSON validation, seeded cases, direct calls and grading           |
+| `packages/algo-cli`         | File handling, command flags, terminal input and output           |
+| `apps/web`                  | Browser editor and execution in a Web Worker                      |
 
 Both clients use the public `@algo/core` entry point. `compile(source)` returns a prepared program or a diagnostic. `run(program, io)` executes a prepared program with client-supplied input and output. `compileRoutines(source, edition)` exposes standalone routine signatures and an `invoke(request, io)` method that runs each call with fresh state. `inspectTokens` and `inspectAst` support CLI inspection.
 
