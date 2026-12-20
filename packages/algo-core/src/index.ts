@@ -11,6 +11,17 @@ import type { InterpreterIO } from "./runtime/io.js";
 import { SemanticAnalyzer } from "./semantics/semantic-analyzer.js";
 import { formatProgramAst } from "./tooling/ast-printer.js";
 
+export type { ExecutionObserver } from "./runtime/observer.js";
+export type {
+  Location as RuntimeLocation,
+  Value as RuntimeValue,
+} from "./runtime/values.js";
+export type {
+  Statement,
+  SubprogramDeclaration,
+  TypeReference,
+  Program,
+} from "./frontend/ast.js";
 export { normalizeKeyword } from "./frontend/normalization.js";
 export type { SourcePosition, SourceSpan } from "./frontend/token.js";
 export type { InterpreterIO } from "./runtime/io.js";
@@ -72,6 +83,14 @@ export async function run(
 
 export function inspectTokens(source: string): Result<readonly string[]> {
   return checked(() => new Lexer(source).scanTokens().map(formatToken));
+}
+
+/** Parse without semantic checks, for tools that work with declaration spans. */
+export function parseSource(source: string, edition: Edition = "university") {
+  return checked(() => {
+    const tokens = new Lexer(source, edition === "school").scanTokens();
+    return new Parser(tokens, edition === "school").parseProgram();
+  });
 }
 
 export function inspectAst(

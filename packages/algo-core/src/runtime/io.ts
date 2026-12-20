@@ -1,9 +1,11 @@
+import type { ExecutionObserver } from "./observer.js";
 import { RuntimeError } from "../diagnostics/runtime-error.js";
 import type { SourceSpan } from "../frontend/token.js";
 import type { AlgoType } from "../semantics/types.js";
 import type { Value } from "./values.js";
 
 export interface InterpreterIO {
+  readonly observer?: ExecutionObserver;
   readLine(): Promise<string | undefined>;
   writeLine(line: string): void;
 }

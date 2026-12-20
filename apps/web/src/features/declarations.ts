@@ -22,6 +22,7 @@ export function declarationTables(
   source: string,
   changed: () => void,
   fr = false,
+  routinesOnly = false,
 ) {
   const tr = (en: string, french: string) => (fr ? french : en);
   let scopes = localScopes(source);
@@ -29,7 +30,9 @@ export function declarationTables(
   function updateScopes() {
     for (const [field, row] of scopeFields) {
       field.hidden = !scopes.length && !row.scope;
-      field.replaceChildren(new Option(tr("Main", "Principal"), ""));
+      field.replaceChildren(
+        ...(routinesOnly ? [] : [new Option(tr("Main", "Principal"), "")]),
+      );
       for (const name of new Set([...scopes, row.scope])) {
         if (name) field.add(new Option(name, name));
       }
@@ -42,6 +45,7 @@ export function declarationTables(
     container.classList.add("declaration-tables");
     for (const table of ["TDO", "TDNT"] as const) {
       const types = table === "TDNT";
+      if (types && routinesOnly) continue;
       const section = document.createElement("section");
       const title = types
         ? tr("New types", "Nouveaux types")
@@ -56,7 +60,12 @@ export function declarationTables(
         <table><thead><tr><th>${nameLabel}</th><th>${definitionLabel}</th><th></th></tr></thead><tbody></tbody></table>`;
       const body = section.querySelector("tbody")!;
       section.querySelector("button")!.onclick = () => {
-        rows.push({ name: "", definition: "", table, scope: "" });
+        rows.push({
+          name: "",
+          definition: "",
+          table,
+          scope: routinesOnly ? (scopes[0] ?? "") : "",
+        });
         changed();
         draw();
         container

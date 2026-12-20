@@ -14,6 +14,7 @@ const storageKey = (track: Track = "course") =>
 export interface Attempt {
   position: number;
   completed: boolean;
+  methodChecked?: boolean;
   mistake?: number;
   hint?: boolean;
   input?: string;
@@ -131,7 +132,10 @@ export function loadProgress(track: Track = "course"): Progress {
         )
           attempt.prices = entry.prices;
       }
-      if (isProject(id)) attempt.draft = restoreDraft(entry.draft);
+      if (isProject(id)) {
+        attempt.draft = restoreDraft(entry.draft);
+        if (entry.methodChecked === true) attempt.methodChecked = true;
+      }
       attempt.hint = entry.hint === true;
       result.attempts[id] = attempt;
     }

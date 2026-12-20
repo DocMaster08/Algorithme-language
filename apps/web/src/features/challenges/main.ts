@@ -69,7 +69,7 @@ function listing() {
   document.title = name() + " · " + tracks[track] + " · Algorithme";
   root.innerHTML = `<header class="challenge-hero">
  <div><h1 tabindex="-1">${name()}</h1>
- <p>${t("Choose a problem and write the whole program yourself. Pass every case to solve it.", "Choisis un défi et écris le programme en entier. Réussis tous les tests pour le valider.")}</p></div>
+ <p>${t("Choose a challenge. Your solution needs to pass both the output and method checks.", "Choisis un défi. Ta solution doit respecter les résultats attendus et la méthode demandée.")}</p></div>
  <div class="score"><strong>${done} <span>/ ${list.length}</span></strong> ${t("solved", "résolus")}
  <progress value="${done}" max="${list.length}" aria-label="${t("Solved", "Résolus")}"></progress></div></header>
  <nav class="tracks" aria-label="${t("Study level", "Cursus")}">${Object.entries(
@@ -156,7 +156,15 @@ function render() {
     return;
   }
   controller = new AbortController();
-  problem(root, p, controller.signal, origin(p), badge(p), tracks[track]);
+  problem(
+    root,
+    p,
+    controller.signal,
+    origin(p),
+    badge(p),
+    tracks[track],
+    render,
+  );
 }
 
 mountNavigation("challenges", render, () =>
