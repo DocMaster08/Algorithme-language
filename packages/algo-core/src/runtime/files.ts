@@ -17,6 +17,25 @@ export interface FileHandle {
 // A separate virtual filesystem per execution. Paths are opaque names.
 export class Files {
   private entries = new Map<string, Contents>();
+  // Routine fixtures live in this execution's virtual filesystem, including
+  // after the learner closes or reopens a handle.
+  seed(
+    path: string,
+    type: FileAlgoType,
+    text: string,
+    records: Value[],
+    span: SourceSpan,
+  ) {
+    if (!path.trim() || this.entries.has(path))
+      throw new RuntimeError(
+        "Give each sample file a distinct, nonempty name.",
+        span,
+      );
+    this.entries.set(path, { type, text, records });
+  }
+  contents() {
+    return this.entries.entries();
+  }
   open(path: string, file: FileHandle, mode: string, span: SourceSpan) {
     if (file.stream)
       throw new RuntimeError("Close the file before reopening it.", span);

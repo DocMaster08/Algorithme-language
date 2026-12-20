@@ -305,3 +305,102 @@ body:has(.testing) #declarations tr {
   display: block;
   margin-top: 6px;
 }
+.routine-lab select.pointer-state {
+  width: auto;
+  margin-left: auto;
+  color: var(--accent);
+  font: 600 12px system-ui;
+  background: #f5f7ff;
+}
+.sequence-tools,
+.file-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0 2px;
+}
+.sequence-tools small {
+  margin-right: auto;
+}
+.sequence-tools .lab-action {
+  padding: 4px 7px;
+}
+.file-controls label {
+  min-width: 94px;
+  flex: 1;
+  font-size: 12px;
+  color: var(--muted);
+}
+.file-controls label:first-child {
+  flex: 2;
+}
+.file-controls :is(input, select) {
+  margin-top: 4px;
+}
+.file-text {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: 13px/1.45 var(--mono);
+  resize: vertical;
+}
+.nested-samples {
+  border-left: 2px solid #dce4ff;
+  padding-left: 12px;
+  margin-top: 8px;
+  max-height: 245px;
+  overflow: auto;
+}
+.nested-samples .sample-field {
+  padding: 6px 0;
+}
+.nested-samples .sample-field:last-child {
+  border-bottom: 0;
+}
+.nested-samples .sample-field strong {
+  font-size: 13px;
+}
+.sample-entry {
+  padding-bottom: 6px;
+}
+.list-scroll td:not(:last-child) {
+  position: relative;
+  padding-right: 20px;
+}
+.list-scroll td:not(:last-child)::after {
+  content: "→";
+  color: var(--accent);
+  position: absolute;
+  right: 2px;
+  top: 6px;
+}
+.list-scroll td:last-child {
+  position: relative;
+  padding-right: 46px;
+}
+.list-scroll td:last-child::after {
+  content: "→ nil";
+  color: var(--muted);
+  position: absolute;
+  right: 4px;
+  top: 6px;
+  white-space: nowrap;
+}
+
+.result-chain {
+  align-items: center;
+  color: var(--muted);
+}
+.result-chain small {
+  min-width: 46px;
+}
+.result-chain span {
+  color: #19243a;
+}
+.lab-body details > .lab-action {
+  margin-top: 8px;
+}

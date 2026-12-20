@@ -87,6 +87,125 @@ Début
     Fin Si
 Fin`,
     },
+    {
+      title: "Student record",
+      filename: "eleve.algo",
+      input: "",
+      source: `Type
+    Eleve = Enregistrement
+        nom: Chaîne
+        note: Réel
+    Fin Enregistrement
+
+Procédure Bonus(${ref}e: Eleve)
+Début
+    Si e.note < 20 Alors
+        e.note ← e.note + 1
+    Fin Si
+    Écrire(e.nom, e.note)
+Fin`,
+    },
+    {
+      title: "Allocate a pointer",
+      filename: "pointeur.algo",
+      input: "",
+      source: `Procédure Incrementer(${ref}p: ^Entier)
+Début
+    Si p = nil Alors
+        Allouer(p)
+        p^ ← 0
+    Fin Si
+    p^ ← p^ + 1
+Fin`,
+    },
+    {
+      title: "Linked list",
+      filename: "liste.algo",
+      input: "",
+      source: `Type
+    Noeud = Enregistrement
+        valeur: Entier
+        suivant: ^Noeud
+    Fin Enregistrement
+
+Procédure Ajouter(${ref}tete: ^Noeud, x: Entier)
+Var
+    nouveau: ^Noeud
+Début
+    Allouer(nouveau)
+    nouveau^.valeur ← x
+    nouveau^.suivant ← tete
+    tete ← nouveau
+Fin
+
+Fonction Compter(tete: ^Noeud): Entier
+Var
+    n: Entier
+Début
+    n ← 0
+    Tant que tete <> nil Faire
+        n ← n + 1
+        tete ← tete^.suivant
+    Fin Tant Que
+    Retourner n
+Fin`,
+    },
+    {
+      title: "Dynamic array",
+      filename: "dynamique.algo",
+      input: "",
+      source: `Procédure Doubler(${ref}T: ^Tableau de Entier, N: Entier)
+Var
+    i: Entier
+Début
+    Pour i de 1 à N Faire
+        T^[i] ← 2 * T^[i]
+    Fin Pour
+Fin`,
+    },
+    {
+      title: "Read a text file",
+      filename: "lignes.algo",
+      input: "",
+      source: `Fonction Lignes(f: Fichier Texte): Entier
+Var
+    n: Entier
+    ligne: Chaîne
+Début
+    n ← 0
+    Tant que Non Fin_fichier(f) Faire
+        Lire_ligne(f, ligne)
+        Écrire(ligne)
+        n ← n + 1
+    Fin Tant Que
+    Retourner n
+Fin`,
+    },
+    {
+      title: "File of records",
+      filename: "catalogue.algo",
+      input: "",
+      source: `Type
+    Produit = Enregistrement
+        nom: Chaîne
+        prix: Entier
+    Fin Enregistrement
+    Catalogue = Fichier de Produit
+
+Fonction TotalPrix(f: Catalogue): Entier
+Var
+    article: Produit
+    s: Entier
+Début
+    s ← 0
+    Tant que Non Fin_fichier(f) Faire
+        Lire(f, article)
+        s ← s + article.prix
+    Fin Tant Que
+    Retourner s
+Fin`,
+    },
+
     { title: "Blank editor", filename: "routines.algo", input: "", source: "" },
   ];
 }

@@ -1,7 +1,9 @@
 import {
   choices,
   connections,
-  generate,
+  generateSample,
+  defaultSettings,
+  updateSample,
   isNumber,
   limit,
   paste,
@@ -11,6 +13,7 @@ import {
   type Pattern,
 } from "@algo/testing";
 
+import type { ArgumentSample, ParameterInfo } from "@algo/core";
 export function node<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   text = "",
@@ -63,15 +66,22 @@ function sampleDialog(field: Field, bulk: boolean, update: () => void) {
   const area = node("textarea");
   if (bulk) {
     const matrix = dims.length === 2;
-    area.placeholder = matrix ? "1 2 3\n4 5 6" : "12, 5, 8";
+    area.placeholder =
+      p.members || p.item
+        ? "Paste a record or an array of records"
+        : matrix
+          ? "1 2 3\n4 5 6"
+          : "12, 5, 8";
     area.rows = 7;
     area.required = true;
     area.spellcheck = false;
     form.append(
       labeled(
-        "Separate values with spaces or commas. " +
-          (matrix ? "Use a new line for each row. " : "") +
-          "Quote text containing spaces.",
+        p.members || p.item
+          ? 'Enter named fields, e.g. {nom: "Nour", note: 15}. Use brackets for multiple records.'
+          : "Separate values with spaces or commas. " +
+              (matrix ? "Use a new line for each row. " : "") +
+              "Quote text containing spaces.",
         area,
       ),
     );
@@ -88,7 +98,7 @@ function sampleDialog(field: Field, bulk: boolean, update: () => void) {
         ),
       ),
     );
-    if (dims.length) {
+    if (dims.length && p.primitive) {
       for (const id of choices(p)) pattern.add(new Option(patterns[id], id));
       pattern.value = field.settings.pattern;
       form.append(labeled("Pattern", pattern));
@@ -116,7 +126,7 @@ function sampleDialog(field: Field, bulk: boolean, update: () => void) {
   form.onsubmit = (event) => {
     event.preventDefault();
     try {
-      if (bulk) Object.assign(field, paste(p, area.value));
+      if (bulk) updateSample(field, paste(p, area.value));
       else {
         const shape = dims.map((d) => d.valueAsNumber);
         const settings = {
@@ -125,11 +135,8 @@ function sampleDialog(field: Field, bulk: boolean, update: () => void) {
           min: low.valueAsNumber,
           max: high.valueAsNumber,
         };
-        Object.assign(field, {
-          shape,
-          settings,
-          cells: generate(p, shape, settings),
-        });
+        updateSample(field, generateSample(p, shape, settings));
+        field.settings = settings;
       }
       dialog.close();
       update();
@@ -202,6 +209,7 @@ export function paintFields(
     heading.append(name, node("small", p.type));
     block.append(heading);
     container.append(block);
+    if (structuredControls(f, block, heading, refresh, reset, fail)) continue;
     if (!f.shape.length) {
       block.classList.add("scalar");
       const control = cell(f, 0, p.name);
@@ -244,7 +252,11 @@ export function paintFields(
       button("Generate…", () => sampleDialog(f, false, refresh)),
     );
     heading.append(actions);
-    const scroll = node("div", "", "sample-scroll");
+    const scroll = node(
+      "div",
+      "",
+      "sample-scroll" + (p.list ? " list-scroll" : ""),
+    );
     const table = node("table");
     table.ariaLabel = p.name + " values";
     const matrix = f.shape.length === 2;
@@ -280,14 +292,19 @@ export function paintFields(
         return;
       event.preventDefault();
       try {
-        Object.assign(f, paste(p, text));
+        updateSample(f, paste(p, text));
         refresh();
       } catch (e) {
         fail((e as Error).message);
       }
     });
     block.append(scroll);
-    if (f.shape.some((n, i) => n !== limit(p, i)))
+    if (
+      !p.list &&
+      !p.file &&
+      !p.dynamic &&
+      f.shape.some((n, i) => n !== limit(p, i))
+    )
       block.append(
         node(
           "small",
@@ -298,4 +315,261 @@ export function paintFields(
         ),
       );
   }
+}
+
+function structuredControls(
+  f: Field,
+  block: HTMLElement,
+  heading: HTMLElement,
+  refresh: () => void,
+  reset: () => void,
+  fail: (s: string) => void,
+) {
+  const p = f.parameter;
+  const bulk = () => sampleDialog(f, true, refresh);
+  const options = () => sampleDialog(f, false, refresh);
+  if (p.pointer) {
+    if (p.nilOnly) {
+      heading.append(node("code", "nil"));
+      return true;
+    }
+    const toggle = node("select", "", "pointer-state");
+    toggle.ariaLabel = "Pointer state for " + p.name;
+    toggle.add(new Option("Allocated", "value"));
+    toggle.add(new Option("nil", "nil"));
+    toggle.value = f.nil ? "nil" : "value";
+    toggle.onchange = () => {
+      f.nil = toggle.value === "nil";
+      refresh();
+    };
+    heading.append(toggle);
+    if (f.nil) {
+      block.append(
+        node(
+          "small",
+          "Empty pointer. Allocate it with Allouer before using ^.",
+        ),
+      );
+      return true;
+    }
+  }
+  if (f.file) {
+    const file = f.file;
+    const line = node("div", "", "file-controls");
+    const path = node("input");
+    path.value = file.path;
+    path.ariaLabel = "Virtual path for " + p.name;
+    path.oninput = () => {
+      file.path = path.value;
+      reset();
+    };
+    const mode = node("select");
+    mode.ariaLabel = "Open mode for " + p.name;
+    for (const [key, label] of Object.entries({
+      read: "Read",
+      append: "Append",
+      write: "Write",
+      closed: "Closed",
+    }))
+      mode.add(new Option(label, key));
+    mode.value = file.mode;
+    mode.onchange = () => {
+      file.mode = mode.value as typeof file.mode;
+      refresh();
+    };
+    line.append(labeled("Virtual file", path), labeled("Start mode", mode));
+    block.append(
+      line,
+      node(
+        "small",
+        {
+          read: "Ready to read from the beginning.",
+          append: "Writes go to the end of the sample.",
+          write: "Starts empty. Writing replaces the sample contents.",
+          closed: "Call Ouvrir with this name inside the routine.",
+        }[file.mode],
+      ),
+    );
+    if (p.file === "text") {
+      const text = node("textarea", "", "file-text");
+      text.ariaLabel = "Text in " + p.name;
+      text.rows = 4;
+      text.value = f.cells[0]!;
+      text.spellcheck = false;
+      text.placeholder = "Paste text here…";
+      text.oninput = () => {
+        f.cells[0] = text.value;
+        reset();
+      };
+      text.disabled = file.mode === "write";
+      block.append(text);
+      return true;
+    }
+  }
+  if (p.dynamic || p.list || p.file === "data") {
+    const tools = node("div", "", "sequence-tools");
+    const label = p.list ? "node" : p.file ? "record" : "cell";
+    const n = f.shape[0]!;
+    const add = button("+ " + label, () => {
+      try {
+        if (p.item) f.children!.push(generateSample(p.item));
+        else
+          f.cells.push(
+            generateSample(p, [1], { ...f.settings, pattern: "random" })
+              .cells[0]!,
+          );
+        f.shape[0] = n + 1;
+        refresh();
+      } catch (e) {
+        fail((e as Error).message);
+      }
+    });
+    add.disabled = n >= limit(p, 0);
+    const remove = button("− Last", () => {
+      f.children?.pop();
+      f.cells.pop();
+      f.shape[0] = n - 1;
+      refresh();
+    });
+    const clear = button("Empty", () => {
+      f.cells.length = 0;
+      if (f.children) f.children.length = 0;
+      f.shape[0] = 0;
+      refresh();
+    });
+    remove.disabled = clear.disabled = !n;
+    tools.append(
+      node(
+        "small",
+        n +
+          " " +
+          label +
+          (n === 1 ? "" : "s") +
+          (p.list
+            ? " · " + (p.list.value ?? "data") + " → " + p.list.next
+            : p.dynamic
+              ? " · starts at 1"
+              : ""),
+      ),
+      add,
+      remove,
+      clear,
+    );
+    block.append(tools);
+  }
+  if (!f.children) return false;
+  if (p.members || p.item) heading.append(button("Paste", bulk));
+  if (p.item) heading.append(button("Generate…", options));
+  const box = node("div", "", "nested-samples");
+  block.append(box);
+  // Each child writes to the same sample the runner will use. The worker
+  // receives a plain data tree with these control settings stripped out.
+  function child(sample: ArgumentSample, info: ParameterInfo, name: string) {
+    return Object.assign(sample, {
+      parameter: { ...info, name },
+      settings: (sample as Partial<Field>).settings ?? defaultSettings(info),
+    });
+  }
+  if (p.item) {
+    if (!f.children.length)
+      box.append(node("small", p.list ? "nil" : "Empty sample"));
+    for (const [i, sample] of f.children.entries()) {
+      const entry = node("details", "", "sample-entry");
+      const coords =
+        f.shape.length === 2
+          ? [Math.floor(i / f.shape[1]!), i % f.shape[1]!]
+          : [i];
+      const index = coords
+        .map((n, axis) => String(BigInt(p.bounds[axis]!.lower) + BigInt(n)))
+        .join(",");
+      const name = p.name + "[" + index + "]";
+      entry.append(
+        node(
+          "summary",
+          (p.list ? "Node " : p.file ? "Record " : "Item ") +
+            index +
+            " · " +
+            p.item.type,
+        ),
+      );
+      entry.ontoggle = () => {
+        if (entry.open && entry.childElementCount === 1) {
+          const body = node("div");
+          entry.append(body);
+          paintFields(body, [child(sample, p.item!, name)], reset, fail);
+        }
+      };
+      entry.open = i === 0;
+      box.append(entry);
+    }
+  } else {
+    const children = f.children.map((sample, i) => {
+      const field = p.target ?? p.members![i]!;
+      return child(
+        sample,
+        field,
+        p.name + (p.pointer ? "^" : "") + (p.target ? "" : "." + field.name),
+      );
+    });
+    paintFields(box, children, reset, fail);
+  }
+  return true;
+}
+
+/** Fixtures for routines which take a path or call Ouvrir on a local handle. */
+export function virtualFiles(reset: () => void) {
+  const files: { path: string; text: string }[] = [];
+  const section = node("details");
+  const summary = node("summary", "Virtual text files");
+  const list = node("div");
+  function draw() {
+    summary.textContent =
+      "Virtual text files" + (files.length ? " (" + files.length + ")" : "");
+    list.replaceChildren();
+    for (const [index, file] of files.entries()) {
+      const row = node("div", "", "file-controls");
+      const path = node("input");
+      path.value = file.path;
+      path.ariaLabel = "File name " + (index + 1);
+      path.oninput = () => {
+        file.path = path.value;
+        reset();
+      };
+      const contents = node("textarea", "", "file-text");
+      contents.value = file.text;
+      contents.rows = 3;
+      contents.ariaLabel = "File contents " + (index + 1);
+      contents.placeholder = "Paste text here…";
+      contents.oninput = () => {
+        file.text = contents.value;
+        reset();
+      };
+      row.append(
+        labeled("Name for Ouvrir", path),
+        button("Remove", () => {
+          files.splice(index, 1);
+          reset();
+          draw();
+        }),
+      );
+      list.append(row, contents);
+    }
+  }
+  section.append(
+    summary,
+    node(
+      "small",
+      "Add text files for routines that open a file by name. These samples stay in this tab and reset on every run.",
+    ),
+    list,
+    button("+ Add file", () => {
+      let n = 1;
+      while (files.some((f) => f.path === "input" + n + ".txt")) n++;
+      files.push({ path: "input" + n + ".txt", text: "" });
+      reset();
+      draw();
+      list.querySelectorAll("input")[files.length - 1]?.select();
+    }),
+  );
+  return { section, files };
 }

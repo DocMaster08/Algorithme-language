@@ -46,7 +46,7 @@ interface Return {
   readonly value: Value | undefined;
 }
 
-function local(
+export function local(
   type: AlgoType,
   value: Value | undefined = initialValue(type),
 ): Location {
@@ -107,11 +107,11 @@ function stringCharacters(
 
 export class Interpreter {
   private globals = new Map<string, Location>();
-  private readonly files = new Files();
   constructor(
     private readonly symbols: SymbolTable,
     private readonly io: InterpreterIO,
     private readonly school = false,
+    private readonly files = new Files(),
   ) {}
   private get stringBase() {
     return this.school ? 0n : 1n;

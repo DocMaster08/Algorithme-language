@@ -24,7 +24,17 @@ Choose **Routines only** in V1 or V2. Choose **Blank editor** from the examples 
 - Check the dropdown beside an integer such as `N`. It can follow an array length or a matrix dimension. Choose **Manual** to test a shorter prefix, or **Item from** to pick an existing value as a search target.
 - Use **Extra input for Lire** for reads inside the routine. **Run code** (Ctrl/Cmd + Enter) shows the return value, changes to reference arguments and any printed output.
 
-Samples are generated locally. Inputs and results support primitive values and fixed one- or two-dimensional arrays of primitives. Samples start at the declared lower bounds, initialize only the displayed cells and allow up to 4,096 cells per argument. Use **Full program** for records, files, pointers and open arrays in the signature.
+### Structured inputs and results
+
+Samples are generated locally and reset to your inputs on each run. You can edit a generated example or paste your own values.
+
+- **Records** expose their fields, including nested records and arrays. Try **Student record** with `Bonus({nom: "Nour", note: 15})`. For an array of records or a typed file, wrap the records in brackets.
+- **Pointers** can start allocated or `nil`. Try `Incrementer(nil)` in **Allocate a pointer**. Changes through a shared pointer are visible even when the pointer was passed by value.
+- **Linked lists** are detected when a node record has one link back to its own type and at least one data field. In **Linked list**, enter `Ajouter([2, 4, 6], 1)` to prepend a node or `Compter([])` for the empty list. For nodes with multiple data fields, supply one record per node, leaving out the link. Inputs are linear. The result viewer stops at cycles and released pointers.
+- **Dynamic arrays** use the same one-based allocation as `Allouer(T, N)` in both editions. You can grow, shrink or empty the allocated array. Set the pointer to `nil` to test an unallocated array. Fixed arrays and matrices use their declared lower bounds and initialize only the displayed cells.
+- **Files** use a fresh virtual filesystem. Set a file parameter to read, write (starts empty), append or closed. For a closed handle, call `Ouvrir` with the supplied name. **Virtual text files** lets you add named text inputs for routines that open a local file without taking a file parameter. The output includes file contents even after `Fermer`. No local disk access is involved.
+
+Samples allow up to 4,096 values per argument, counting individual record fields. You can enter `nil` for a pointer or use `[]` for an empty list. The editor does not construct arbitrary graphs or shared addresses across separate inputs.
 
 [The edition reference](docs/EDITIONS.md) covers declaration formats, indexing, built-ins and virtual files. The CLI accepts `--school` for Lycée execution with inline declarations.
 
