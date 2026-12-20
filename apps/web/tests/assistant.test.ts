@@ -200,6 +200,60 @@ describe("Exercise interpretation", () => {
       ),
     ).toThrow("programCases");
   });
+  it("repairs just the invalid program examples, leaving code and sibling tasks untouched", async () => {
+    const raw = {
+      ...candidate,
+      block: 2,
+      mode: "program",
+      routine: "",
+      question: "Écrire son triple.",
+      solution:
+        "Algorithme Triple\nVar n: Entier\nDébut\n Lire(n)\n Écrire(n * 3)\nFin",
+      cases: [1, 2, 3].map((n) => ({
+        input: "0\n" + n,
+        answer: String(3 * n),
+        changes: [{ name: "n", path: "", value: String(n) }],
+      })),
+    };
+    const part = {
+      block: 2,
+      question: raw.question,
+      raw,
+      failure: "programCases",
+    };
+    const retry = retryData(input, part, "programCases");
+    expect(retry.retry?.casesOnly).toBe(true);
+    expect(messages(retry)[1]!.content).not.toContain("Trouver le double");
+    const cases = [1, 2, 3].map((n) => ({
+      input: String(n),
+      answer: String(3 * n),
+    }));
+    const fixed = proposals(
+      JSON.stringify({ questions: [{ cases }] }),
+      retry,
+      part,
+    )[0]!;
+    expect(fixed).not.toHaveProperty("failure");
+    const challenge = await prepareChallenge(
+      toDefinition(fixed.raw, "bac", "triple"),
+    );
+    expect(challenge.definition.solution).toBe(raw.solution);
+    expect(challenge.definition.methods).toEqual(raw.methods);
+    expect(() =>
+      proposals(
+        JSON.stringify({ questions: [{ cases, solution: "override" }] }),
+        retry,
+        part,
+      ),
+    ).toThrow();
+    expect(() =>
+      proposals(
+        JSON.stringify({ questions: [{ cases }, { cases }] }),
+        retry,
+        part,
+      ),
+    ).toThrow("format");
+  });
   it("uses different string indices across editions", async () => {
     for (const track of ["bac", "fac"] as const) {
       const ch = await prepareChallenge(

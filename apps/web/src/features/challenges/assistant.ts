@@ -336,7 +336,7 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
           ? reply.value
           : await generate(method, data, signal);
       if (signal.aborted) return;
-      const proposed = proposals(text, data);
+      const proposed = proposals(text, data, repair);
       if (repair) {
         assertRepair(repair, proposed[0]!);
         const replacement = { ...proposed[0]!, id: repair.id };

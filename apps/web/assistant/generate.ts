@@ -6,6 +6,7 @@ import {
 } from "@algo/challenge-engine";
 import {
   questionSchema,
+  correctedCases,
   splitSheet,
   MAX_QUESTIONS,
   MAX_REPLY,
@@ -18,7 +19,11 @@ export interface Proposal {
   question: string;
   raw: unknown;
 }
-export function proposals(content: string, request: RequestData): Proposal[] {
+export function proposals(
+  content: string,
+  request: RequestData,
+  prior?: Proposal,
+): Proposal[] {
   if (content.length > MAX_REPLY) throw Error("large");
   const json = content
     .trim()
@@ -36,6 +41,21 @@ export function proposals(content: string, request: RequestData): Proposal[] {
   if (!parsed.success) throw Error("format");
   const questions = parsed.data.questions;
   if (questions.length > MAX_QUESTIONS) throw Error("large");
+  // A cases-only repair cannot replace code, methods or a sibling task.
+  if (request.retry?.casesOnly) {
+    if (!prior || prior.block !== request.retry.block || questions.length !== 1)
+      throw Error("format");
+    const original = questionSchema.parse(prior.raw);
+    if (original.mode !== "program") throw Error("format");
+    const { cases } = correctedCases.parse(questions[0]);
+    return [
+      {
+        block: prior.block,
+        question: prior.question,
+        raw: { ...original, cases: cases.map((c) => ({ ...c, changes: [] })) },
+      },
+    ];
+  }
   const blocks = splitSheet(request.text).blocks;
   const parts = questions.map((raw, index) => {
     const part = z
@@ -222,13 +242,23 @@ export function retryData(
   proposal: Proposal,
   diagnostic: string,
 ): RequestData {
+  const parsed = questionSchema.safeParse(proposal.raw);
+  const program =
+    parsed.success &&
+    parsed.data.mode === "program" &&
+    parsed.data.cases.some((c) => c.changes.length)
+      ? parsed.data
+      : undefined;
   return {
     ...data,
     retry: {
       block: proposal.block,
       question: proposal.question.slice(0, 600),
       diagnostic: diagnostic.slice(0, 700),
-      previous: JSON.stringify(proposal.raw).slice(0, 5000),
+      ...(program ? { casesOnly: true } : {}),
+      previous: program
+        ? program.solution.slice(0, 5000)
+        : JSON.stringify(proposal.raw).slice(0, 5000),
     },
   };
 }

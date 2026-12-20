@@ -5,7 +5,7 @@ import {
   MAX_REPLY,
   MAX_QUESTIONS,
   messages,
-  responseSchema,
+  responseFormat,
 } from "../assistant/contract.js";
 
 const endpoint = "https://api.groq.com/openai/v1/chat/completions";
@@ -88,7 +88,7 @@ export function createHandler(key: string | undefined) {
             json_schema: {
               name: "algo_exercises",
               strict: true,
-              schema: responseSchema,
+              schema: responseFormat(input),
             },
           },
         }),

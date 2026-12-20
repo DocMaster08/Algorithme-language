@@ -1,4 +1,4 @@
-import { messages, responseSchema, type RequestData } from "./contract.js";
+import { messages, responseFormat, type RequestData } from "./contract.js";
 
 export const api = "/api/exercises";
 export type Provider = "groq" | "ollama" | "manual";
@@ -14,7 +14,7 @@ export async function generate(
     ? {
         model: "qwen2.5-coder:7b",
         stream: false,
-        format: responseSchema,
+        format: responseFormat(data),
         messages: messages(data).map((m) =>
           m.role === "system"
             ? {
@@ -22,7 +22,7 @@ export async function generate(
                 content:
                   m.content +
                   "\nJSON Schema\n" +
-                  JSON.stringify(responseSchema),
+                  JSON.stringify(responseFormat(data)),
               }
             : m,
         ),
