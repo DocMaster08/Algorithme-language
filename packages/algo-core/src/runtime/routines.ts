@@ -315,6 +315,12 @@ export function prepareRoutines(
     const interpreter = new Interpreter(symbols, io, school, files);
     await interpreter.run(program);
     const { result, after } = await interpreter.invoke(sub.name, values);
+    if (io.observer) {
+      capture.observe(io.observer);
+      io.observer.invoked?.(
+        request.args.map((a) => (a.nil ? 0 : (a.shape[0] ?? 1))),
+      );
+    }
     const changes: InvocationResult["changes"] = [];
     for (const { i, name, before } of tracked) {
       const a = args[i]!;

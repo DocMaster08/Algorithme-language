@@ -711,6 +711,9 @@ export class Interpreter {
         readValue(caller.locals.get(id.name)!, name.span),
       ),
     );
+    if (result !== undefined) this.io.observer?.output();
+    for (const slot of caller.locals.values())
+      this.io.observer?.resultSlot?.(slot);
     return { result, after };
   }
 

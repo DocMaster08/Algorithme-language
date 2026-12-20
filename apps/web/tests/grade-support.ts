@@ -5,7 +5,7 @@ import {
 } from "../../../packages/algo-core/src/index.js";
 import { expect } from "vitest";
 import { criteria } from "../src/grading/rubrics.js";
-import { Evidence } from "../src/grading/trace.js";
+import { Evidence } from "@algo/grading";
 import { normalizeOutput } from "../src/features/learn/basics/projects.js";
 
 export async function assess(

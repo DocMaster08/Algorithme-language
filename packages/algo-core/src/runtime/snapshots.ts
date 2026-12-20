@@ -1,3 +1,4 @@
+import type { ExecutionObserver } from "./observer.js";
 import type { SourceSpan } from "../frontend/token.js";
 import { RuntimeError } from "../diagnostics/runtime-error.js";
 import type { AlgoType } from "../semantics/types.js";
@@ -10,6 +11,7 @@ import { isComposite, type Value, type PointerValue } from "./values.js";
 // Freeze values before invoking the routine. Aliases, including cycles made by
 // the learner, are shown as references instead of recursively expanding forever.
 export function snapshotter(span: SourceSpan) {
+  let observer: ExecutionObserver | undefined;
   let remaining = 100000;
   const ids = new Map<PointerValue, number>();
   const tooLarge = () => {
@@ -76,6 +78,7 @@ export function snapshotter(span: SourceSpan) {
             add(path, "released");
             return;
           }
+          observer?.resultSlot?.(current.location);
           const item = await current.location.read(span);
           if (!list || !isComposite(item)) {
             await visit(item, t.target, path + "^", depth + 1);
@@ -140,5 +143,11 @@ export function snapshotter(span: SourceSpan) {
     }
     return result;
   }
-  return { value, files };
+  return {
+    value,
+    files,
+    observe(next: ExecutionObserver) {
+      observer = next;
+    },
+  };
 }

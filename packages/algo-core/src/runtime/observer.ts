@@ -25,4 +25,7 @@ export interface ExecutionObserver {
   builtin(name: string): void;
   file(action: "read" | "write", handle: FileHandle): void;
   output(): void;
+  /** Direct invocation exposes caller storage and the return value without Écrire. */
+  resultSlot?(slot: Location): void;
+  invoked?(argumentSizes: readonly number[]): void;
 }

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "raise-values",
+  "revision": 1,
+  "title": ["Raise every value", "Augmenter chaque valeur"],
+  "track": "fac",
+  "part": 2,
+  "difficulty": 1,
+  "mode": "routine",
+  "routine": "Ajouter",
+  "prompt": [
+    "Complete Ajouter to add x to the first n entries of T in place. Use a loop. The array starts at 1 and 1 ≤ n ≤ 20. Leave any remaining entries unchanged.",
+    "Complète Ajouter pour ajouter x aux n premières cases de T sur place. Utilise une boucle. Le tableau commence à 1 et 1 ≤ n ≤ 20. Laisse les autres cases inchangées."
+  ],
+  "solution": "Type\n    Tab = Tableau [1..20] de Entier\nProcédure Ajouter(Var T: Tab, n, x: Entier)\nVar\n    i: Entier\nDébut\n    Pour i de 1 à n Faire\n        T[i] ← T[i] + x\n    Fin Pour\nFin",
+  "explanation": [
+    "Visit indices 1 through n. Var makes each assignment update the caller’s array.",
+    "Parcours les indices de 1 à n. Avec Var, chaque affectation modifie directement le tableau fourni."
+  ],
+  "methods": ["loop", "array", "byReference"],
+  "cases": [
+    {
+      "input": "Ajouter([2, 5, 9], 2, 3)",
+      "expect": {
+        "changes": {
+          "T": {
+            "1": "5",
+            "2": "8",
+            "3": "9"
+          }
+        }
+      }
+    },
+    {
+      "input": "Ajouter([2], 1, -2)",
+      "expect": {
+        "changes": {
+          "T": {
+            "1": "0"
+          }
+        }
+      }
+    }
+  ],
+  "generation": {
+    "version": 1,
+    "seed": 137,
+    "count": 5,
+    "fields": [
+      {
+        "shape": [8],
+        "min": -20,
+        "max": 20
+      },
+      {
+        "lengthOf": 0
+      },
+      {
+        "min": -9,
+        "max": 9
+      }
+    ]
+  }
+}

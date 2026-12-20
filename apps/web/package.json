@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run build -w @algo/core && npm run build -w @algo/testing && tsc -p tsconfig.json && vite build",
+    "build": "npm run build -w @algo/core && npm run build -w @algo/testing && npm run build -w @algo/grading && npm run build -w @algo/challenge-engine && tsc -p tsconfig.json && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
     "@algo/core": "0.1.0",
-    "@algo/testing": "0.1.0"
+    "@algo/testing": "0.1.0",
+    "@algo/grading": "0.1.0",
+    "@algo/challenge-engine": "0.1.0"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

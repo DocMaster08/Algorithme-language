@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "larger",
+  "revision": 1,
+  "title": ["Print the larger value", "Afficher la plus grande valeur"],
+  "track": "course",
+  "part": 2,
+  "difficulty": 1,
+  "mode": "program",
+  "prompt": [
+    "Read two integers on separate lines. Use a condition to print the larger one. If equal, print it once.",
+    "Lis deux entiers sur deux lignes. Utilise une condition pour afficher le plus grand. En cas d’égalité, affiche la valeur une seule fois."
+  ],
+  "solution": "Algorithme MaximumDeux\nVar\n    a, b: Entier\nDébut\n    Lire(a, b)\n    Si a > b Alors\n        Écrire(a)\n    Sinon\n        Écrire(b)\n    Fin Si\nFin",
+  "explanation": [
+    "Compare a with b. If a is larger print a, otherwise print b.",
+    "Compare a à b. Si a est plus grand, affiche a. Sinon affiche b."
+  ],
+  "methods": ["branch"],
+  "cases": [
+    {
+      "input": "5\n3",
+      "expect": {
+        "output": "5"
+      }
+    },
+    {
+      "input": "-2\n-2",
+      "expect": {
+        "output": "-2"
+      }
+    },
+    {
+      "input": "-6\n1",
+      "expect": {
+        "output": "1"
+      }
+    }
+  ],
+  "generation": {
+    "version": 1,
+    "seed": 7,
+    "count": 4,
+    "fields": [
+      {
+        "min": -10,
+        "max": 10
+      },
+      {
+        "min": -10,
+        "max": 10
+      }
+    ]
+  }
+}

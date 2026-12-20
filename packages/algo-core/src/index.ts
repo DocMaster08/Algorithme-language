@@ -181,6 +181,7 @@ export {
 } from "./runtime/routines.js";
 export interface RoutineLibrary {
   signatures: RoutineInfo[];
+  starter(name: string): string;
   invoke(
     request: Invocation,
     io: InterpreterIO,
@@ -201,6 +202,18 @@ export function compileRoutines(
     const library = prepareRoutines(program, symbols, school);
     return {
       signatures: library.signatures,
+      starter(name: string) {
+        const sub = program.subprograms.find((s) => s.name.name === name);
+        if (!sub) throw Error("Unknown routine " + name);
+        const prefix = source.slice(
+          0,
+          program.subprograms[0]!.span.start.offset,
+        );
+        const header = source
+          .slice(sub.span.start.offset)
+          .split(/\r?\n/, 1)[0]!;
+        return prefix + header + "\nDébut\n    \nFin";
+      },
       async invoke(request: Invocation, io: InterpreterIO) {
         try {
           return {

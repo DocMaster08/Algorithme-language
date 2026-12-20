@@ -11,7 +11,7 @@ function workedSolution(p: Challenge) {
   const { source, rows } =
     p.track === "fac"
       ? { source: p.solution, rows: [] }
-      : splitDeclarations(p.solution);
+      : splitDeclarations(p.solution, !!p.localExercise?.contract);
   const panel = document.createElement("section");
   panel.className = "worked-solution";
   panel.innerHTML = `<h2 tabindex="-1">${t("How it works", "Comment ça marche")}</h2>
@@ -45,7 +45,7 @@ export function problem(
   const c = chapters.find((c) => c.track === p.track && c.part === p.part)!;
   const fac = p.track === "fac";
   const progress = entry(p);
-  const plan = routinePlan(p);
+  const plan = p.localExercise ? undefined : routinePlan(p);
   const attempt = activeWork(progress, plan?.starter, p.cases[0]![0]);
   const routine = progress.mode === "routine" ? plan : undefined;
   const [input, output] = p.cases[0]!;
@@ -78,7 +78,7 @@ export function problem(
  </div>`
      : ""
  }
- ${editorMarkup(fac, p.cases, "#" + p.track, back, !!routine)}
+ ${editorMarkup(fac, p.cases, "#" + p.track, back, !!routine || !!p.localExercise?.contract)}
  <p id="storage-warning" role="alert" hidden>${t("Browser storage is unavailable. Copy your work before leaving this page.", "Enregistrement indisponible. Copie ton travail avant de quitter cette page.")}</p>
  </article>
  <dialog class="reveal-confirm" aria-labelledby="confirm-title"><form method="dialog">
@@ -87,6 +87,21 @@ export function problem(
  <div><button class="plain" value="cancel" autofocus>${t("Keep trying", "Continuer")}</button>
  <button class="primary" value="show">${t("Show solution", "Voir la solution")}</button></div>
  </form></dialog>`;
+  if (p.localExercise) {
+    const guidance = root.querySelector(".io-guide")!;
+    guidance.textContent =
+      t(
+        "Experimental · Checks use the imported solution. They can be wrong and do not affect catalog progress.",
+        "Expérimental · Les tests utilisent la solution importée. Ils peuvent être erronés et ne modifient pas ta progression dans le catalogue.",
+      ) +
+      " " +
+      (p.localExercise.contract
+        ? t(
+            "Complete the routine. Enter a different call in Input to try it.",
+            "Complète le module. Modifie l’appel dans les entrées pour le tester.",
+          )
+        : guidance.textContent);
+  }
   root.querySelector("h1")!.textContent = local(p.title);
   root.querySelector("#prompt")!.textContent = local(p.prompt);
   for (const button of root.querySelectorAll<HTMLButtonElement>(
@@ -161,6 +176,7 @@ export function problem(
   label();
   mountExercise(root, {
     kind: "challenge",
+    ...(p.localExercise ? { challenge: p.localExercise } : {}),
     ...(routine ? { driver: routine.driver } : {}),
     id: p.id,
     attempt,
@@ -170,14 +186,24 @@ export function problem(
     fac,
     tests: p.cases,
     task: {
-      start: [
-        "Run with your input, then check all cases. Checks include output and method.",
-        "Teste tes entrées puis vérifie tous les cas. Les tests vérifient la sortie et la méthode.",
-      ],
-      success: [
-        "All cases passed. Challenge solved!",
-        "Tous les tests sont réussis. Défi validé !",
-      ],
+      start: p.localExercise?.contract
+        ? [
+            "Run a call to inspect its result. Check all cases to test returned values, changes and required methods.",
+            "Exécute un appel pour voir le résultat. Vérifie tous les cas pour tester les valeurs retournées, les modifications et les méthodes demandées.",
+          ]
+        : [
+            "Run with your input, then check all cases. Checks include output and method.",
+            "Teste tes entrées puis vérifie tous les cas. Les tests vérifient la sortie et la méthode.",
+          ],
+      success: p.localExercise
+        ? [
+            "All local checks passed. This is a provisional result.",
+            "Tous les tests locaux sont réussis. Ce résultat est provisoire.",
+          ]
+        : [
+            "All cases passed. Challenge solved!",
+            "Tous les tests sont réussis. Défi validé !",
+          ],
     },
   });
 }

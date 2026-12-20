@@ -1,3 +1,4 @@
+import type { PreparedChallenge } from "@algo/challenge-engine";
 import type { Text } from "../learn/course.js";
 import type { Track } from "../learn/basics/course.js";
 export type Difficulty = 1 | 2 | 3;
@@ -13,6 +14,7 @@ export interface Challenge {
   cases: [string, string][];
   solution: string;
   url?: string;
+  localExercise?: PreparedChallenge;
 }
 export function bank(track: Track) {
   return (

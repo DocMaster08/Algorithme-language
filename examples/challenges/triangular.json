@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "triangular",
+  "revision": 1,
+  "title": ["Recursive sum", "Somme récursive"],
+  "track": "bac",
+  "part": 4,
+  "difficulty": 1,
+  "mode": "routine",
+  "routine": "Somme",
+  "prompt": [
+    "Write a recursive function that adds the integers from 1 to n. Return 0 for n = 0. Assume 0 ≤ n ≤ 50.",
+    "Écris une fonction récursive qui additionne les entiers de 1 à n. Retourne 0 si n = 0. On suppose que 0 ≤ n ≤ 50."
+  ],
+  "solution": "Fonction Somme(n: Entier): Entier\nDébut\n    Si n = 0 Alors\n        Retourner 0\n    Sinon\n        Retourner n + Somme(n - 1)\n    Fin Si\nFin",
+  "explanation": [
+    "Zero is the base case. Each call reduces n by one and adds n to the returned sum.",
+    "Zéro est le cas de base. Chaque appel diminue n de un et ajoute n à la somme retournée."
+  ],
+  "methods": ["recursiveFunction"],
+  "cases": [
+    {
+      "input": "Somme(4)",
+      "expect": {
+        "returns": "10"
+      }
+    },
+    {
+      "input": "Somme(0)",
+      "expect": {
+        "returns": "0"
+      }
+    }
+  ],
+  "generation": {
+    "version": 1,
+    "seed": 13,
+    "count": 5,
+    "fields": [
+      {
+        "min": 1,
+        "max": 50
+      }
+    ]
+  }
+}

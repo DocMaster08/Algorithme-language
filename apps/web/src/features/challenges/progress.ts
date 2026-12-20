@@ -1,3 +1,4 @@
+import { splitDeclarations } from "@algo/core";
 import { restoreDraft, type Draft } from "../learn/basics/projects.js";
 import type { Challenge } from "./model.js";
 
@@ -14,6 +15,8 @@ export interface Entry extends Work {
   routine?: Work;
 }
 
+export const localId = (d: { id: string; revision: number }) =>
+  "local." + d.id + "." + d.revision;
 const prefix = "algo.challenges.v1.";
 const cache = new Map<string, Entry>();
 
@@ -60,16 +63,30 @@ export function activeWork(
   ));
 }
 
-export function entry(p: Challenge) {
-  const cached = cache.get(p.id);
-  if (cached) return cached;
-  let data: unknown;
+function read(id: string): unknown {
   try {
-    data = JSON.parse(localStorage.getItem(prefix + p.id) ?? "null");
+    return JSON.parse(localStorage.getItem(prefix + id) ?? "null");
   } catch {
     /* Malformed or unavailable storage. */
   }
+}
+export function savedState(id: string) {
+  return state(restore(read(id), ""));
+}
+export function entry(p: Challenge) {
+  const cached = cache.get(p.id);
+  if (cached) return cached;
+  const data = read(p.id);
   const result = restore(data, p.cases[0]![0]);
+  if (!data && p.localExercise?.starter) {
+    const starter = p.localExercise.starter;
+    const { source, rows } =
+      p.track === "fac"
+        ? { source: starter, rows: [] }
+        : splitDeclarations(starter, true);
+    result.draft.source = source;
+    result.draft.declarations = rows;
+  }
   cache.set(p.id, result);
   return result;
 }
