@@ -27,6 +27,7 @@ export function mountWorkspace(
   runButton: HTMLButtonElement,
   options: {
     language: Language;
+    driver?: RunRequest["driver"];
     declarations?(): NonNullable<RunRequest["declarations"]> | undefined;
     markRow?(index: number | undefined): void;
     onChange?(draft: RunRequest, field: keyof RunRequest): void;
@@ -236,6 +237,7 @@ export function mountWorkspace(
     const declarations = options.declarations?.();
     return {
       source: source.value,
+      ...(options.driver ? { driver: options.driver } : {}),
       input: stdin.value,
       ...(declarations ? { declarations } : {}),
     };

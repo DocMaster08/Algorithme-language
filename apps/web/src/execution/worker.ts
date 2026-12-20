@@ -1,3 +1,5 @@
+import { Evidence } from "../grading/trace.js";
+import { wrapRoutines } from "../grading/routines.js";
 import {
   compile,
   run,
@@ -30,6 +32,23 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
     const school =
       data.declarations && assembleDeclarations(data.source, data.declarations);
     function report(diagnostic: Diagnostic) {
+      if (
+        data.driver &&
+        diagnostic.span.start.offset > (school?.source ?? data.source).length
+      ) {
+        const start = { offset: 0, line: 1, column: 1 };
+        const en =
+          "The caller could not use this routine. Check its parameters and return value.";
+        diagnostic = {
+          ...diagnostic,
+          span: { start, end: start },
+          message: en,
+          guidance: {
+            en,
+            fr: "Le programme fourni ne peut pas utiliser ce module. Vérifie ses paramètres et son résultat.",
+          },
+        };
+      }
       const mapped = school?.mapSpan(diagnostic.span);
       post({
         kind: "diagnostic",
@@ -50,16 +69,24 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
       });
       return;
     }
-    const compilation = compile(
-      school?.source ?? data.source,
-      school ? "school" : "university",
-    );
+    const edition = school ? "school" : "university";
+    const source = school?.source ?? data.source;
+    const prepared = data.driver
+      ? wrapRoutines(source, data.driver, edition)
+      : { source };
+    if ("diagnostic" in prepared) {
+      report(prepared.diagnostic);
+      return;
+    }
+    const compilation = compile(prepared.source, edition);
     if (!compilation.ok) {
       report(compilation.diagnostic);
       return;
     }
 
+    const observer = data.trace ? new Evidence() : undefined;
     const result = await run(compilation.value.program, {
+      ...(observer ? { observer } : {}),
       readLine: async () => inputLines[nextInput++],
       writeLine(line) {
         outputLength += line.length + 1;
@@ -76,7 +103,10 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
 
     flush();
     if (result.ok) {
-      post({ kind: "done" });
+      post({
+        kind: "done",
+        ...(observer ? { summary: observer.summary() } : {}),
+      });
     } else {
       report(result.diagnostic);
     }

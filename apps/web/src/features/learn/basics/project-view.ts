@@ -1,3 +1,7 @@
+import { criteria } from "../../../grading/rubrics.js";
+import type { Summary } from "../../../grading/trace.js";
+import type { Driver } from "../../../grading/routines.js";
+import "../../../grading/styles.css";
 import type { Text } from "../course.js";
 import { mountWorkspace } from "../../../editor/workspace.js";
 import editorStyles from "../../../editor/styles.css?inline";
@@ -41,7 +45,17 @@ export function projectView(
  <div class="example-io"><div><small>${t("Example input", "Exemple d’entrée")}</small><pre>${sample}</pre></div><div><small>${t("Expected output", "Sortie attendue")}</small><pre>${expected}</pre></div></div></div>
  ${editorMarkup(fac, tests, chapter.recap, t("Chapter recap", "Bilan du chapitre"))}</article>
  <div class="step-actions"><a href="${previous}">← ${t("Previous step", "Étape précédente")}</a></div>`;
-  mountExercise(root, { id, attempt, draft, signal, save, fac, tests, task });
+  mountExercise(root, {
+    kind: "project",
+    id,
+    attempt,
+    draft,
+    signal,
+    save,
+    fac,
+    tests,
+    task,
+  });
 }
 
 export function editorMarkup(
@@ -49,8 +63,10 @@ export function editorMarkup(
   tests: [string, string][],
   href: string,
   label: string,
+  routines = false,
 ) {
-  return ` <div class="project-actions"><strong>${t("Your program", "Ton programme")} · ${fac ? "V2 Faculté" : "V1 Lycée"}</strong>
+  return ` <section class="method-check"><h2>${t("Method requirements", "Méthode attendue")}</h2><ul></ul></section>
+ <div class="project-actions"><strong>${routines ? t("Your routines", "Tes modules") : t("Your program", "Ton programme")} · ${fac ? "V2 Faculté" : "V1 Lycée"}</strong>
  <button class="plain" id="run-project"><span data-run-label>${t("Run", "Exécuter")}</span></button>
  <button class="primary" id="check-project">${t("Check all cases", "Vérifier tous les cas")}</button></div>
  ${fac ? "" : '<div class="project-tables"></div>'}
@@ -61,6 +77,8 @@ export function editorMarkup(
 }
 
 interface Exercise {
+  kind: "project" | "challenge";
+  driver?: Driver;
   id: string;
   attempt: Attempt;
   draft: Draft;
@@ -73,7 +91,18 @@ interface Exercise {
 
 export function mountExercise(
   root: HTMLElement,
-  { id, attempt, draft, signal, save, fac, tests, task }: Exercise,
+  {
+    kind,
+    driver,
+    id,
+    attempt,
+    draft,
+    signal,
+    save,
+    fac,
+    tests,
+    task,
+  }: Exercise,
 ) {
   const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
     root.querySelector<T>(selector)!;
@@ -81,6 +110,21 @@ export function mountExercise(
     check = get<HTMLButtonElement>("#check-project");
   const feedback = get("#project-feedback"),
     next = get("#next-step");
+  const rules = criteria(kind, id);
+  const list = get(".method-check ul");
+  const checklist = rules.map((rule) => {
+    const li = document.createElement("li");
+    li.textContent = local(rule.label);
+    list.append(li);
+    return li;
+  });
+  function showChecks(results?: boolean[]) {
+    checklist.forEach((li, i) => {
+      li.className = results ? (results[i] ? "met" : "missing") : "";
+      li.textContent =
+        (results ? (results[i] ? "✓ " : "× ") : "") + local(rules[i]!.label);
+    });
+  }
   const badges = root.querySelectorAll<HTMLElement>(".cases span");
   // Isolate the Playground theme and IDs from Learn and the syntax guide.
   const shadow = get(".project-editor").attachShadow({ mode: "open" });
@@ -92,10 +136,18 @@ export function mountExercise(
   shadow.append(style, container);
   let pending: AbortController | undefined;
   function status() {
-    const passed = attempt.position === 1;
+    const passed = attempt.position === 1 && attempt.methodChecked === true;
+    showChecks(passed ? rules.map(() => true) : undefined);
     badges.forEach((b) => (b.className = passed ? "passed" : ""));
     next.hidden = !passed;
-    feedback.textContent = local(passed ? task.success : task.start);
+    feedback.textContent = passed
+      ? local(task.success)
+      : attempt.position === 1
+        ? t(
+            "Your previous completion is saved. Check again to review your method.",
+            "Ta réussite précédente est conservée. Relance les tests pour vérifier ta méthode.",
+          )
+        : local(task.start);
   }
   function cancel() {
     pending?.abort();
@@ -106,6 +158,7 @@ export function mountExercise(
   function edited() {
     cancel();
     attempt.position = 0;
+    attempt.methodChecked = false;
     tables?.mark();
     status();
     save();
@@ -118,9 +171,11 @@ export function mountExercise(
         draft.source,
         edited,
         journal.language === "fr",
+        !!driver,
       );
   const workspace = mountWorkspace(container, run, {
     language: journal.language,
+    driver,
     ...(tables
       ? { declarations: () => draft.declarations, markRow: tables.mark }
       : {}),
@@ -150,10 +205,12 @@ export function mountExercise(
       return;
     }
     if (!draft.source.trim()) {
-      feedback.textContent = t(
-        "Write your algorithm in the empty editor first.",
-        "Écris d’abord ton algorithme dans l’éditeur vide.",
-      );
+      feedback.textContent = driver
+        ? t("Write the required routines first.", "Écris les modules demandés.")
+        : t(
+            "Write your algorithm in the empty editor first.",
+            "Écris d’abord ton algorithme dans l’éditeur vide.",
+          );
       workspace.focusSource();
       return;
     }
@@ -163,6 +220,8 @@ export function mountExercise(
     run.disabled = true;
     check.textContent = t("Stop checking", "Arrêter les tests");
     badges.forEach((b) => (b.className = ""));
+    const runs: Summary[] = [];
+    showChecks();
     try {
       for (const [i, [input, answer]] of tests.entries()) {
         feedback.textContent =
@@ -171,7 +230,13 @@ export function mountExercise(
           " / " +
           tests.length;
         const trial = await runCase(
-          fac ? { source: draft.source, input } : { ...draft, input },
+          {
+            source: draft.source,
+            input,
+            trace: true,
+            ...(fac ? {} : { declarations: draft.declarations }),
+            ...(driver ? { driver } : {}),
+          },
           controller.signal,
         );
         if (!trial || controller.signal.aborted) return;
@@ -205,8 +270,26 @@ export function mountExercise(
           ].join("\n");
           return;
         }
+        if (!trial.result.summary) throw Error("Missing method trace");
+        runs.push(trial.result.summary);
         badge.className = "passed";
       }
+      const checks = rules.map((rule) => rule.pass(runs));
+      showChecks(checks);
+      if (checks.includes(false)) {
+        feedback.textContent = [
+          t(
+            "The output matches. These steps still need work.",
+            "Les résultats sont corrects. Il reste à vérifier ces étapes.",
+          ),
+          ...rules
+            .filter((_, i) => !checks[i])
+            .map((rule) => "• " + local(rule.label)),
+        ].join("\n");
+        next.hidden = true;
+        return;
+      }
+      attempt.methodChecked = true;
       attempt.completed = true;
       attempt.position = 1;
       save();

@@ -1,3 +1,5 @@
+import { routinePlan, wrapRoutines } from "../src/grading/routines.js";
+import { assess } from "./grade-support.js";
 import { restore, state } from "../src/features/challenges/progress.js";
 import { it, expect } from "vitest";
 import {
@@ -30,6 +32,15 @@ it.each(catalog)("executes $id in the learner's edition", async (p) => {
     expect(compiled.issue).toBeUndefined();
     source = compiled.source;
   }
+  expect(
+    await assess(
+      "challenge",
+      p.id,
+      source,
+      p.cases,
+      school ? "school" : "university",
+    ),
+  ).toEqual([]);
   const result = compile(source, school ? "school" : "university");
   if (!result.ok)
     throw Error(
@@ -101,3 +112,25 @@ it("keeps reveals, current checks, previous solves and drafts distinct", () => {
     ),
   ).toBe("new");
 });
+
+it.each(catalog.filter((p) => routinePlan(p)))(
+  "grades the standalone routines for $id",
+  async (p) => {
+    const { driver, solution, starter } = routinePlan(p)!;
+    const edition = p.track === "fac" ? "university" : "school";
+    let source = solution;
+    if (edition === "school") {
+      const split = splitDeclarations(source);
+      const assembled = assembleDeclarations(split.source, split.rows);
+      expect(assembled.issue).toBeUndefined();
+      source = assembled.source;
+    }
+    const wrapped = wrapRoutines(source, driver, edition);
+    if ("diagnostic" in wrapped) throw Error(wrapped.diagnostic.message);
+    expect(starter).not.toContain("Algorithme ");
+    expect(driver.source).not.toContain(driver.contracts[0]!.header);
+    expect(
+      await assess("challenge", p.id, wrapped.source, p.cases, edition),
+    ).toEqual([]);
+  },
+);

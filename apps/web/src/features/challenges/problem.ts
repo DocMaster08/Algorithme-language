@@ -1,8 +1,10 @@
+import { routineTask } from "./routine-task.js";
 import { splitDeclarations } from "@algo/core";
 import { local, t } from "../learn/journal.js";
 import { chapters } from "../learn/basics/course.js";
 import { editorMarkup, mountExercise } from "../learn/basics/project-view.js";
-import { entry, save } from "./progress.js";
+import { routinePlan } from "../../grading/routines.js";
+import { entry, save, activeWork } from "./progress.js";
 import type { Challenge } from "./model.js";
 
 function workedSolution(p: Challenge) {
@@ -38,10 +40,14 @@ export function problem(
   origin: string,
   badge: string,
   level: string,
+  render: () => void,
 ) {
   const c = chapters.find((c) => c.track === p.track && c.part === p.part)!;
   const fac = p.track === "fac";
-  const attempt = entry(p);
+  const progress = entry(p);
+  const plan = routinePlan(p);
+  const attempt = activeWork(progress, plan?.starter, p.cases[0]![0]);
+  const routine = progress.mode === "routine" ? plan : undefined;
   const [input, output] = p.cases[0]!;
   const back = t("All challenges", "Tous les défis");
   document.title = local(p.title) + " · Algorithme";
@@ -51,22 +57,58 @@ export function problem(
  <div class="project-intro"><div>
  <div class="problem-meta">${badge} ${p.url ? `<a href="${p.url}" target="_blank" rel="noopener noreferrer">${t("Adapted from Bac SI", "Adapté du Bac SI")} · ${origin} →</a>` : origin}</div>
  <h1 tabindex="-1"></h1><p id="prompt"></p>
- <p class="io-guide">${t("Use one line per value. Print only the requested results.", "Utilise une ligne par valeur. Affiche uniquement les résultats demandés.")} ${fac ? t("Write a full program with inline declarations.", "Écris le programme complet avec ses déclarations.") : t("Use the TDO and TDNT for declarations.", "Utilise le TDO et le TDNT pour les déclarations.")}</p>
+ <p class="io-guide">${routine ? t("The example shows the complete program’s input and output.", "L’exemple montre les entrées et sorties du programme complet.") : t("Use one line per value. Print only the requested results.", "Utilise une ligne par valeur. Affiche uniquement les résultats demandés.")} ${routine ? "" : fac ? t("Write a full program with inline declarations.", "Écris le programme complet avec ses déclarations.") : t("Use the TDO and TDNT for declarations.", "Utilise le TDO et le TDNT pour les déclarations.")}</p>
  <button class="reveal"></button>
  </div><div class="example-io"><div><small>${t("Example input", "Entrée")}</small><pre></pre></div><div><small>${t("Expected output", "Sortie attendue")}</small><pre></pre></div></div></div>
  <section id="solution" hidden></section>
- ${editorMarkup(fac, p.cases, "#" + p.track, back)}
+ ${
+   plan
+     ? `<div class="submission">
+ <div role="group" aria-label="${t("Submission", "Réponse")}">
+ <button data-mode="routine" aria-pressed="${!!routine}">${t("Routines only", "Modules seuls")}</button>
+ <button data-mode="program" aria-pressed="${!routine}">${t("Full program", "Programme complet")}</button>
+ </div>
+ ${
+   routine
+     ? `<p>${t("Complete the routines below. Keep their signatures. The supplied program calls them with each test input.", "Complète les modules ci-dessous en gardant leurs signatures. Le programme fourni les appelle avec chaque entrée de test.")} ${fac ? t("Declare local variables before Début.", "Déclare les variables locales avant Début.") : t("Add local variables to the routine’s TDO.", "Ajoute les variables locales dans le TDO du module.")}</p>
+ <p class="routine-task"></p>
+ <details><summary>${t("See supplied types and calling program", "Voir les types et le programme fournis")}</summary><pre></pre></details>`
+     : `<p>${t("Write the entire program. Each mode keeps its own draft.", "Écris le programme complet. Chaque mode conserve son propre brouillon.")}</p>`
+ }
+ </div>`
+     : ""
+ }
+ ${editorMarkup(fac, p.cases, "#" + p.track, back, !!routine)}
  <p id="storage-warning" role="alert" hidden>${t("Browser storage is unavailable. Copy your work before leaving this page.", "Enregistrement indisponible. Copie ton travail avant de quitter cette page.")}</p>
  </article>
  <dialog class="reveal-confirm" aria-labelledby="confirm-title"><form method="dialog">
  <h2 id="confirm-title">${t("Reveal the solution?", "Voir la solution ?")}</h2>
- <p>${t("Your draft stays here. This challenge will be marked as viewed. You can still solve it by passing all cases.", "Ton brouillon reste ici. La solution sera marquée comme vue. Tu pourras toujours valider ce défi en réussissant tous les tests.")}</p>
+ <p>${t("Your draft stays here. This challenge will be marked as viewed. You can still solve it by passing the output and method checks.", "Ton brouillon reste ici. La solution sera marquée comme vue. Tu pourras toujours valider ce défi en validant les résultats et la méthode.")}</p>
  <div><button class="plain" value="cancel" autofocus>${t("Keep trying", "Continuer")}</button>
  <button class="primary" value="show">${t("Show solution", "Voir la solution")}</button></div>
  </form></dialog>`;
   root.querySelector("h1")!.textContent = local(p.title);
   root.querySelector("#prompt")!.textContent = local(p.prompt);
-  const examples = root.querySelectorAll("pre");
+  for (const button of root.querySelectorAll<HTMLButtonElement>(
+    "[data-mode]",
+  )) {
+    button.onclick = () => {
+      const mode = button.dataset.mode === "routine" ? "routine" : "program";
+      if (progress.mode === mode) return;
+      progress.mode = mode;
+      save(p);
+      render();
+      root
+        .querySelector<HTMLButtonElement>('[data-mode][aria-pressed="true"]')!
+        .focus({ preventScroll: true });
+    };
+  }
+  if (routine) {
+    root.querySelector(".submission pre")!.textContent =
+      routine.driver.source.replace(/\n{3,}/g, "\n\n");
+    root.querySelector(".routine-task")!.textContent = routineTask(p.id);
+  }
+  const examples = root.querySelectorAll(".example-io pre");
   examples[0]!.textContent = input;
   examples[1]!.textContent = output;
   const reveal = root.querySelector<HTMLButtonElement>(".reveal")!;
@@ -78,19 +120,27 @@ export function problem(
     reveal.setAttribute("aria-expanded", String(!panel.hidden));
     reveal.textContent = !panel.hidden
       ? t("Hide solution", "Masquer la solution")
-      : attempt.completed || attempt.revealed
+      : progress.completed || progress.revealed
         ? t("View solution", "Voir la solution")
         : t("Give up and see solution", "Abandonner et voir la solution");
   };
   reveal.setAttribute("aria-controls", "solution");
   function persist() {
+    if (attempt.completed) progress.completed = true;
+    if (routine)
+      attempt.edited =
+        attempt.draft.source !== routine.starter ||
+        attempt.draft.declarations.length > 0;
     root.querySelector<HTMLElement>("#storage-warning")!.hidden = save(p);
     label();
   }
   function show() {
-    if (!panel.hasChildNodes()) panel.append(workedSolution(p));
+    if (!panel.hasChildNodes())
+      panel.append(
+        workedSolution(routine ? { ...p, solution: routine.solution } : p),
+      );
     panel.hidden = false;
-    attempt.revealed = true;
+    progress.revealed = true;
     persist();
     panel.querySelector("h2")!.focus({ preventScroll: true });
     reveal.scrollIntoView({ block: "start" });
@@ -99,7 +149,7 @@ export function problem(
     if (!panel.hidden) {
       panel.hidden = true;
       label();
-    } else if (attempt.completed || attempt.revealed) show();
+    } else if (progress.completed || progress.revealed) show();
     else {
       confirm.returnValue = "";
       confirm.showModal();
@@ -110,6 +160,8 @@ export function problem(
   };
   label();
   mountExercise(root, {
+    kind: "challenge",
+    ...(routine ? { driver: routine.driver } : {}),
     id: p.id,
     attempt,
     draft: attempt.draft,
@@ -119,8 +171,8 @@ export function problem(
     tests: p.cases,
     task: {
       start: [
-        "Run with your input, then check all cases. Tests compare output only.",
-        "Teste tes entrées puis vérifie tous les cas. Les tests comparent uniquement la sortie.",
+        "Run with your input, then check all cases. Checks include output and method.",
+        "Teste tes entrées puis vérifie tous les cas. Les tests vérifient la sortie et la méthode.",
       ],
       success: [
         "All cases passed. Challenge solved!",

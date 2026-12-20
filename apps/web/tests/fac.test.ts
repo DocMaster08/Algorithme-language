@@ -1,3 +1,4 @@
+import { assess } from "./grade-support.js";
 import { expect, it } from "vitest";
 import { compile, run } from "../../../packages/algo-core/src/index.js";
 import { lessonRequest } from "../src/features/learn/basics/course-examples.js";
@@ -245,6 +246,15 @@ Fin`,
 it.each(Object.keys(solutions) as (keyof typeof solutions)[])(
   "solves %s with inline declarations",
   async (id) => {
+    expect(
+      await assess(
+        "project",
+        id,
+        solutions[id],
+        projectCases[id],
+        "university",
+      ),
+    ).toEqual([]);
     for (const [input, output] of projectCases[id])
       expect(await execute(solutions[id], input)).toBe(output);
   },

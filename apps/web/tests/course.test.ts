@@ -1,3 +1,4 @@
+import { assess } from "./grade-support.js";
 import {
   priceRequest,
   priceCases,
@@ -373,6 +374,9 @@ it.each(Object.keys(bacSolutions) as (keyof typeof bacSolutions)[])(
     const split = splitDeclarations(bacSolutions[id]);
     const assembled = assembleDeclarations(split.source, split.rows);
     expect(assembled.issue).toBeUndefined();
+    expect(
+      await assess("project", id, assembled.source, projectCases[id], "school"),
+    ).toEqual([]);
     for (const [input, answer] of projectCases[id])
       expect(
         normalizeOutput(await execute(assembled.source, input, "school")),
@@ -549,6 +553,9 @@ Début
 Fin`);
     const program = assembleDeclarations(split.source, split.rows);
     expect(program.issue).toBeUndefined();
+    expect(
+      await assess("project", id, program.source, projectCases[id], "school"),
+    ).toEqual([]);
     for (const [input, answer] of projectCases[id]) {
       expect(
         normalizeOutput(await execute(program.source, input, "school")),

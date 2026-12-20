@@ -191,7 +191,9 @@ export class Interpreter {
     frame: Frame,
   ): Promise<Return | undefined> {
     for (const statement of statements) {
+      this.io.observer?.begin(statement);
       const result = await this.execute(statement, frame);
+      this.io.observer?.end(result !== undefined);
       if (result !== undefined) return result;
     }
   }
@@ -217,6 +219,7 @@ export class Interpreter {
           statement.value.span,
         );
         await location.write(value, target.span);
+        this.io.observer?.write(location, value, "assignment");
         return;
       }
       case "WriteStatement": {
@@ -235,11 +238,13 @@ export class Interpreter {
               false,
               statement.span,
             );
+            this.io.observer?.file("write", value);
             return;
           }
           parts.push(formatOutput(value, argument.span));
         }
         this.io.writeLine(parts.join(", "));
+        this.io.observer?.output();
         return;
       }
       case "ReadStatement":
@@ -248,16 +253,15 @@ export class Interpreter {
           if (location.type.kind === "file") {
             const file = (await readValue(location, target.span)) as FileHandle;
             const dest = await this.locate(statement.targets[1]!, frame);
-            await dest.write(
-              this.files.read(file, false, statement.span),
-              statement.span,
-            );
+            const item = this.files.read(file, false, statement.span);
+            await dest.write(item, statement.span);
+            this.io.observer?.file("read", file);
+            this.io.observer?.write(dest, item, "builtin");
             return;
           }
-          await location.write(
-            await readInput(this.io, location.type, target.span),
-            target.span,
-          );
+          const item = await readInput(this.io, location.type, target.span);
+          await location.write(item, target.span);
+          this.io.observer?.write(location, item, "input");
         }
         return;
       case "AllocationStatement": {
@@ -293,10 +297,12 @@ export class Interpreter {
           });
         }
 
-        await location.write(
-          { kind: "pointer", location: local(target, value) },
-          statement.target.span,
-        );
+        const pointer = {
+          kind: "pointer" as const,
+          location: local(target, value),
+        };
+        await location.write(pointer, statement.target.span);
+        this.io.observer?.write(location, pointer, "allocation");
         return;
       }
       case "CallStatement":
@@ -318,12 +324,14 @@ export class Interpreter {
         return this.executeBlock(statement.elseBranch ?? [], frame);
       case "WhileStatement":
         while (await this.evaluate(statement.condition, frame)) {
+          this.io.observer?.iteration();
           const result = await this.executeBlock(statement.body, frame);
           if (result !== undefined) return result;
         }
         return;
       case "RepeatStatement":
         do {
+          this.io.observer?.iteration();
           const result = await this.executeBlock(statement.body, frame);
           if (result !== undefined) return result;
         } while (!(await this.evaluate(statement.condition, frame)));
@@ -361,6 +369,8 @@ export class Interpreter {
               : index,
             statement.span,
           );
+          this.io.observer?.iteration();
+          this.io.observer?.write(variable, index, "counter");
           const result = await this.executeBlock(statement.body, frame);
           if (result !== undefined) return result;
         }
@@ -404,8 +414,11 @@ export class Interpreter {
       case "Identifier":
       case "IndexExpression":
       case "FieldAccessExpression":
-      case "DereferenceExpression":
-        return readValue(await this.locate(expression, frame), expression.span);
+      case "DereferenceExpression": {
+        const location = await this.locate(expression, frame);
+        this.io.observer?.read(location);
+        return readValue(location, expression.span);
+      }
       case "CallExpression":
         return (await this.call(expression, frame))!;
       case "UnaryExpression": {
@@ -419,6 +432,7 @@ export class Interpreter {
         if (expression.operator === "ET" && left === false) return false;
         if (expression.operator === "OU" && left === true) return true;
         const right = await this.evaluate(expression.right, frame);
+        this.io.observer?.binary(expression.operator, left, right);
         if (expression.operator === "XOR") return left !== right;
         if (expression.operator === "ET" || expression.operator === "OU")
           return right;
@@ -528,7 +542,7 @@ export class Interpreter {
       if (type.kind === "primitive" && type.name === "CHAINE") {
         const index = indices[0]!;
         await this.readCharacters(parent, index, expression.span);
-        return {
+        const character: Location = {
           type: CHARACTER_TYPE,
           read: async (span) =>
             (await this.readCharacters(parent, index, span))[
@@ -540,6 +554,8 @@ export class Interpreter {
             await parent.write(characters.join(""), span);
           },
         };
+        this.io.observer?.member(character, parent, String(index));
+        return character;
       }
     }
     throw new RuntimeError("Invalid field or index access.", expression.span);
@@ -566,7 +582,7 @@ export class Interpreter {
   ): Location {
     // Resolve through the parent slot so a var parameter still points into
     // the same variable after another parameter assigns the whole composite.
-    return {
+    const child: Location = {
       type,
       read: async (span) => {
         const value = await parent.read(span);
@@ -585,6 +601,8 @@ export class Interpreter {
         await parent.write(container, span);
       },
     };
+    this.io.observer?.member(child, parent, key);
+    return child;
   }
 
   private async callBuiltin(
@@ -606,6 +624,7 @@ export class Interpreter {
       } else args.push(await this.evaluate(arg, frame));
     }
     const file = args[0] as FileHandle;
+    this.io.observer?.builtin(name);
     switch (name) {
       case "ouvrir":
         this.files.open(
@@ -625,11 +644,16 @@ export class Interpreter {
         return this.files.size(file, span);
       case "fin_fichier":
         return this.files.end(file, span);
-      case "lire_ligne":
-        await destination!.write(this.files.read(file, true, span), span);
+      case "lire_ligne": {
+        const item = this.files.read(file, true, span);
+        await destination!.write(item, span);
+        this.io.observer?.file("read", file);
+        this.io.observer?.write(destination!, item, "builtin");
         return;
+      }
       case "ecrire_nl":
         this.files.write(file, args[1]!, true, span);
+        this.io.observer?.file("write", file);
         return;
       case "liberer": {
         const p = args[0];
@@ -647,7 +671,9 @@ export class Interpreter {
       case "efface":
       case "effacer":
         if (!destination) return calculate(name, args, span);
-        await destination.write(calculate(name, args, span), span);
+        const value = calculate(name, args, span);
+        await destination.write(value, span);
+        this.io.observer?.write(destination, value, "builtin");
         return;
       default:
         return calculate(name, args, span);
@@ -693,10 +719,12 @@ export class Interpreter {
       }
     }
 
+    this.io.observer?.enter(declaration, frame.locals);
     if (fn)
       frame.locals.set(name, local(this.declaredType(frame, declaration.name)));
     await this.initialize(frame, declaration.variables, declaration.constants);
     const result = await this.executeBlock(declaration.body, frame);
+    this.io.observer?.exit(fn && !result ? frame.locals.get(name) : undefined);
     if (!fn) return;
 
     // In Faculté a function name is a result slot, local to this call.
