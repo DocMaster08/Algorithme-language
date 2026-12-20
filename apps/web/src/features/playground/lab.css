@@ -1,0 +1,307 @@
+.mode-row,
+.sample-heading,
+.field-actions,
+.sample-line,
+.sample-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mode-row {
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.mode-row h1 {
+  font-size: clamp(34px, 3.3vw, 48px);
+}
+.testing .workspace {
+  grid-template-columns: minmax(0, 1.24fr) minmax(375px, 1fr);
+  --height: clamp(546px, 70vh, 790px);
+}
+.testing .editor-panel,
+.testing .side-panels {
+  height: var(--height);
+}
+.testing .side-panels {
+  grid-template-rows: minmax(0, 1.85fr) minmax(180px, 1fr);
+}
+.routine-lab,
+.sample-dialog,
+.routine-result {
+  font-size: 13px;
+  color: #19243a;
+}
+.lab-body {
+  padding: 12px 16px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.lab-action {
+  background: #eef2ff;
+  color: #2346bb;
+  font: 600 12px system-ui;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 6px 9px;
+  white-space: nowrap;
+}
+.lab-action:hover {
+  background: #dae3ff;
+}
+.lab-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.routine-lab :is(select, input),
+.sample-dialog :is(select, input, textarea) {
+  background: white;
+  border: 1px solid #d6d9df;
+  color: inherit;
+  border-radius: 6px;
+  font: 13px var(--mono);
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  height: 32px;
+}
+.routine-lab select.routine-picker {
+  font-weight: 600;
+  height: 36px;
+}
+.routine-lab :is(input, select):disabled {
+  color: #525e71;
+  background: #f1f3f6;
+  opacity: 1;
+}
+.routine-lab input:focus,
+.sample-dialog input:focus {
+  outline: 2px solid var(--accent);
+}
+.routine-lab small,
+.sample-dialog small,
+.routine-result small {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.lab-error {
+  white-space: pre-wrap;
+  font-size: 13px;
+  color: #9c362a;
+  overflow-wrap: anywhere;
+}
+.lab-error:not(:empty) {
+  padding: 10px;
+  background: #fff2ed;
+  border-radius: 6px;
+  margin-top: 10px;
+}
+.sample-field {
+  padding: 10px 0;
+  border-bottom: 1px solid #e5e6df;
+}
+.sample-field strong {
+  font: 700 14px var(--mono);
+  overflow-wrap: anywhere;
+}
+.sample-heading {
+  flex-wrap: wrap;
+}
+.field-actions {
+  margin-left: auto;
+  gap: 4px;
+}
+.sample-scroll {
+  overflow: auto;
+  max-height: 174px;
+  margin: 5px 0;
+  scrollbar-width: thin;
+}
+.sample-scroll table {
+  border-spacing: 3px 2px;
+  margin: 0 -3px;
+  width: calc(100% + 6px);
+}
+.sample-scroll th {
+  font: 11px var(--mono);
+  color: var(--muted);
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+}
+.sample-scroll tr:not(:first-child) th {
+  left: 0;
+  top: auto;
+}
+.sample-scroll td {
+  padding: 0;
+}
+.sample-scroll :is(input, select) {
+  text-align: center;
+  min-width: 52px;
+  padding: 4px;
+}
+.sample-scroll select {
+  min-width: 72px;
+}
+.sample-field.scalar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.scalar .sample-line {
+  margin-left: auto;
+  flex: 0 1 220px;
+}
+.sample-line select {
+  font: 12px system-ui;
+  min-width: 116px;
+  padding: 4px;
+}
+.lab-body details {
+  margin-top: 9px;
+}
+.lab-body summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 12px;
+}
+.lab-body details[open] summary {
+  margin-bottom: 8px;
+}
+.lab-body .input-panel {
+  box-shadow: none;
+}
+.lab-body .input-panel .panel-bar {
+  display: none;
+}
+.lab-body #stdin {
+  height: 94px;
+  resize: vertical;
+}
+.sample-dialog {
+  width: min(94vw, 410px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 12px 56px #17203326;
+}
+.sample-dialog::backdrop {
+  background: #10192e66;
+}
+.sample-dialog h3 {
+  font-size: 19px;
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+.sample-dialog label {
+  font-weight: 600;
+  display: block;
+  margin-top: 16px;
+  line-height: 1.5;
+}
+.sample-dialog :is(select, input, textarea) {
+  display: block;
+  margin-top: 5px;
+}
+.sample-dialog textarea {
+  height: auto;
+  resize: vertical;
+}
+.sample-dialog input[type="checkbox"] {
+  display: inline;
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
+.sample-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.sample-actions {
+  margin-top: 20px;
+  justify-content: flex-end;
+}
+.sample-actions button {
+  height: 36px;
+  padding: 0 14px;
+}
+.routine-result:not(:empty) {
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+.result-group + .result-group {
+  margin-top: 14px;
+}
+.result-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.result-values span {
+  font: 14px var(--mono);
+  background: #eef0f4;
+  border-radius: 6px;
+  padding: 6px 9px;
+  white-space: pre-wrap;
+  max-width: 100%;
+}
+.result-values span.modified {
+  background: #daf5e9;
+  color: #145743;
+}
+.result-values samp {
+  color: #526072;
+}
+.result-values b {
+  font-family: var(--mono);
+}
+@media (max-width: 900px) {
+  .testing .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .testing .editor-panel {
+    height: clamp(310px, 48vh, 480px);
+  }
+  .testing .side-panels {
+    height: auto;
+    grid-template-rows: auto minmax(200px, auto);
+  }
+  .lab-body {
+    max-height: 65vh;
+  }
+  .testing .output-body {
+    max-height: 45vh;
+  }
+}
+@media (max-width: 540px) {
+  .mode-row {
+    gap: 12px;
+  }
+  .lab-body {
+    padding: 10px;
+  }
+  .field-actions {
+    margin-left: 0;
+  }
+  .sample-field.scalar .sample-line {
+    flex: 1 0 100%;
+  }
+}
+body:has(.testing) .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+body:has(.testing) #declarations tr {
+  scroll-margin-top: 90px;
+}
+.routine-lab details small {
+  display: block;
+  margin-top: 6px;
+}

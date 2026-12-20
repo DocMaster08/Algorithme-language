@@ -16,6 +16,8 @@ import {
 } from "../declarations.js";
 import { openGuide } from "../learn/guide.js";
 import "./playground.css";
+import { createLab } from "./lab.js";
+import { routineExamples } from "./examples.js";
 
 const starter = [
   "Algorithme Bonjour",
@@ -91,6 +93,8 @@ Fin`,
 const examplesSelect = document.querySelector<HTMLSelectElement>("#examples")!;
 const openButton = document.querySelector<HTMLButtonElement>("#open-file")!;
 const fileInput = document.querySelector<HTMLInputElement>("#file")!;
+const fullExamples = Array.from(examplesSelect.options);
+let routines = false;
 let revision = 0;
 let rows: DeclarationRow[] = [];
 let filename = "";
@@ -106,24 +110,35 @@ function changed() {
   examplesSelect.value = "";
   tables?.mark();
   workspace.stop();
+  if (routines) lab.refresh(true);
 }
 const workspace = mountWorkspace(
   document.querySelector<HTMLElement>("#playground-workspace")!,
   document.querySelector<HTMLButtonElement>("#run")!,
   {
     language: "en",
+    prepareRun: (draft) => (routines ? lab.prepare(draft) : draft),
+    onClear: () => lab.clear(),
+    onFinish(result) {
+      if (result.kind === "done" && result.invocation)
+        lab.finish(result.invocation);
+    },
     declarations: () => (school() ? rows : undefined),
     markRow: (index) => tables?.mark(index),
     onChange(draft, field) {
-      if (field !== "source") return;
+      if (field !== "source") {
+        if (routines) workspace.resetOutput();
+        return;
+      }
       changed();
       tables?.update(draft.source);
     },
   },
 );
 
+const lab = createLab(workspace, (i) => tables?.mark(i));
 function load(
-  program: { filename: string; source: string; input: string },
+  program: { filename: string; source: string; input: string; target?: string },
   restore?: View,
 ) {
   otherView = undefined;
@@ -131,15 +146,24 @@ function load(
   const split =
     restore ??
     (school()
-      ? splitDeclarations(program.source)
+      ? splitDeclarations(program.source, routines)
       : { source: program.source, rows: [] });
   rows = split.rows;
   panel.hidden = !school();
   if (!school()) panel.replaceChildren();
   tables = school()
-    ? declarationTables(panel, rows, split.source, changed)
+    ? declarationTables(
+        panel,
+        rows,
+        split.source,
+        changed,
+        false,
+        false,
+        routines,
+      )
     : undefined;
   workspace.load({ ...program, source: split.source });
+  lab.refresh(routines, program.target ?? "");
   document
     .querySelectorAll<HTMLButtonElement>("[data-edition]")
     .forEach((b) =>
@@ -148,9 +172,13 @@ function load(
         String(currentEdition() === b.dataset.edition),
       ),
     );
-  document.querySelector("#edition-note")!.textContent = school()
-    ? "Declare objects in TDO and new types in TDNT. String indices start at 0."
-    : "Declare types and variables in your code. String indices start at 1.";
+  document.querySelector("#edition-note")!.textContent = routines
+    ? school()
+      ? "Use TDNT for types and select a routine in TDO for local variables."
+      : "Write functions and procedures here. Put shared types first."
+    : school()
+      ? "Declare objects in TDO and new types in TDNT. String indices start at 0."
+      : "Declare types and variables in your code. String indices start at 1.";
 }
 for (const button of document.querySelectorAll<HTMLButtonElement>(
   "[data-edition]",
@@ -159,7 +187,19 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
     const next = button.dataset.edition as Edition;
     if (next === currentEdition()) return;
     const { source, input } = workspace.getDraft();
-    const combined = school() ? assembleDeclarations(source, rows) : undefined;
+    if (routines && examplesSelect.value !== "") {
+      revision++;
+      selectEdition(next);
+      load({
+        ...routineExamples(school())[Number(examplesSelect.value)]!,
+        input,
+        target: lab.selection(),
+      });
+      return;
+    }
+    const combined = school()
+      ? assembleDeclarations(source, rows, routines)
+      : undefined;
     if (combined?.issue) {
       tables?.mark(combined.issue.row);
       workspace.showError(combined.issue.message);
@@ -168,14 +208,78 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
     revision++;
     selectEdition(next);
     const previous = { source, rows };
-    load({ filename, source: combined?.source ?? source, input }, otherView);
+    load(
+      {
+        filename,
+        source: combined?.source ?? source,
+        input,
+        target: lab.selection(),
+      },
+      otherView,
+    );
     otherView = previous;
+  };
+}
+interface SavedDraft extends View {
+  target: string;
+  edition: Edition;
+  filename: string;
+  input: string;
+  example: string;
+  alternate: View | undefined;
+}
+const drafts = new Map<boolean, SavedDraft>();
+const modes = document.querySelectorAll<HTMLButtonElement>("[data-mode]");
+for (const button of modes) {
+  button.onclick = () => {
+    const next = button.dataset.mode === "routines";
+    if (routines === next) return;
+    const { source, input } = workspace.getDraft();
+    drafts.set(routines, {
+      target: lab.selection(),
+      edition: currentEdition(),
+      source,
+      input,
+      rows,
+      filename,
+      alternate: otherView,
+      example: examplesSelect.value,
+    });
+    revision++;
+    routines = next;
+    modes.forEach((b) => b.setAttribute("aria-pressed", String(button === b)));
+    const options = routineExamples(school());
+    examplesSelect.replaceChildren(
+      ...(routines
+        ? [
+            fullExamples[0]!,
+            ...options.map((e, i) => new Option(e.title, String(i))),
+          ]
+        : fullExamples),
+    );
+    const saved = drafts.get(routines);
+    if (!saved) {
+      examplesSelect.value = "0";
+      load(options[0]!);
+      return;
+    }
+    const edition = currentEdition();
+    selectEdition(saved.edition);
+    examplesSelect.value = saved.example;
+    load(saved, saved);
+    otherView = saved.alternate;
+    if (edition !== saved.edition)
+      document
+        .querySelector<HTMLButtonElement>(`[data-edition="${edition}"]`)!
+        .click();
   };
 }
 document.querySelector<HTMLButtonElement>("#reference")!.onclick = () =>
   openGuide();
 examplesSelect.addEventListener("change", () => {
-  const program = examples[examplesSelect.value as keyof typeof examples];
+  const program = routines
+    ? routineExamples(school())[Number(examplesSelect.value)]
+    : examples[examplesSelect.value as keyof typeof examples];
   if (program) {
     revision++;
     load(program);

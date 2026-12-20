@@ -98,7 +98,7 @@ export class Parser {
     }
   }
 
-  parseProgram(): Program {
+  parseProgram(routinesOnly = false): Program {
     this.skipSeparators();
 
     const subprograms: SubprogramDeclaration[] = [];
@@ -114,10 +114,18 @@ export class Parser {
         this.skipSeparators();
       }
     };
-    modules();
-    const main = this.parseMainAlgorithm(modules);
+    if (!routinesOnly) modules();
+    const main = routinesOnly
+      ? this.parseRoutineGlobals()
+      : this.parseMainAlgorithm(modules);
     this.skipSeparators();
     modules();
+    if (routinesOnly && (!subprograms.length || this.peek().kind !== "EOF")) {
+      throw new ParseError(
+        "Write functions or procedures here. Place shared types first and omit the main Algorithme.",
+        this.peek().span,
+      );
+    }
     this.consume("EOF", "Unexpected content after the main algorithm.");
     const last = subprograms.at(-1);
     const end =
@@ -194,6 +202,27 @@ export class Parser {
     };
   }
 
+  // The playground supplies the caller. Parse declarations in place so
+  // source spans still point into the learner's original text.
+  private parseRoutineGlobals(): MainAlgorithm {
+    const span = this.peek().span;
+    return {
+      kind: "MainAlgorithm",
+      name: { name: "", normalizedName: "", span },
+      span,
+      ...this.parseGlobalDeclarations(),
+      body: [],
+    };
+  }
+
+  private parseGlobalDeclarations() {
+    const constants = this.parseConstantSection(true);
+    const types = this.parseTypeSection();
+    constants.push(...this.parseConstantSection(true));
+    const variables = this.parseVariableSection();
+    return { constants, types, variables };
+  }
+
   private parseMainAlgorithm(modules: () => void): MainAlgorithm {
     const start = this.consume("ALGORITHME", "Expected 'Algorithme'.");
 
@@ -201,10 +230,7 @@ export class Parser {
 
     this.consumeHeaderNewline();
 
-    const constants = this.parseConstantSection(true);
-    const types = this.parseTypeSection();
-    constants.push(...this.parseConstantSection(true));
-    const variables = this.parseVariableSection();
+    const { constants, types, variables } = this.parseGlobalDeclarations();
     if (!this.school) modules();
 
     const block = this.parseBlock();

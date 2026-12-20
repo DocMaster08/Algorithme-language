@@ -15,9 +15,22 @@ The CLI checks a program by default. Use `--run` to execute it, `--tokens` to in
 
 Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** for inline declarations. The browser remembers the edition. Try **Weekly prices** and run it in both modes. Open **Syntax guide** in any section for runnable examples.
 
+### Test a routine in the playground
+
+Choose **Routines only** in V1 or V2. Choose **Blank editor** from the examples to start fresh, write one or more functions or procedures, then select the one to call. In V1, put shared types in TDNT and choose the routine for each local TDO row. In V2, place shared declarations before the first routine. Each editor mode keeps its own draft while the page stays open.
+
+- Try **Sum & swap**. Open **Quick call**, enter `Somme([12, 5, 8], 3)`, and choose **Run call** to get `25`. Try `Permuter(4, 9)` to see both reference arguments change. Quick calls accept literal arguments. Quote strings and characters.
+- Edit generated values directly or use **Paste**. Paste space-separated values, CSV, a spreadsheet range or a bracketed array. Use one line per matrix row or nested brackets. **Generate…** controls sample size, range and pattern. **Generate all** reuses each field’s settings.
+- Check the dropdown beside an integer such as `N`. It can follow an array length or a matrix dimension. Choose **Manual** to test a shorter prefix, or **Item from** to pick an existing value as a search target.
+- Use **Extra input for Lire** for reads inside the routine. **Run code** (Ctrl/Cmd + Enter) shows the return value, changes to reference arguments and any printed output.
+
+Samples are generated locally. Inputs and results support primitive values and fixed one- or two-dimensional arrays of primitives. Samples start at the declared lower bounds, initialize only the displayed cells and allow up to 4,096 cells per argument. Use **Full program** for records, files, pointers and open arrays in the signature.
+
 [The edition reference](docs/EDITIONS.md) covers declaration formats, indexing, built-ins and virtual files. The CLI accepts `--school` for Lycée execution with inline declarations.
 
 After a failed run, **Go to error** selects the reported location in the editor. **Tab** inserts four spaces, **Shift+Tab** removes indentation, and **Esc** followed by **Tab** moves focus out of the editor.
+
+### Learning and practice
 
 **Learn** (`learn.html`) offers 3ème SI, 4ème SI and Faculté in English or French. Switch tracks above the chapter list. Each track keeps its own saved place, answers and project drafts.
 
@@ -76,22 +89,23 @@ npm start -- --run examples/linked-list.algo
 npm run playground:preview
 ```
 
-`npm run build` builds all three workspaces. The static playground build is in `apps/web/dist`. To build only the playground and its engine dependency, use `npm run playground:build`.
+`npm run build` builds all four workspaces. The static playground build is in `apps/web/dist`. To build only the playground and its dependencies, use `npm run playground:build`.
 
 ## Vercel
 
-Use the repository root (`.`) as the Vercel Root Directory. Leave custom install, build and output overrides off so Vercel reads `vercel.json`. It runs `npm ci --include=dev`, builds the core and web workspaces with `npm run playground:build` and publishes `apps/web/dist`. Use Node.js 24.x.
+Use the repository root (`.`) as the Vercel Root Directory. Leave custom install, build and output overrides off so Vercel reads `vercel.json`. It runs `npm ci --include=dev`, builds the core, testing and web workspaces with `npm run playground:build` and publishes `apps/web/dist`. Use Node.js 24.x.
 
-If your existing project uses `apps/web` as its root, enable **Include source files outside of the Root Directory in the Build Step** so Vercel can see the lockfile and `packages/algo-core`. The configuration in `apps/web/vercel.json` installs from the repository root, runs `npm run build` in the web workspace and publishes `dist`. Remove any install override that omits development dependencies, then redeploy without the old build cache.
+If your existing project uses `apps/web` as its root, enable **Include source files outside of the Root Directory in the Build Step** so Vercel can see the lockfile, `packages/algo-core` and `packages/algo-testing`. The configuration in `apps/web/vercel.json` installs from the repository root, runs `npm run build` in the web workspace and publishes `dist`. Remove any install override that omits development dependencies, then redeploy without the old build cache.
 
 ## Workspaces
 
-| Workspace            | Responsibility                                                    |
-| -------------------- | ----------------------------------------------------------------- |
-| `packages/algo-core` | Lexer, parser, semantic analysis, interpreter, and language tests |
-| `packages/algo-cli`  | File handling, command flags, terminal input and output           |
-| `apps/web`           | Browser editor and execution in a Web Worker                      |
+| Workspace               | Responsibility                                                    |
+| ----------------------- | ----------------------------------------------------------------- |
+| `packages/algo-core`    | Lexer, parser, semantic analysis, interpreter, and language tests |
+| `packages/algo-testing` | Typed sample generation, size links, bulk paste and quick calls   |
+| `packages/algo-cli`     | File handling, command flags, terminal input and output           |
+| `apps/web`              | Browser editor and execution in a Web Worker                      |
 
-Both clients use the public `@algo/core` entry point. `compile(source)` returns a prepared program or a diagnostic. `run(program, io)` executes a prepared program with client-supplied input and output. `inspectTokens` and `inspectAst` support CLI inspection.
+Both clients use the public `@algo/core` entry point. `compile(source)` returns a prepared program or a diagnostic. `run(program, io)` executes a prepared program with client-supplied input and output. `compileRoutines(source, edition)` exposes standalone routine signatures and an `invoke(request, io)` method that runs each call with fresh state. `inspectTokens` and `inspectAst` support CLI inspection.
 
 The language spec and grammar are in [docs](docs/), and example programs are in [examples](examples/).

@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run build -w @algo/core && tsc -p tsconfig.json && vite build",
+    "build": "npm run build -w @algo/core && npm run build -w @algo/testing && tsc -p tsconfig.json && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@algo/core": "0.1.0"
+    "@algo/core": "0.1.0",
+    "@algo/testing": "0.1.0"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
