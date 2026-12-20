@@ -34,7 +34,21 @@ function asChallenge(prepared: PreparedChallenge): Challenge {
     localExercise: prepared,
   };
 }
-async function validate(definition: unknown, signal: AbortSignal) {
+export function storeLocal(p: Challenge) {
+  const encoded = JSON.stringify(p.localExercise!.definition);
+  const key = prefix + p.id;
+  const old = localStorage.getItem(key);
+  if (old !== null && old !== encoded)
+    throw Error(
+      t(
+        "This ID and revision already exist. Increase the revision to preserve both drafts.",
+        "Cet identifiant et cette version existent déjà. Augmente la version pour conserver les deux brouillons.",
+      ),
+    );
+  if (old === null) localStorage.setItem(key, encoded);
+  loaded.set(p.id, p.localExercise!);
+}
+export async function validate(definition: unknown, signal: AbortSignal) {
   const trial = await runCase({ definition, source: "", input: "" }, signal);
   if (!trial || signal.aborted) return;
   const r = trial.result;
@@ -86,6 +100,7 @@ export function openLocal(root: HTMLElement) {
   dialog.querySelector<HTMLButtonElement>(".close")!.onclick = () =>
     dialog.close();
   try {
+    const links = new Map<string, HTMLAnchorElement>();
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key?.startsWith(prefix)) continue;
@@ -102,18 +117,48 @@ export function openLocal(root: HTMLElement) {
           viewed: t("Solution viewed", "Solution vue"),
           solved: t("Passed locally", "Réussi en local"),
         };
+        const batch = /^ai-(\d{13})-\d+-\d+-q(\d+)$/.exec(parsed.data.id);
         a.textContent =
+          (batch ? "Q" + batch[2] + " · " : "") +
           local(parsed.data.title) +
-          " · v" +
-          parsed.data.revision +
+          (batch
+            ? " · " + (parsed.data.track === "fac" ? "V2" : "V1")
+            : " · v" + parsed.data.revision) +
           " · " +
           label[savedState(localId(parsed.data))] +
           " →";
         a.onclick = () => dialog.close();
-        dialog.querySelector("nav")!.append(a);
+        links.set(parsed.data.id + "." + parsed.data.revision, a);
       } catch {
         /* Skip corrupt entries without touching other drafts. */
       }
+    }
+    const nav = dialog.querySelector("nav")!;
+    let group = "";
+    for (const [id, link] of [...links].sort(([a], [b]) => {
+      const time = (s: string) => Number(/^ai-(\d{13})-/.exec(s)?.[1] ?? 0);
+      return time(b) - time(a) || a.localeCompare(b, "en", { numeric: true });
+    })) {
+      const batch = /^(ai-(\d{13})-\d+-\d+)-q\d+\./.exec(id);
+      if (batch && batch[1] !== group) {
+        group = batch[1]!;
+        const heading = document.createElement("strong");
+        heading.textContent =
+          t("AI exercise", "Exercice IA") +
+          " · " +
+          new Date(Number(batch[2])).toLocaleString(journal.language, {
+            dateStyle: "short",
+            timeStyle: "short",
+          });
+        nav.append(heading);
+      }
+      if (!batch && group) {
+        const heading = document.createElement("strong");
+        heading.textContent = t("Other exercises", "Autres exercices");
+        nav.append(heading);
+        group = "";
+      }
+      nav.append(link);
     }
   } catch {
     status.textContent = t("Storage unavailable.", "Stockage indisponible.");
@@ -138,18 +183,7 @@ export function openLocal(root: HTMLElement) {
         );
       const p = await validate(JSON.parse(text), controller.signal);
       if (!p || controller.signal.aborted) return;
-      const encoded = JSON.stringify(p.localExercise!.definition);
-      const key = prefix + p.id;
-      const old = localStorage.getItem(key);
-      if (old !== null && old !== encoded)
-        throw Error(
-          t(
-            "This ID and revision already exist. Increase the revision to preserve both drafts.",
-            "Cet identifiant et cette version existent déjà. Augmente la version pour conserver les deux brouillons.",
-          ),
-        );
-      if (old === null) localStorage.setItem(key, encoded);
-      loaded.set(p.id, p.localExercise!);
+      storeLocal(p);
       dialog.close();
       location.hash = p.track + "/" + p.id;
     } catch (e) {

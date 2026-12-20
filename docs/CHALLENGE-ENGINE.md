@@ -99,4 +99,4 @@ A method check is a heuristic. Extra answers come from the supplied solution, so
 
 The browser stores validated definitions under `algo.private.definitions.v1.local.<id>.<revision>` and work under `algo.challenges.v1.local.<id>.<revision>`. Existing catalog IDs and progress keys stay unchanged. Clearing site data removes local work. Keep your JSON files for reuse in another browser.
 
-This phase runs locally without AI calls, accounts or uploads. Local exercises never enter the shared catalog automatically. Future publication requires author opt-in and manual review.
+JSON import and grading run locally. The optional [exercise assistant](EXERCISE-ASSISTANT.md) generates proposals for the same engine. Local exercises never enter the shared catalog automatically. Future publication requires author opt-in and manual review.

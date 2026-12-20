@@ -1,0 +1,45 @@
+# Turn an exercise into local challenges
+
+Open **Challenges → Paste exercise** and choose **V1 · 3ème SI**, **V1 · Bac SI** or **V2 · Faculté**. The current Challenges tab selects the initial level. Include the shared types, constraints and examples at the top. Start each numbered question on a new line.
+
+```text
+Soit un entier n compris entre 0 et 30.
+1. Écrire une fonction Double(n) qui retourne le double de n.
+2. Écrire un algorithme qui lit n et affiche la somme de 1 à n avec une boucle.
+```
+
+Review each proposed task against **Review original exercise**. Use **Solve** to open a checked question or **Retry question** to repair one failure. **Edit exercise** lets you clarify missing constraints or split a long worksheet. Repeating the whole generation creates a separate set. **Other questions** and **Local exercises** show saved sets and progress.
+
+## Choose an assistant
+
+| Option                       | Setup                                            | What leaves the browser                                                                                                                  |
+| ---------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Groq with GPT-OSS 120B       | Site operator adds a free-tier server credential | The exercise and study level go to the app server and Groq on Generate. A retry includes that question’s failed proposal and diagnostic. |
+| Ollama with Qwen2.5 Coder 7B | Run the model on the machine with the browser    | The browser contacts Ollama on localhost. The exercise stays on the machine.                                                             |
+| Copy to another AI           | No configuration                                 | You decide where to paste the generated prompt. The app reads the reply you paste back.                                                  |
+
+Remove personal information and material you cannot share before using an external service. The app never sends learner drafts, local history or grading attempts to the assistant. No provider is contacted during grading. The browser checks whether the site offers Groq with a same-origin GET containing no exercise text. An unavailable assistant never triggers automatic submission to another provider.
+
+### Hosted generation
+
+1. Use a dedicated [Groq Console API key](https://console.groq.com/keys) on a **Free** organization. Review [current rate limits](https://console.groq.com/docs/rate-limits), [data controls](https://console.groq.com/docs/your-data) and [service terms](https://console.groq.com/docs/legal/services-agreement), including obligations for student users, before enabling a public deployment. The app cannot determine your billing plan. A paid account may incur charges.
+2. In Vercel, add a sensitive environment variable named `GROQ_API_KEY` for the intended environments, then redeploy. Both supported Vercel root directories use the same handler. For local development, put `GROQ_API_KEY=your_key` in the ignored file `apps/web/.env.local` and restart `npm run playground`. Keep secrets out of browser code and variables prefixed with `VITE_`.
+3. Open `/api/exercises` on the app origin. An enabled server returns `{"available":true}`. This indicates that a credential is present. Run **Try an example → Generate challenges** to verify authorization and quota.
+
+The API accepts a constrained exercise request. It fixes the provider URL, model and [structured output](https://console.groq.com/docs/structured-outputs) format. Requests have a 45-second provider timeout, a 4,300-token completion budget and a limit of six calls per minute per warm server instance. These controls help limit accidental bursts. For a public deployment, configure a deployment-wide rate limit or access restrictions on `POST /api/exercises` as well. The endpoint shares the operator’s provider quota. Serving only the built static files leaves hosted generation disabled.
+
+### Local generation
+
+Install [Ollama](https://ollama.com/download) and run `ollama pull qwen2.5-coder:7b` once. The model is about 4.7 GB. Start Ollama if needed, open the playground on localhost and select **Ollama**. Generation can take several minutes on a CPU. You can stop it at any time. The local request times out after ten minutes. The browser calls `http://localhost:11434/api/chat` using a constrained response format. Allow local network access if your browser asks. For a deployed site, allow only its exact trusted origin in [OLLAMA_ORIGINS](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama). Keep the Ollama server bound to loopback. If the browser blocks local access, run the web app locally or use the copy option.
+
+### Copy and paste
+
+With no configured server key, the dialog defaults to **Copy to another AI**. Select **Copy prompt**, send the prompt in a free chat you choose and paste the entire JSON response into the reply box. Choose **Check reply**. If the assistant truncates the reply, use fewer questions. The same interpreter checks apply. Use **Edit exercise** to paste a corrected response.
+
+## Checks and limitations
+
+- Each request accepts up to 6,000 characters and eight questions. The model also handles unnumbered tasks and subquestions. Explicit numbering lets the app flag missing blocks. Verify completeness for dense or ambiguous statements.
+- The selected track controls the edition, available chapters, indexing guidance and editor. The model supplies bilingual prompts and explanations, reference Algorithme code, difficulty, method requirements, and at least three worked examples. A challenge can be a whole program, a function or a procedure. Include all required types and data so each question can stand alone.
+- The app owns all IDs and uses the [versioned challenge engine](CHALLENGE-ENGINE.md). Independent integer ranges can add five seeded cases. The assistant format directly supports printed lines, scalar function results and reference-parameter changes. Complex virtual file fixtures still require a hand-authored JSON challenge.
+- A worker compiles each reference in the chosen edition and runs its tests and method checks before saving. A missing, ambiguous or invalid question remains unsaved. Groq and Ollama retries send a single failed draft with the original context. Other checked work remains intact.
+- The supplied solution and tests can agree on the wrong interpretation. AI results are provisional. Checked challenges are grouped by generation in browser storage, separate from the catalog, with their own drafts, solution views and completions. The raw paste and failed replies are discarded when the dialog closes. Clearing site data removes these local sets. No automatic publication occurs.

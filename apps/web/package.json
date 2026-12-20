@@ -9,12 +9,14 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@algo/challenge-engine": "0.1.0",
     "@algo/core": "0.1.0",
-    "@algo/testing": "0.1.0",
     "@algo/grading": "0.1.0",
-    "@algo/challenge-engine": "0.1.0"
+    "@algo/testing": "0.1.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
     "vite": "8.4.2"
   }

@@ -1,0 +1,442 @@
+import {
+  MAX_QUESTIONS,
+  MAX_REPLY,
+  MAX_TEXT,
+  manualPrompt,
+  requestSchema,
+  splitSheet,
+  questionSchema,
+  type RequestData,
+} from "../../../assistant/contract.js";
+import {
+  newSheet,
+  proposals,
+  retryData,
+  toDefinition,
+  assertRepair,
+  type Proposal,
+} from "../../../assistant/generate.js";
+import { api, generate, type Provider } from "../../../assistant/provider.js";
+import { t, local } from "../learn/journal.js";
+import { storeLocal, validate } from "./local.js";
+import type { Challenge } from "./model.js";
+
+function message(e: unknown) {
+  const errors: Record<string, string> = {
+    large: t(
+      "Split the sheet into shorter exercises and try again.",
+      "Découpe l’énoncé en exercices plus courts et réessaie.",
+    ),
+    quota: t(
+      "The free quota was reached. Wait or switch assistants.",
+      "Quota gratuit atteint. Patiente ou change d’assistant.",
+    ),
+    timeout: t(
+      "Generation timed out. Try fewer questions.",
+      "Délai dépassé. Essaie avec moins de questions.",
+    ),
+    provider: t(
+      "Groq could not generate the exercise. Try again or switch assistants.",
+      "Groq n’a pas pu générer l’exercice. Réessaie ou change d’assistant.",
+    ),
+    network: t(
+      "Could not reach the assistant. Check your connection.",
+      "Assistant inaccessible. Vérifie ta connexion.",
+    ),
+    disabled: t(
+      "Groq is not configured here. Choose another assistant.",
+      "Groq n’est pas configuré ici. Choisis un autre assistant.",
+    ),
+    local: t(
+      "Start Ollama with qwen2.5-coder:7b and allow this site, or use the copy option.",
+      "Démarre Ollama avec qwen2.5-coder:7b et autorise ce site, ou utilise la copie.",
+    ),
+    format: t(
+      "The reply is incomplete. Request the full JSON using the supplied prompt.",
+      "Réponse incomplète. Demande le JSON complet avec la consigne fournie.",
+    ),
+    missing: t(
+      "The assistant skipped this question.",
+      "L’assistant a oublié cette question.",
+    ),
+    changed: t(
+      "The retry changed the interface or removed a required method. Review the exercise.",
+      "Le nouvel essai a changé la signature ou retiré une méthode demandée. Vérifie l’énoncé.",
+    ),
+    cases: t(
+      "Fewer than three worked examples.",
+      "Moins de trois exemples résolus.",
+    ),
+    programCases: t(
+      "Program tests must contain only values read by Lire and the printed answer. Do not include loop steps or local variables. Set changes to [] in each case.",
+      "Pour un programme, indique seulement les entrées de Lire et le résultat affiché. Omets les étapes et variables locales. Utilise changes = [] dans chaque cas.",
+    ),
+    changes: t(
+      "The proposed mutations are ambiguous.",
+      "Les modifications proposées sont ambiguës.",
+    ),
+    signature: t(
+      "The routine name is missing or inconsistent.",
+      "Le nom du module manque ou ne correspond pas.",
+    ),
+    storage: t(
+      "Browser storage is full or unavailable. Free some space before importing.",
+      "Stockage indisponible ou plein. Libère de l’espace avant l’importation.",
+    ),
+  };
+  if (e instanceof Error) {
+    if (e.name === "ZodError")
+      return t(
+        "The proposed challenge has invalid fields.",
+        "Des champs du défi proposé sont invalides.",
+      );
+    return Object.hasOwn(errors, e.message)
+      ? errors[e.message]!
+      : e.message.slice(0, 350);
+  }
+  return errors.format!;
+}
+
+interface Item extends Proposal {
+  id: string;
+  challenge?: Challenge;
+  failure?: string;
+}
+export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "local-import assistant";
+  dialog.setAttribute("aria-labelledby", "assistant-title");
+  dialog.innerHTML = `<header><h2 id="assistant-title">${t("Paste an exercise", "Coller un exercice")}</h2><button aria-label="${t("Close", "Fermer")}" class="close">×</button></header>
+ <fieldset>
+ <p>${t("Include the shared definitions and all questions. Put each question number on a new line. We’ll check each answer with Algorithme.", "Colle les définitions communes et toutes les questions. Commence chaque question numérotée sur une nouvelle ligne. Algorithme vérifiera chaque réponse.")}</p>
+ <div class="ai-options">
+ <label>${t("Study level", "Cursus")}<select id="ai-track"><option value="course">V1 · 3ème SI</option><option value="bac">V1 · Bac SI</option><option value="fac">V2 · Faculté</option></select></label>
+ <label>Assistant<select id="ai-provider"><option value="groq">Groq · GPT-OSS 120B</option><option value="ollama">Ollama · ${t("on this device", "sur cet appareil")}</option><option value="manual">${t("Copy to another AI", "Copier vers une autre IA")}</option></select></label>
+ </div>
+ <div class="ai-caption"><label for="ai-text">${t("Exercise", "Énoncé")}</label><button class="ai-sample">${t("Try an example", "Essayer un exemple")}</button></div>
+ <textarea id="ai-text" rows="7" maxlength="${MAX_TEXT}" placeholder="${t("Paste your exercise here…", "Colle ton énoncé ici…")}"></textarea>
+ <div class="ai-caption"><span id="ai-count"></span><span id="ai-length"></span></div>
+ <p class="ai-privacy"></p>
+ <section class="ai-manual" hidden>
+ <button class="plain copy">${t("Copy prompt", "Copier la consigne")}</button>
+ <details><summary>${t("Read the prompt", "Lire la consigne")}</summary><textarea readonly rows="4" aria-label="Prompt"></textarea></details>
+ <label for="ai-reply">${t("Paste the assistant’s JSON reply", "Colle la réponse JSON de l’assistant")}</label><textarea id="ai-reply" maxlength="${MAX_REPLY}" rows="3"></textarea></section>
+ </fieldset>
+ <p class="ai-note">${t("Checked challenges are saved under Local exercises in this browser. AI can make mistakes. Compare each prompt with the original before solving.", "Les défis vérifiés sont enregistrés dans les exercices locaux de ce navigateur. L’IA peut se tromper. Compare chaque défi à l’énoncé avant de le résoudre.")}</p>
+ <footer><button hidden class="plain edit">${t("Edit exercise", "Modifier l’énoncé")}</button><span role="status"></span><span class="elapsed" aria-hidden="true"></span><button class="primary submit"></button><button class="plain stop" hidden>${t("Stop", "Arrêter")}</button></footer>
+ <div class="ai-results"></div>`;
+  root.append(dialog);
+  const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
+    dialog.querySelector<T>(selector)!;
+  const btn = (name: string) => find<HTMLButtonElement>("." + name);
+  const source = find<HTMLTextAreaElement>("#ai-text");
+  const level = find<HTMLSelectElement>("#ai-track");
+  const provider = find<HTMLSelectElement>("#ai-provider");
+  const reply = find<HTMLTextAreaElement>("#ai-reply");
+  const fieldset = find<HTMLFieldSetElement>("fieldset");
+  const results = find(".ai-results");
+  const original = document.createElement("details");
+  original.className = "ai-original";
+  original.hidden = true;
+  const caption = document.createElement("summary");
+  caption.textContent = t(
+    "Review original exercise",
+    "Revoir l’énoncé original",
+  );
+  const pasted = document.createElement("p");
+  original.append(caption, pasted);
+  fieldset.after(original);
+  const status = find("[role=status]");
+  const submit = btn("submit");
+  level.value = track;
+  const lifetime = new AbortController();
+  let active: AbortController | undefined;
+  let items: Item[] = [];
+  let ready = false;
+  let hosted = false;
+  let clipped = false;
+  function request(): RequestData {
+    return requestSchema.parse({ track: level.value, text: source.value });
+  }
+  function update() {
+    status.className = "";
+    const isManual = provider.value === "manual";
+    const n = source.value.trim() ? splitSheet(source.value).blocks.length : 0;
+    find("#ai-count").textContent =
+      n > 1
+        ? n + t(" numbered sections", " sections numérotées")
+        : t("Up to 8 questions", "Jusqu’à 8 questions");
+    find("#ai-length").textContent = source.value.length + " / " + MAX_TEXT;
+    find(".ai-manual").hidden = !isManual;
+    find(".ai-privacy").textContent = !ready
+      ? t("Checking availability…", "Vérification de la disponibilité…")
+      : provider.value === "groq"
+        ? t(
+            "Generate sends the exercise to Groq. Retry also sends the failed draft and feedback. Remove names and personal data first.",
+            "La génération envoie l’énoncé à Groq. Réessayer envoie aussi le brouillon refusé et le diagnostic. Retire les noms et données personnelles.",
+          )
+        : provider.value === "ollama"
+          ? t(
+              "Runs on localhost:11434. Install Ollama and run ollama pull qwen2.5-coder:7b first. No cloud fallback.",
+              "Utilise localhost:11434. Installe Ollama puis exécute ollama pull qwen2.5-coder:7b. Aucun envoi vers le cloud.",
+            )
+          : (hosted
+              ? ""
+              : t(
+                  "Groq is not configured here. ",
+                  "Groq n’est pas configuré ici. ",
+                )) +
+            t(
+              "Copy the prompt into a free AI chat of your choice, then paste its reply below. Remove personal data before sharing.",
+              "Copie la consigne dans l’assistant gratuit de ton choix puis colle sa réponse ci-dessous. Enlève les données personnelles avant le partage.",
+            );
+    const valid = n > 0 && n <= MAX_QUESTIONS && !clipped;
+    btn("copy").disabled = !valid;
+    find<HTMLTextAreaElement>(".ai-manual [readonly]").value =
+      isManual && valid ? manualPrompt(request()) : "";
+    submit.textContent = isManual
+      ? t("Check reply", "Vérifier la réponse")
+      : t("Generate challenges", "Générer les défis");
+    submit.disabled = !ready || !valid || (isManual && !reply.value.trim());
+    status.textContent =
+      clipped || n > MAX_QUESTIONS ? message(Error("large")) : "";
+  }
+  function resetReply() {
+    reply.value = "";
+    btn("copy").textContent = t("Copy prompt", "Copier la consigne");
+    update();
+  }
+  source.onpaste = (event) => {
+    const next =
+      source.value.length -
+      source.selectionEnd +
+      source.selectionStart +
+      (event.clipboardData?.getData("text")?.length ?? 0);
+    if (next > MAX_TEXT) {
+      event.preventDefault();
+      clipped = true;
+      update();
+    }
+  };
+  source.oninput = () => {
+    clipped = false;
+    resetReply();
+  };
+  reply.oninput = update;
+  level.onchange = provider.onchange = resetReply;
+  btn("ai-sample").onclick = () => {
+    source.value = t(
+      "Given an integer n between 0 and 30.\n1. Write a function Double(n) that returns twice n.\n2. Write an algorithm that reads n and prints the sum from 1 to n using a loop.",
+      "Soit un entier n compris entre 0 et 30.\n1. Écrire une fonction Double(n) qui retourne le double de n.\n2. Écrire un algorithme qui lit n et affiche la somme de 1 à n avec une boucle.",
+    );
+    clipped = false;
+    resetReply();
+    source.focus();
+  };
+  btn("copy").onclick = async () => {
+    const prompt = find<HTMLTextAreaElement>(".ai-manual [readonly]");
+    try {
+      await navigator.clipboard.writeText(prompt.value);
+      btn("copy").textContent = t("Copied", "Copié");
+    } catch {
+      find<HTMLDetailsElement>("details").open = true;
+      prompt.select();
+    }
+  };
+  function refresh() {
+    const reviewing = items.length > 0;
+    fieldset.hidden = reviewing;
+    original.hidden = !reviewing;
+    pasted.textContent = source.value;
+    find("#assistant-title").textContent = reviewing
+      ? t("Your challenges", "Tes défis")
+      : t("Paste an exercise", "Coller un exercice");
+    fieldset.disabled = !!active;
+    submit.hidden = !!active || reviewing;
+    btn("edit").hidden = !!active || !reviewing;
+    btn("stop").hidden = !active;
+    results.replaceChildren();
+    items.forEach((item, i) => {
+      const row = document.createElement("article");
+      const title = document.createElement("strong");
+      const detail = document.createElement("p");
+      const badge = document.createElement("small");
+      const ch = item.challenge;
+      title.textContent =
+        "Q" +
+        (i + 1) +
+        " · " +
+        (ch ? local(ch.title) : item.question.slice(0, 150));
+      row.append(title, detail, badge);
+      if (ch) {
+        detail.textContent = local(ch.prompt);
+        badge.textContent =
+          (ch.track === "fac" ? "V2" : "V1") +
+          " · " +
+          (ch.localExercise?.contract
+            ? ch.localExercise.contract.name + "(…)"
+            : t("Program", "Programme")) +
+          " · " +
+          ch.cases.length +
+          t(" reference checks passed", " tests de référence réussis");
+        // Opening a question ends this dialog and would interrupt remaining checks.
+        if (active) return;
+        const link = document.createElement("a");
+        link.className = "primary";
+        link.href = "#" + ch.track + "/" + ch.id;
+        link.textContent = t("Solve", "Résoudre") + " →";
+        link.onclick = () => dialog.close();
+        row.append(link);
+      } else if (item.failure) {
+        row.className = "ai-failed";
+        detail.textContent = item.failure;
+        badge.textContent = t(
+          "Needs review · unsaved",
+          "À revoir · non enregistré",
+        );
+        if (provider.value !== "manual") {
+          const retry = document.createElement("button");
+          retry.className = "plain";
+          retry.textContent = t("Retry question", "Réessayer");
+          retry.disabled = !!active;
+          retry.onclick = () => run(item);
+          row.append(retry);
+        }
+      } else badge.textContent = t("Waiting for checks…", "En attente…");
+      results.append(row);
+    });
+  }
+  async function run(repair?: Item) {
+    if (active) return;
+    const controller = (active = new AbortController());
+    const { signal } = controller;
+    const method = provider.value as Provider;
+    const data = repair
+      ? retryData(request(), repair, repair.failure!)
+      : request();
+    refresh();
+    status.className = "total";
+    status.textContent =
+      method === "ollama"
+        ? t(
+            "Generating on your device. This may take several minutes…",
+            "Génération sur ton appareil. Cela peut prendre plusieurs minutes…",
+          )
+        : t("Reading the exercise…", "Lecture de l’énoncé…");
+    const elapsed = find(".elapsed");
+    const start = Date.now();
+    const timer = window.setInterval(() => {
+      const seconds = Math.floor((Date.now() - start) / 1000);
+      elapsed.textContent =
+        Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    }, 1000);
+    try {
+      const text =
+        method === "manual"
+          ? reply.value
+          : await generate(method, data, signal);
+      if (signal.aborted) return;
+      const proposed = proposals(text, data);
+      if (repair) {
+        assertRepair(repair, proposed[0]!);
+        const replacement = { ...proposed[0]!, id: repair.id };
+        items[items.indexOf(repair)] = replacement;
+      } else {
+        const sheet = newSheet();
+        items = proposed.map((p, i) => ({ ...p, id: sheet + "-q" + (i + 1) }));
+      }
+      for (const [i, item] of items.entries()) {
+        if (item.challenge || item.failure) continue;
+        refresh();
+        status.textContent =
+          t("Checking question ", "Vérification de la question ") +
+          (i + 1) +
+          " / " +
+          items.length;
+        try {
+          if (item.raw === null) throw Error("missing");
+          const candidate = questionSchema.parse(item.raw);
+          if (candidate.mode === "clarify") {
+            item.failure =
+              t(candidate.prompt.en, candidate.prompt.fr) ||
+              t("Add more detail to this question.", "Précise cette question.");
+            continue;
+          }
+          const definition = toDefinition(candidate, data.track, item.id);
+          const ch = await validate(definition, signal);
+          if (!ch || signal.aborted || !dialog.open) return;
+          if (
+            (candidate.mode === "function") !==
+            (ch.localExercise?.contract?.returns !== undefined)
+          )
+            throw Error("signature");
+          try {
+            storeLocal(ch);
+          } catch {
+            throw Error("storage");
+          }
+          item.challenge = ch;
+        } catch (e) {
+          item.failure = message(e);
+        }
+      }
+      status.className = "total";
+      status.textContent =
+        t("Saved ", "Enregistrés ") +
+        items.filter((item) => item.challenge).length +
+        " / " +
+        items.length;
+    } catch (e) {
+      if (!signal.aborted) {
+        status.className = "";
+        status.textContent = message(e);
+      }
+    } finally {
+      window.clearInterval(timer);
+      elapsed.textContent = "";
+      if (signal.aborted) {
+        for (const item of items)
+          if (!item.challenge && !item.failure)
+            item.failure = t("Check stopped.", "Vérification arrêtée.");
+        status.textContent = t(
+          "Stopped. Checked questions are saved.",
+          "Arrêté. Les questions vérifiées sont enregistrées.",
+        );
+      }
+      active = undefined;
+      refresh();
+      if (items.length && !repair) dialog.scrollTop = 0;
+    }
+  }
+  btn("edit").onclick = () => {
+    items = [];
+    refresh();
+    update();
+    source.focus();
+  };
+  btn("stop").onclick = () => active?.abort();
+  submit.onclick = () => run();
+  btn("close").onclick = () => dialog.close();
+  dialog.onclose = () => {
+    lifetime.abort();
+    active?.abort();
+    dialog.remove();
+  };
+  update();
+  dialog.showModal();
+  source.focus();
+  provider.disabled = true;
+  fetch(api, {
+    signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(5000)]),
+  })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null)
+    .then((info) => {
+      hosted = info?.available === true;
+      provider.options[0]!.disabled = !hosted;
+      provider.value = hosted ? "groq" : "manual";
+      provider.disabled = false;
+      ready = true;
+      update();
+    });
+}

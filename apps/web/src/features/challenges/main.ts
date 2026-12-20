@@ -92,10 +92,22 @@ function listing() {
  )
    .map(([id, label]) => `<option value="${id}">${label}</option>`)
    .join("")}</select></div>
- <div class="results-bar"><span id="count" role="status"></span><button id="local-exercises">${t("Local exercises", "Exercices locaux")} ↗</button><button id="clear" hidden>${t("Clear filters", "Effacer les filtres")}</button></div>
+ <div class="results-bar"><span id="count" role="status"></span><button id="local-exercises">${t("Local exercises", "Exercices locaux")} ↗</button><button class="primary" id="paste-exercise">${t("Paste exercise", "Coller un exercice")} <span>${t("AI", "IA")}</span></button><button id="clear" hidden>${t("Clear filters", "Effacer les filtres")}</button></div>
  <div id="results"></div>`;
   root.querySelector<HTMLButtonElement>("#local-exercises")!.onclick = () =>
     openLocal(root);
+  root.querySelector<HTMLButtonElement>("#paste-exercise")!.onclick = async (
+    event,
+  ) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    button.disabled = true;
+    try {
+      const { openAssistant } = await import("./assistant.js");
+      if (button.isConnected) openAssistant(root, track);
+    } finally {
+      button.disabled = false;
+    }
+  };
   const clear = root.querySelector<HTMLButtonElement>("#clear")!;
   const update = () => {
     const { chapter, progress, difficulty, query } = filters;
