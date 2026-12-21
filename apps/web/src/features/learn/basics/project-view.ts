@@ -1,6 +1,10 @@
 import { criteria } from "../../../grading/rubrics.js";
 import { assessMethods, requirements, type Summary } from "@algo/grading";
-import { matches, type PreparedChallenge } from "@algo/challenge-engine";
+import {
+  matches,
+  usedRoutines,
+  type PreparedChallenge,
+} from "@algo/challenge-engine";
 import type { Driver } from "../../../grading/routines.js";
 import "../../../grading/styles.css";
 import type { Text } from "../course.js";
@@ -77,7 +81,20 @@ export function editorMarkup(
  <a class="primary" id="next-step" href="${href}" hidden>${label} →</a></div>`;
 }
 
+export interface ExerciseLinks {
+  libraries: string[];
+  required: string[];
+  blocked: boolean;
+  record: (
+    kind: "run" | "check",
+    success: boolean,
+    detail: string,
+    draft: Draft,
+  ) => void;
+}
 interface Exercise {
+  links?: ExerciseLinks;
+
   kind: "project" | "challenge";
   driver?: Driver;
   challenge?: PreparedChallenge;
@@ -95,6 +112,7 @@ export function mountExercise(
   root: HTMLElement,
   {
     kind,
+    links,
     challenge,
     driver,
     id,
@@ -158,7 +176,7 @@ export function mountExercise(
   function cancel() {
     pending?.abort();
     pending = undefined;
-    run.disabled = false;
+    run.disabled = !!links?.blocked;
     check.textContent = t("Check all cases", "Vérifier tous les cas");
   }
   function edited() {
@@ -182,6 +200,20 @@ export function mountExercise(
       );
   const workspace = mountWorkspace(container, run, {
     language: journal.language,
+    onFinish(result, output, request) {
+      links?.record(
+        "run",
+        result.kind === "done",
+        result.kind === "done"
+          ? output
+          : describeRunFailure(result, journal.language),
+        {
+          source: request.source,
+          input: request.input,
+          declarations: [...(request.declarations ?? [])],
+        },
+      );
+    },
     prepareRun(request) {
       if (!challenge) return request;
       const first = challenge.tests[0]!;
@@ -189,6 +221,7 @@ export function mountExercise(
         ...request,
         exercise: {
           french: journal.language === "fr",
+          ...(links ? { libraries: links.libraries } : {}),
           ...(challenge.contract ? { contract: challenge.contract } : {}),
           test:
             request.input === first.input
@@ -220,6 +253,7 @@ export function mountExercise(
       challenge.contract.name + "(…)";
   }
   status();
+  if (links?.blocked) run.disabled = check.disabled = true;
   signal.addEventListener(
     "abort",
     () => {
@@ -255,6 +289,8 @@ export function mountExercise(
     check.textContent = t("Stop checking", "Arrêter les tests");
     badges.forEach((b) => (b.className = ""));
     const runs: Summary[] = [];
+    const snapshot = structuredClone(draft);
+    let passed = false;
     showChecks();
     try {
       for (const [i, [input, answer]] of tests.entries()) {
@@ -272,6 +308,7 @@ export function mountExercise(
               ? {
                   exercise: {
                     french: journal.language === "fr",
+                    ...(links ? { libraries: links.libraries } : {}),
                     test: challenge.tests[i]!,
                     ...(challenge.contract
                       ? { contract: challenge.contract }
@@ -339,6 +376,17 @@ export function mountExercise(
         next.hidden = true;
         return;
       }
+      const used = usedRoutines(runs);
+      const missing = links?.required.filter((name) => !used.includes(name));
+      if (missing?.length) {
+        feedback.textContent =
+          t(
+            "Use the linked routines to produce your result. ",
+            "Utilise les modules liés pour produire le résultat. ",
+          ) + missing.join(", ");
+        return;
+      }
+      passed = true;
       attempt.methodChecked = true;
       attempt.completed = true;
       attempt.position = 1;
@@ -352,6 +400,7 @@ export function mountExercise(
         );
     } finally {
       if (pending === controller) {
+        links?.record("check", passed, feedback.textContent ?? "", snapshot);
         cancel();
         if (feedback.getBoundingClientRect().bottom > innerHeight)
           get(".project-results").scrollIntoView({ block: "nearest" });

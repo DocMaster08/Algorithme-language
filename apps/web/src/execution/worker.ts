@@ -93,6 +93,7 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
         edition,
         data.exercise.test,
         data.exercise.contract,
+        data.exercise.libraries,
       );
       if (!result.ok) return report(result.diagnostic);
       const { actual, summary } = result.value;

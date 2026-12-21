@@ -97,6 +97,12 @@ A method check is a heuristic. Extra answers come from the supplied solution, so
 
 ## Storage and publication
 
-The browser stores validated definitions under `algo.private.definitions.v1.local.<id>.<revision>` and work under `algo.challenges.v1.local.<id>.<revision>`. Existing catalog IDs and progress keys stay unchanged. Clearing site data removes local work. Keep your JSON files for reuse in another browser.
+The browser stores validated definitions in IndexedDB under `algo.private.definitions.v1.local.<id>.<revision>` and work under `algo.challenges.v1.local.<id>.<revision>`. Existing catalog IDs and progress keys stay unchanged. Clearing site data removes local work. Keep your JSON files for reuse in another browser.
 
 JSON import and grading run locally. The optional [exercise assistant](EXERCISE-ASSISTANT.md) generates proposals for the same engine. Local exercises never enter the shared catalog automatically. Future publication requires author opt-in and manual review.
+
+## Collection backups
+
+A collection JSON file uses `kind: "algo-collection"`, `version: 1`, a name and an ordered array of questions. Each question has a complete definition and a `needs` array of zero-based indices pointing to earlier routines in the same track. The browser can include progress, attempts and the identifier of the last accepted check. The [transfer module](../apps/web/src/features/challenges/transfer.ts) validates the bundle and commits it in one transaction.
+
+The compiler accepts earlier routine sources as separate units. V1 tables are assembled per unit. Identical shared types and constants are merged. Duplicate routine definitions and conflicting declarations fail regular semantic checks. The grader inspects execution evidence for each required routine across the test suite. [Try the connected example](EXERCISE-ASSISTANT.md#connected-collections).

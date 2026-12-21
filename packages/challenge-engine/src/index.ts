@@ -29,11 +29,24 @@ export * from "./schema.js";
 export { explicit, type TestInput } from "./inputs.js";
 
 export interface PreparedChallenge {
+  usedRoutines?: string[];
   definition: Definition;
   edition: Edition;
   contract?: RoutineInfo;
   starter: string;
   tests: (TestInput & { expected: Expectation })[];
+}
+/** Names of routines whose execution contributed to an observed result. */
+export function usedRoutines(runs: readonly Summary[]) {
+  return [
+    ...new Set(
+      runs.flatMap((run) =>
+        run.used
+          .filter((name) => /^(fn|proc):/.test(name))
+          .map((name) => name.slice(name.indexOf(":") + 1)),
+      ),
+    ),
+  ];
 }
 function snapshot(s: Snapshot) {
   if (s.entries.length === 1 && s.entries[0]!.index === "")
@@ -115,6 +128,7 @@ export async function evaluate(
   edition: Edition,
   test: TestInput,
   contract?: RoutineInfo,
+  libraries: readonly string[] = [],
 ): Promise<Result<Evaluation>> {
   const lines = test.input.split(/\r\n|\r|\n/);
   if (contract) lines.shift();
@@ -132,7 +146,7 @@ export async function evaluate(
     },
   };
   if (contract) {
-    const compiled = compileRoutines(source, edition);
+    const compiled = compileRoutines(source, edition, libraries);
     if (!compiled.ok) return compiled;
     const actual = compiled.value.signatures.find(
       (s) => s.name.toLowerCase() === contract.name.toLowerCase(),
@@ -157,7 +171,7 @@ export async function evaluate(
       },
     };
   }
-  const compiled = compile(source, edition);
+  const compiled = compile(source, edition, libraries);
   if (!compiled.ok) return compiled;
   const result = await run(compiled.value.program, io);
   if (!result.ok) return result;
@@ -260,6 +274,7 @@ export async function prepareChallenge(
     definition,
     edition,
     starter,
+    usedRoutines: usedRoutines(runs),
     tests,
     ...(contract ? { contract } : {}),
   };

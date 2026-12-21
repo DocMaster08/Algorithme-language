@@ -17,6 +17,7 @@ export interface RunRequest {
   readonly definition?: unknown;
   readonly exercise?: {
     french: boolean;
+    libraries?: string[];
     contract?: RoutineInfo;
     test: TestInput;
   };
