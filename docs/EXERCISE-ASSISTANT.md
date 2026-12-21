@@ -8,7 +8,17 @@ Soit un entier n compris entre 0 et 30.
 2. Écrire un algorithme qui lit n et affiche la somme de 1 à n avec une boucle.
 ```
 
-Review each proposed task against **Review original exercise**. Use **Solve** to open a checked question or **Retry question** to repair one failure. **Edit exercise** lets you clarify missing constraints or split a long worksheet. Repeating the whole generation creates a separate set. **Other questions** and **Local exercises** show saved sets and progress.
+Review each proposed task against **Review original exercise**. Use **Solve** to open a checked question or **Retry question** to repair one failure. **Edit exercise** lets you clarify missing constraints or split a long worksheet. Repeating the whole generation creates a separate set. **My exercises** shows each saved set and your progress. Use the numbered links above a question to switch between checked questions on the same sheet. Missing numbers mean a question was not saved.
+
+## Revisit a saved exercise
+
+Open **Challenges → My exercises** on the same site and browser. Search either language or filter by level, progress, programs, routines or possible duplicates. **Continue** reopens the last exercise you worked on. If you finished it, the shortcut prioritizes unfinished questions from the same set. Each set has its own completion count.
+
+For sheets saved since the library update, a repeated paste at the same level offers a link to the latest saved set before you generate again. The browser stores a fingerprint of the paste and a local exercise ID for this shortcut. Older sets remain available in the library.
+
+Matching uses the same study level and either a matching English or French statement (ignoring accents, case and extra spaces) or the same reference code. It can miss paraphrases and flag different problems with similar wording. Follow a match to compare the exercises. Each copy retains its own draft, solution views and completion.
+
+The download button saves a JSON definition including the reference answer, explanation and tests. To use it on a second device, choose **My exercises → Import JSON → Open file → Check and open**. Learner code and scores stay on the original device. Clearing site data removes local history. No exercise is published by this workflow.
 
 ## Choose an assistant
 

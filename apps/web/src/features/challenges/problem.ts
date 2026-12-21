@@ -1,11 +1,11 @@
-import { openLocal } from "./local.js";
+import { groupExercises, readDefinitions } from "./library.js";
 import { routineTask } from "./routine-task.js";
 import { splitDeclarations } from "@algo/core";
 import { local, t } from "../learn/journal.js";
 import { chapters } from "../learn/basics/course.js";
 import { editorMarkup, mountExercise } from "../learn/basics/project-view.js";
 import { routinePlan } from "../../grading/routines.js";
-import { entry, save, activeWork } from "./progress.js";
+import { entry, save, activeWork, savedState } from "./progress.js";
 import type { Challenge } from "./model.js";
 
 function workedSolution(p: Challenge) {
@@ -50,9 +50,12 @@ export function problem(
   const attempt = activeWork(progress, plan?.starter, p.cases[0]![0]);
   const routine = progress.mode === "routine" ? plan : undefined;
   const [input, output] = p.cases[0]!;
-  const back = t("All challenges", "Tous les défis");
+  const back = p.localExercise
+    ? t("My exercises", "Mes exercices")
+    : t("All challenges", "Tous les défis");
+  const backUrl = "#" + p.track + (p.localExercise ? "/library" : "");
   document.title = local(p.title) + " · Algorithme";
-  root.innerHTML = `<div class="crumb-line"><a href="#${p.track}">← ${back}</a>
+  root.innerHTML = `<div class="crumb-line"><a href="${backUrl}">← ${back}</a>
  <a href="./learn.html#read/${c.number}">${level} · ${c.part}. ${local(c.title)} →</a></div>
  <article class="project">
  <div class="project-intro"><div>
@@ -79,7 +82,7 @@ export function problem(
  </div>`
      : ""
  }
- ${editorMarkup(fac, p.cases, "#" + p.track, back, !!routine || !!p.localExercise?.contract)}
+ ${editorMarkup(fac, p.cases, backUrl, back, !!routine || !!p.localExercise?.contract)}
  <p id="storage-warning" role="alert" hidden>${t("Browser storage is unavailable. Copy your work before leaving this page.", "Enregistrement indisponible. Copie ton travail avant de quitter cette page.")}</p>
  </article>
  <dialog class="reveal-confirm" aria-labelledby="confirm-title"><form method="dialog">
@@ -90,11 +93,36 @@ export function problem(
  </form></dialog>`;
   if (p.localExercise) {
     if (p.id.startsWith("local.ai-")) {
-      const other = document.createElement("button");
-      other.className = "plain";
-      other.textContent = t("Other questions", "Autres questions");
-      other.onclick = () => openLocal(root);
-      root.querySelector(".crumb-line")!.firstElementChild!.after(other);
+      try {
+        const sheet = groupExercises(
+          readDefinitions(localStorage),
+          savedState,
+        ).find((s) => s.items.some((item) => item.id === p.id));
+        if (sheet && sheet.items.length > 1) {
+          const nav = document.createElement("nav");
+          nav.className = "sheet-nav";
+          nav.setAttribute(
+            "aria-label",
+            t("Questions on this sheet", "Questions de cette feuille"),
+          );
+          for (const item of sheet.items) {
+            const link = document.createElement("a");
+            link.href = "#" + p.track + "/" + item.id;
+            link.textContent =
+              "Q" + item.number + (item.status === "solved" ? " ✓" : "");
+            link.title = local(item.definition.title);
+            link.setAttribute(
+              "aria-label",
+              link.textContent + " · " + link.title,
+            );
+            if (item.id === p.id) link.setAttribute("aria-current", "page");
+            nav.append(link);
+          }
+          root.querySelector(".crumb-line")!.firstElementChild!.after(nav);
+        }
+      } catch {
+        /* The current question can still be open from memory. */
+      }
     }
     const guidance = root.querySelector(".io-guide")!;
     guidance.textContent =

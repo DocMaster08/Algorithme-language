@@ -1,6 +1,6 @@
 # Local challenge definitions
 
-Open **Challenges → Local exercises** and choose an example. You can also paste one JSON object or load a file, then choose **Check and open**. The examples below are complete definitions. Copy one and change its ID to start a new exercise.
+Open **Challenges → My exercises → Import JSON** and choose an example. You can also paste one JSON object or load a file, then choose **Check and open**. The examples below are complete definitions. Copy one and change its ID to start a new exercise.
 
 | Example                                                       | Submission      | What it checks                                                 |
 | ------------------------------------------------------------- | --------------- | -------------------------------------------------------------- |
@@ -8,7 +8,7 @@ Open **Challenges → Local exercises** and choose an example. You can also past
 | [Recursive sum](../examples/challenges/triangular.json)       | V1 function     | A base case and a recursive result                             |
 | [Raise every value](../examples/challenges/raise-values.json) | V2 procedure    | The entire array after the call, including an unchanged suffix |
 
-**Run code** uses the editable input. **Check all cases** always replays the authored examples and seeded cases. **Give up and see solution** reveals the reference and explanation while keeping the draft. Returning to **Local exercises** shows the saved status of each revision.
+**Run code** uses the editable input. **Check all cases** always replays the authored examples and seeded cases. **Give up and see solution** reveals the reference and explanation while keeping the draft. Returning to **My exercises** shows the saved status of each revision.
 
 ## Authoring
 

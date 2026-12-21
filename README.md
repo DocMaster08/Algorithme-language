@@ -90,11 +90,13 @@ The Faculté collection adapts TD1–TD4, linked lists and stacks, with an extra
 
 ### Generate challenges from an exercise
 
-Choose **Challenges → Paste exercise**, select a V1 or V2 track and paste the shared instructions and questions. Use the hosted Groq assistant with a free-tier server key, run Ollama locally, or copy the prompt to a free assistant. Each question has its own reference checks and saved progress under **Local exercises**. See [assistant setup and privacy](docs/EXERCISE-ASSISTANT.md).
+Choose **Challenges → Paste exercise**, select a V1 or V2 track and paste the shared instructions and questions. Use the hosted Groq assistant with a free-tier server key, run Ollama locally, or copy the prompt to a free assistant. Each question has its own reference checks and saved progress under **My exercises**. See [assistant setup and privacy](docs/EXERCISE-ASSISTANT.md).
 
-### Local exercises
+### My exercises
 
-Go to **Challenges → Local exercises**. Choose **V1 · Recursion** to write a function or **V2 · Var array** to update an array without a caller. Try the first example with **Run code**, then choose **Check all cases**. To author your own, paste JSON or open a local file and select **Check and open**. [See the definition format and examples](docs/CHALLENGE-ENGINE.md).
+Open **Challenges → My exercises** to resume an unfinished exercise, search your saved sheets, filter by status or level and compare possible duplicates. Download individual definitions with their solutions and tests for reuse. Drafts and scores stay in this browser.
+
+In **Import JSON**, choose **V1 · Recursion** to write a function or **V2 · Var array** to update an array without a caller. Try the first example with **Run code**, then choose **Check all cases**. To author your own, paste JSON or open a local file and select **Check and open**. [See the definition format and examples](docs/CHALLENGE-ENGINE.md).
 
 Local exercises are experimental. The browser checks the supplied solution against the examples and uses it for extra seeded cases. A local pass is provisional. The catalog, its scores and saved work stay separate.
 

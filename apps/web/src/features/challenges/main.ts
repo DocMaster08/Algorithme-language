@@ -1,7 +1,9 @@
 import { mountNavigation } from "../learn/navigation.js";
 import { t, local } from "../learn/journal.js";
 import { chapters, type Track } from "../learn/basics/course.js";
-import { openLocal, restoreLocal } from "./local.js";
+import { restoreLocal } from "./local.js";
+import { showLibrary } from "./library-view.js";
+import { rememberOpened, searchable } from "./library.js";
 import { catalog } from "./catalog.js";
 import { entry, state } from "./progress.js";
 import type { Challenge } from "./model.js";
@@ -61,8 +63,33 @@ function row(p: Challenge) {
 }
 const blank = () => ({ query: "", chapter: "", difficulty: "", progress: "" });
 let filters = blank();
-const normalize = (s: string) =>
-  s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+function bindPaste() {
+  root.querySelector<HTMLButtonElement>("#paste-exercise")!.onclick = async (
+    event,
+  ) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    button.disabled = true;
+    try {
+      const { openAssistant } = await import("./assistant.js");
+      if (button.isConnected) {
+        const dialog = openAssistant(root, track);
+        dialog.addEventListener(
+          "close",
+          () => {
+            if (
+              button.isConnected &&
+              location.hash === "#" + track + "/library"
+            )
+              render();
+          },
+          { once: true },
+        );
+      }
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
 function listing() {
   const list = catalog.filter((p) => p.track === track);
   const groups = chapters.filter((c) => c.track === track);
@@ -92,22 +119,9 @@ function listing() {
  )
    .map(([id, label]) => `<option value="${id}">${label}</option>`)
    .join("")}</select></div>
- <div class="results-bar"><span id="count" role="status"></span><button id="local-exercises">${t("Local exercises", "Exercices locaux")} ↗</button><button class="primary" id="paste-exercise">${t("Paste exercise", "Coller un exercice")} <span>${t("AI", "IA")}</span></button><button id="clear" hidden>${t("Clear filters", "Effacer les filtres")}</button></div>
+ <div class="results-bar"><span id="count" role="status"></span><a id="local-exercises" href="#${track}/library">${t("My exercises", "Mes exercices")} →</a><button class="primary" id="paste-exercise">${t("Paste exercise", "Coller un exercice")} <span>${t("AI", "IA")}</span></button><button id="clear" hidden>${t("Clear filters", "Effacer les filtres")}</button></div>
  <div id="results"></div>`;
-  root.querySelector<HTMLButtonElement>("#local-exercises")!.onclick = () =>
-    openLocal(root);
-  root.querySelector<HTMLButtonElement>("#paste-exercise")!.onclick = async (
-    event,
-  ) => {
-    const button = event.currentTarget as HTMLButtonElement;
-    button.disabled = true;
-    try {
-      const { openAssistant } = await import("./assistant.js");
-      if (button.isConnected) openAssistant(root, track);
-    } finally {
-      button.disabled = false;
-    }
-  };
+  bindPaste();
   const clear = root.querySelector<HTMLButtonElement>("#clear")!;
   const update = () => {
     const { chapter, progress, difficulty, query } = filters;
@@ -116,9 +130,9 @@ function listing() {
         (!chapter || String(p.part) === chapter) &&
         (!progress || state(entry(p)) === progress) &&
         (!difficulty || String(p.difficulty) === difficulty) &&
-        normalize(
+        searchable(
           [...p.title, ...p.prompt, origin(p), p.origin].join(" "),
-        ).includes(normalize(query.trim())),
+        ).includes(searchable(query)),
     );
     clear.hidden = !Object.values(filters).some(Boolean);
     root.querySelector("#count")!.textContent =
@@ -167,6 +181,11 @@ async function render() {
     localStorage.setItem(key, track);
   } catch {}
   const active = (controller = new AbortController());
+  if (id === "library") {
+    showLibrary(root, track, tracks, difficulties(), states());
+    if (root.querySelector("#paste-exercise")) bindPaste();
+    return;
+  }
   let p = catalog.find((p) => p.track === track && p.id === id);
   if (id?.startsWith("local.")) {
     root.textContent = t(
@@ -189,6 +208,7 @@ async function render() {
     listing();
     return;
   }
+  if (p.localExercise) rememberOpened(p.id);
   problem(
     root,
     p,
