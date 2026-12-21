@@ -231,6 +231,48 @@ Fin`;
       }),
     ).rejects.toThrow(/character/);
   });
+  it.each(["fac", "bac"] as const)(
+    "runs the actual procedure examples from the %s prompt",
+    async (track) => {
+      const system = messages({ ...input, track })[0]!.content;
+      const solution = system.slice(
+        system.indexOf("Type\n Point"),
+        system.indexOf("\nUse ^Type"),
+      );
+      const examples = system
+        .split("\n")
+        .filter((line) => line.startsWith('{"input":"Positifs('))
+        .map((line) => JSON.parse(line));
+      expect(examples).toHaveLength(2);
+      const proc = {
+        ...candidate,
+        solution,
+        mode: "procedure",
+        routine: "Positifs",
+        methods: ["loop", "record", "twoReferences"],
+        ranges: [],
+        cases: [
+          ...examples,
+          {
+            input: "Positifs([3],1,[],0)",
+            answer: "",
+            changes: [
+              { name: "P", path: "1.x", value: "3" },
+              { name: "m", path: "", value: "1" },
+            ],
+          },
+        ],
+      };
+      const ch = await prepareChallenge(
+        toDefinition(proc, track, "prompt-examples"),
+      );
+      expect(ch.tests).toHaveLength(3);
+      proc.cases[0].input = "Positifs([-1,5],2)";
+      await expect(
+        prepareChallenge(toDefinition(proc, track, "wrong-arity")),
+      ).rejects.toThrow("expects 4 arguments");
+    },
+  );
   it("checks record fields written into a sparse output, including an empty result", async () => {
     const solution = `Type
  Element = Enregistrement
