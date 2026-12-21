@@ -146,12 +146,24 @@ Type
   x: Réel
  Fin
  Points = Tableau [1..10] de Point
-Procédure Ajouter(Var P: Points, d: Réel)
+ Mesures = Tableau [1..10] de Réel
+Procédure Positifs(T: Mesures, n: Entier, Var P: Points, Var m: Entier)
+Var i: Entier
 Début
- P[1].x ← P[1].x + d
+ m ← 0
+ Pour i de 1 à n Faire
+  Si T[i] > 0 Alors
+   m ← m + 1
+   P[m].x ← T[i]
+  Fin Si
+ Fin Pour
 Fin
 Use ^Type, p^, Allouer(p) for pointers.
-Provide exactly 3 distinct manually solved cases including edge cases, preserving given examples. For programs input must contain ONLY values consumed by Lire. If the code reads one integer n, each case supplies just one integer, never the intermediate loop values. Put only printed lines in answer. For programs always set changes to [] even when local variables change. Example for Compter: {"input":"5\\n-1\\n0","answer":"1","changes":[]}. For functions input is a literal call like Double(3), answer is returned value as a string like "6". Quote string arguments. For procedures use a call like Ajouter([{x:3}], 2), answer is printed output or empty. Only for routines with reference parameters, include ALL final Var argument values, even unchanged. Otherwise changes is []. Scalar path is "". Arrays use one entry per supplied or written cell. Path "1" for array, ".x" for record, "1.x" for record in array. Example for Ajouter: [{"name":"P","path":"1.x","value":"5"}]. Pass [] for an initially empty output array, 0 for an output count. If array C remains empty use {"name":"C","path":"[]","value":""}. For functions with multiple array elements use calls like Somme([1,2,3],3). For independent small integer inputs only, supply ranges in input order for extra seeded tests, otherwise use [].
+Provide exactly 3 distinct manually solved cases including edge cases, preserving given examples. For programs input must contain ONLY values consumed by Lire. If the code reads one integer n, each case supplies just one integer, never the intermediate loop values. Put only printed lines in answer. For programs always set changes to [] even when local variables change. Example for Compter: {"input":"5\\n-1\\n0","answer":"1","changes":[]}. For functions input is a literal call like Double(3), answer is returned value as a string like "6". Quote string arguments. For procedures answer is printed output or empty. Each routine call in cases AND in prompt must supply ALL arguments in declaration order, including initial values for EVERY Var output. Count parameters and check arity. A four-parameter procedure requires FOUR arguments even when only two are inputs. Use [] for an initially empty output array and 0 for an output count.
+Only for routines with reference parameters, include ALL final Var values in changes, even unchanged. Otherwise changes is []. Scalar path is "". Use one entry per supplied or written cell. Path "1" for array, ".x" for record, "1.x" for record in array. Represent an empty array using path "[]" and value "". Examples for Positifs:
+{"input":"Positifs([-1,5],2,[],0)","answer":"","changes":[{"name":"P","path":"1.x","value":"5"},{"name":"m","path":"","value":"1"}]}
+{"input":"Positifs([-1],1,[],0)","answer":"","changes":[{"name":"P","path":"[]","value":""},{"name":"m","path":"","value":"0"}]}
+For functions with multiple array elements use calls like Somme([1,2,3],3). For independent small integer inputs only, supply ranges in input order for extra seeded tests, otherwise use [].
 Select methods only when required. Use [] if unrestricted. Allowed IDs: array, matrix, loop (more than one iteration), branch, record, character, recursiveFunction, recursiveProcedure, recursion, iterative, function, procedure, byReference, twoReferences, digits (Div and Mod), multiplication, sort, linkedTraversal, linked, stack, allocation, readFile, writeFile, binarySearch. Cover each requested method with cases. For binarySearch include two off-center searches with 31 elements.`;
   return [
     { role: "system", content: system },
