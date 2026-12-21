@@ -1,18 +1,14 @@
-import {
-  challengeSchema,
-  MAX_JSON_BYTES,
-  type PreparedChallenge,
-} from "@algo/challenge-engine";
+import { MAX_JSON_BYTES, type PreparedChallenge } from "@algo/challenge-engine";
 import { runCase } from "../learn/assessment.js";
 import { describeOutcome } from "../../execution/outcome.js";
-import { localId, savedState } from "./progress.js";
-import { t, local, journal } from "../learn/journal.js";
+import { definitionPrefix as prefix } from "./library.js";
+import { localId } from "./progress.js";
+import { t, journal } from "../learn/journal.js";
 import type { Challenge } from "./model.js";
 import larger from "../../../../../examples/challenges/larger.json?raw";
 import triangular from "../../../../../examples/challenges/triangular.json?raw";
 import raise from "../../../../../examples/challenges/raise-values.json?raw";
 
-const prefix = "algo.private.definitions.v1.";
 const loaded = new Map<string, PreparedChallenge>();
 
 function asChallenge(prepared: PreparedChallenge): Challenge {
@@ -74,13 +70,12 @@ export async function restoreLocal(id: string, signal: AbortSignal) {
     return challenge;
   }
 }
-export function openLocal(root: HTMLElement) {
+export function openImport(root: HTMLElement) {
   const dialog = document.createElement("dialog");
   dialog.className = "local-import";
   dialog.setAttribute("aria-labelledby", "local-title");
-  dialog.innerHTML = `<header><h2 id="local-title">${t("Local exercises", "Exercices locaux")}</h2><button aria-label="${t("Close", "Fermer")}" class="close">×</button></header>
+  dialog.innerHTML = `<header><h2 id="local-title">${t("Import exercise", "Importer un exercice")}</h2><button aria-label="${t("Close", "Fermer")}" class="close">×</button></header>
  <p>${t("Saved in this browser only. Local checks are experimental and separate from your catalog score.", "Enregistrés dans ce navigateur uniquement. Les tests locaux sont expérimentaux et indépendants du score du catalogue.")}</p>
- <nav class="saved-local"></nav>
  <h3>${t("Try an example", "Essayer un exemple")}</h3><div class="templates"></div>
  <h3><label for="local-json">${t("Import a JSON challenge", "Importer un défi JSON")}</label></h3>
  <textarea id="local-json" rows="6" spellcheck="false" placeholder="${t("Paste a definition here…", "Colle une définition ici…")}"></textarea>
@@ -99,70 +94,6 @@ export function openLocal(root: HTMLElement) {
   };
   dialog.querySelector<HTMLButtonElement>(".close")!.onclick = () =>
     dialog.close();
-  try {
-    const links = new Map<string, HTMLAnchorElement>();
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key?.startsWith(prefix)) continue;
-      try {
-        const parsed = challengeSchema.safeParse(
-          JSON.parse(localStorage.getItem(key)!),
-        );
-        if (!parsed.success || prefix + localId(parsed.data) !== key) continue;
-        const a = document.createElement("a");
-        a.href = "#" + parsed.data.track + "/" + localId(parsed.data);
-        const label = {
-          new: t("New", "Nouveau"),
-          started: t("In progress", "En cours"),
-          viewed: t("Solution viewed", "Solution vue"),
-          solved: t("Passed locally", "Réussi en local"),
-        };
-        const batch = /^ai-(\d{13})-\d+-\d+-q(\d+)$/.exec(parsed.data.id);
-        a.textContent =
-          (batch ? "Q" + batch[2] + " · " : "") +
-          local(parsed.data.title) +
-          (batch
-            ? " · " + (parsed.data.track === "fac" ? "V2" : "V1")
-            : " · v" + parsed.data.revision) +
-          " · " +
-          label[savedState(localId(parsed.data))] +
-          " →";
-        a.onclick = () => dialog.close();
-        links.set(parsed.data.id + "." + parsed.data.revision, a);
-      } catch {
-        /* Skip corrupt entries without touching other drafts. */
-      }
-    }
-    const nav = dialog.querySelector("nav")!;
-    let group = "";
-    for (const [id, link] of [...links].sort(([a], [b]) => {
-      const time = (s: string) => Number(/^ai-(\d{13})-/.exec(s)?.[1] ?? 0);
-      return time(b) - time(a) || a.localeCompare(b, "en", { numeric: true });
-    })) {
-      const batch = /^(ai-(\d{13})-\d+-\d+)-q\d+\./.exec(id);
-      if (batch && batch[1] !== group) {
-        group = batch[1]!;
-        const heading = document.createElement("strong");
-        heading.textContent =
-          t("AI exercise", "Exercice IA") +
-          " · " +
-          new Date(Number(batch[2])).toLocaleString(journal.language, {
-            dateStyle: "short",
-            timeStyle: "short",
-          });
-        nav.append(heading);
-      }
-      if (!batch && group) {
-        const heading = document.createElement("strong");
-        heading.textContent = t("Other exercises", "Autres exercices");
-        nav.append(heading);
-        group = "";
-      }
-      nav.append(link);
-    }
-  } catch {
-    status.textContent = t("Storage unavailable.", "Stockage indisponible.");
-  }
   function error(e: unknown) {
     status.textContent = e instanceof Error ? e.message : String(e);
   }

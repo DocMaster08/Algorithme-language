@@ -30,6 +30,16 @@ import {
 } from "../../../assistant/repair.js";
 import { t, local } from "../learn/journal.js";
 import { storeLocal, validate } from "./local.js";
+import { catalog } from "./catalog.js";
+import {
+  matchIndex,
+  readDefinitions,
+  type Match,
+  previousSheet,
+  sheetKey,
+  rememberSheet,
+} from "./library.js";
+import { matchLink } from "./library-view.js";
 import type { Challenge } from "./model.js";
 
 function message(e: unknown) {
@@ -111,6 +121,7 @@ function message(e: unknown) {
 interface Item extends RepairItem {
   id: string;
   challenge?: Challenge;
+  match?: Match;
   failure?: string;
   clarify?: boolean;
 }
@@ -128,6 +139,7 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
  <div class="ai-caption"><label for="ai-text">${t("Exercise", "Énoncé")}</label><button class="ai-sample">${t("Try an example", "Essayer un exemple")}</button></div>
  <textarea id="ai-text" rows="7" maxlength="${MAX_TEXT}" placeholder="${t("Paste your exercise here…", "Colle ton énoncé ici…")}"></textarea>
  <div class="ai-caption"><span id="ai-count"></span><span id="ai-length"></span></div>
+ <div class="ai-previous" hidden><span></span><a></a></div>
  <p class="ai-privacy"></p>
  <label class="ai-auto" hidden><input type="checkbox" checked> ${t("Automatically send failed AI drafts and validation feedback to this assistant for repair", "Renvoyer automatiquement les brouillons IA refusés et le diagnostic à cet assistant pour correction")} (${PER_QUESTION} ${t("tries per question", "essais par question")}, ${PER_SHEET} ${t("per sheet", "par feuille")}).</label>
  <section class="ai-manual" hidden>
@@ -149,7 +161,7 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
  <select hidden class="ai-history" aria-label="${t("Request history", "Historique des requêtes")}"></select>
  <textarea readonly rows="8" aria-label="${t("AI exchange", "Échange IA")}"></textarea>
  </details>
- <p class="ai-note">${t("Checked challenges are saved under Local exercises in this browser. AI can make mistakes. Compare each prompt with the original before solving.", "Les défis vérifiés sont enregistrés dans les exercices locaux de ce navigateur. L’IA peut se tromper. Compare chaque défi à l’énoncé avant de le résoudre.")}</p>
+ <p class="ai-note">${t("Checked challenges are saved under My exercises in this browser. AI can make mistakes. Compare each prompt with the original before solving.", "Les défis vérifiés sont enregistrés dans Mes exercices dans ce navigateur. L’IA peut se tromper. Compare chaque défi à l’énoncé avant de le résoudre.")}</p>
  <footer><button hidden class="plain edit">${t("Edit exercise", "Modifier l’énoncé")}</button><span role="status"></span><span class="elapsed" aria-hidden="true"></span><button class="primary submit"></button><button class="plain stop" hidden>${t("Stop", "Arrêter")}</button></footer>
  <div class="ai-results"></div>`;
   root.append(dialog);
@@ -251,6 +263,30 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
     history.replaceChildren();
     history.hidden = true;
   }
+  const previous = find(".ai-previous");
+  const reopen = find<HTMLAnchorElement>(".ai-previous a");
+  reopen.onclick = () => dialog.close();
+  let lookup = 0;
+  async function findPrevious(data?: RequestData) {
+    previous.hidden = true;
+    const ticket = ++lookup;
+    if (!data) return;
+    const key = await sheetKey(data);
+    if (ticket !== lookup || active || !dialog.open) return;
+    const match = previousSheet(key);
+    if (!match) return;
+    const { target, count, passed } = match;
+    find(".ai-previous span").textContent =
+      t("Already saved", "Déjà enregistré") +
+      " · " +
+      passed +
+      " / " +
+      count +
+      t(" passed", " réussis");
+    reopen.href = "#" + target.definition.track + "/" + target.id;
+    reopen.textContent = local(target.definition.title) + " →";
+    previous.hidden = false;
+  }
   function update() {
     clearExchanges();
     find(".ai-auto").hidden = !supportsRepair(provider.value as Provider);
@@ -291,7 +327,9 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
                 "Copie la consigne dans l’assistant gratuit de ton choix puis colle sa réponse ci-dessous. Enlève les données personnelles avant le partage.",
               );
     const valid = n > 0 && n <= MAX_QUESTIONS && !clipped;
-    inspect(provider.value as Provider, ready && valid ? request() : undefined);
+    const data = ready && valid ? request() : undefined;
+    void findPrevious(data);
+    inspect(provider.value as Provider, data);
     btn("copy").disabled = !valid;
     find<HTMLTextAreaElement>(".ai-manual [readonly]").value =
       isManual && valid ? manualPrompt(request()) : "";
@@ -388,6 +426,11 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
           link.textContent = t("Solve", "Résoudre") + " →";
           link.onclick = () => dialog.close();
           row.append(link);
+          if (item.match) {
+            const similar = matchLink(item.match);
+            similar.onclick = () => dialog.close();
+            row.append(similar);
+          }
         }
       } else if (active && item.feedback && !item.repairError) {
         badge.textContent = t("Waiting for repair…", "Correction en attente…");
@@ -449,6 +492,8 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
     const data = repair
       ? retryData(request(), repair, repair.failure!)
       : request();
+    previous.hidden = true;
+    const fingerprint = sheetKey(data);
     const automatic = !repair && auto.checked && supportsRepair(method);
     const label = repair
       ? t("Manual retry", "Nouvel essai manuel")
@@ -521,6 +566,7 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
             return;
           }
           item.challenge = ch;
+          rememberSheet(await fingerprint, ch.id);
         } catch (e) {
           item.failure = message(e);
           if (
@@ -592,6 +638,18 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
         );
       }
       for (const item of items) delete item.feedback;
+      if (dialog.open && items.some((item) => item.challenge)) {
+        try {
+          const findMatch = matchIndex(catalog, readDefinitions(localStorage));
+          for (const item of items) {
+            if (!item.challenge?.localExercise) continue;
+            const match = findMatch(item.challenge.localExercise.definition);
+            if (match) item.match = match;
+          }
+        } catch {
+          /* Finding related exercises is optional. */
+        }
+      }
       active = undefined;
       refresh();
       if (items.length && !repair) dialog.scrollTop = 0;
@@ -635,4 +693,5 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
       ready = true;
       update();
     });
+  return dialog;
 }
