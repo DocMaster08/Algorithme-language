@@ -1,3 +1,4 @@
+import { commit, readValue, persistent } from "./storage.js";
 import { MAX_JSON_BYTES, type PreparedChallenge } from "@algo/challenge-engine";
 import { runCase } from "../learn/assessment.js";
 import { describeOutcome } from "../../execution/outcome.js";
@@ -30,10 +31,10 @@ function asChallenge(prepared: PreparedChallenge): Challenge {
     localExercise: prepared,
   };
 }
-export function storeLocal(p: Challenge) {
+export async function storeLocal(p: Challenge) {
   const encoded = JSON.stringify(p.localExercise!.definition);
   const key = prefix + p.id;
-  const old = localStorage.getItem(key);
+  const old = readValue(key);
   if (old !== null && old !== encoded)
     throw Error(
       t(
@@ -41,7 +42,10 @@ export function storeLocal(p: Challenge) {
         "Cet identifiant et cette version existent déjà. Augmente la version pour conserver les deux brouillons.",
       ),
     );
-  if (old === null) localStorage.setItem(key, encoded);
+  if (old === null) {
+    if (persistent()) await commit([[key, encoded]], [], true);
+    else localStorage.setItem(key, encoded);
+  }
   loaded.set(p.id, p.localExercise!);
 }
 export async function validate(definition: unknown, signal: AbortSignal) {
@@ -56,7 +60,7 @@ export async function validate(definition: unknown, signal: AbortSignal) {
 export async function restoreLocal(id: string, signal: AbortSignal) {
   const cached = loaded.get(id);
   if (cached) return asChallenge(cached);
-  const saved = localStorage.getItem(prefix + id);
+  const saved = readValue(prefix + id);
   if (!saved)
     throw Error(
       t(
@@ -114,7 +118,7 @@ export function openImport(root: HTMLElement) {
         );
       const p = await validate(JSON.parse(text), controller.signal);
       if (!p || controller.signal.aborted) return;
-      storeLocal(p);
+      await storeLocal(p);
       dialog.close();
       location.hash = p.track + "/" + p.id;
     } catch (e) {

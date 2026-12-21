@@ -1,3 +1,4 @@
+import { saveValue, readValue } from "./storage.js";
 import { splitDeclarations } from "@algo/core";
 import { restoreDraft, type Draft } from "../learn/basics/projects.js";
 import type { Challenge } from "./model.js";
@@ -17,7 +18,7 @@ export interface Entry extends Work {
 
 export const localId = (d: { id: string; revision: number }) =>
   "local." + d.id + "." + d.revision;
-const prefix = "algo.challenges.v1.";
+export const progressPrefix = "algo.challenges.v1.";
 const cache = new Map<string, Entry>();
 
 function restoreWork(value: unknown, sample: string): Work {
@@ -65,7 +66,11 @@ export function activeWork(
 
 function read(id: string): unknown {
   try {
-    return JSON.parse(localStorage.getItem(prefix + id) ?? "null");
+    return JSON.parse(
+      (id.startsWith("local.")
+        ? readValue(progressPrefix + id)
+        : localStorage.getItem(progressPrefix + id)) ?? "null",
+    );
   } catch {
     /* Malformed or unavailable storage. */
   }
@@ -93,7 +98,9 @@ export function entry(p: Challenge) {
 
 export function save(p: Challenge) {
   try {
-    localStorage.setItem(prefix + p.id, JSON.stringify(entry(p)));
+    if (p.localExercise)
+      saveValue(progressPrefix + p.id, JSON.stringify(entry(p)));
+    else localStorage.setItem(progressPrefix + p.id, JSON.stringify(entry(p)));
     return true;
   } catch {
     return false;

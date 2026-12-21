@@ -1,3 +1,10 @@
+import { collections, resolveLinks, type Collection } from "./collections.js";
+import {
+  libraryStorage,
+  saveValue,
+  readValue,
+  type Reader,
+} from "./storage.js";
 import { challengeSchema, type Definition } from "@algo/challenge-engine";
 import type { Challenge } from "./model.js";
 import { localId, savedState } from "./progress.js";
@@ -14,6 +21,7 @@ export interface SavedExercise {
   match?: Match;
 }
 export interface Sheet {
+  collection?: Collection;
   key: string;
   created: number;
   items: SavedExercise[];
@@ -49,7 +57,7 @@ export function groupExercises(
   );
 }
 
-export function readDefinitions(storage: Storage) {
+export function readDefinitions(storage: Reader) {
   const definitions: Definition[] = [];
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i);
@@ -69,7 +77,7 @@ export function readDefinitions(storage: Storage) {
 
 export function rememberOpened(id: string) {
   try {
-    localStorage.setItem(openedKey, id);
+    saveValue(openedKey, id);
   } catch {
     /* Optional shortcut. */
   }
@@ -125,15 +133,29 @@ export function matchIndex(catalog: Challenge[], definitions: Definition[]) {
 }
 
 export function loadLibrary(catalog: Challenge[]) {
-  const definitions = readDefinitions(localStorage);
-  const sheets = groupExercises(definitions, savedState);
+  const definitions = readDefinitions(libraryStorage());
+  const available = new Map(definitions.map((d) => [localId(d), d]));
+  const sheets: Sheet[] = [];
+  for (const c of collections()) {
+    if (c.items.some((i) => !available.has(i.id))) continue;
+    const items = c.items.map(({ id }, i): SavedExercise => {
+      const definition = available.get(id)!;
+      available.delete(id);
+      let status: ExerciseState = savedState(id);
+      if (status === "solved" && resolveLinks(c, id).stale) status = "started";
+      return { id, definition, number: i + 1, status };
+    });
+    sheets.push({ key: c.id, created: c.created, items, collection: c });
+  }
+  sheets.push(...groupExercises([...available.values()], savedState));
+  sheets.sort((a, b) => b.created - a.created);
   const match = matchIndex(catalog, definitions);
   const items = sheets.flatMap((s) => s.items);
   for (const item of items) {
     const similar = match(item.definition);
     if (similar) item.match = similar;
   }
-  const last = localStorage.getItem(openedKey);
+  const last = readValue(openedKey);
   const recent = sheets.find(
     (sheet) => sheet.created && sheet.items.some((item) => item.id === last),
   );
@@ -179,7 +201,7 @@ export async function sheetKey({
 
 export function rememberSheet(key: string | undefined, id: string) {
   try {
-    if (key) localStorage.setItem(key, id);
+    if (key) saveValue(key, id);
   } catch {
     /* The validated definition is already saved. */
   }
@@ -188,15 +210,14 @@ export function rememberSheet(key: string | undefined, id: string) {
 export function previousSheet(key: string | undefined) {
   try {
     if (!key) return;
-    const id = localStorage.getItem(key);
+    const id = readValue(key);
     if (!id) return;
-    const sheet = groupExercises(
-      readDefinitions(localStorage),
-      savedState,
-    ).find((s) => s.items.some((i) => i.id === id));
+    const sheet = loadLibrary([]).sheets.find((s) =>
+      s.items.some((i) => i.id === id),
+    );
     if (!sheet?.created) return;
     const target =
-      resumeTarget(sheet.items, localStorage.getItem(openedKey)) ??
+      resumeTarget(sheet.items, readValue(openedKey)) ??
       sheet.items.find((i) => i.status !== "solved") ??
       sheet.items[0]!;
     return {

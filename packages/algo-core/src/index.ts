@@ -1,3 +1,4 @@
+import type { Program } from "./frontend/ast.js";
 import type { Guidance } from "./diagnostics/guidance.js";
 import { LexicalError } from "./diagnostics/lexical-error.js";
 import { ParseError } from "./diagnostics/parse-error.js";
@@ -51,13 +52,64 @@ export interface Compilation {
 export { builtinNames } from "./builtins.js";
 export type Edition = "school" | "university";
 
+// Parse linked routines separately so diagnostic positions in the editor
+// stay stable. The semantic analyzer still resolves all names together.
+function linkRoutines(
+  program: Program,
+  sources: readonly string[],
+  school: boolean,
+): Program {
+  if (!sources.length) return program;
+  const libraries = sources.map((source) =>
+    new Parser(new Lexer(source, school).scanTokens(), school).parseProgram(
+      true,
+    ),
+  );
+  const units = [...libraries, program];
+  // An identical shared type may appear in each standalone exercise.
+  // Conflicting declarations and duplicate routine names remain errors.
+  function shared<T>(select: (p: Program) => readonly T[]) {
+    const seen = new Set<string>();
+    return units.flatMap((unit) => {
+      const declarations = select(unit).map((value) => ({
+        value,
+        key: JSON.stringify(value, (key, item) =>
+          key === "span"
+            ? undefined
+            : typeof item === "bigint"
+              ? item.toString()
+              : item,
+        ),
+      }));
+      const fresh = declarations.filter((d) => !seen.has(d.key));
+      for (const d of fresh) seen.add(d.key);
+      return fresh.map((d) => d.value);
+    });
+  }
+  return {
+    ...program,
+    subprograms: units.flatMap((p) => p.subprograms),
+    main: {
+      ...program.main,
+      types: shared((p) => p.main.types),
+      constants: shared((p) => p.main.constants),
+      variables: units.flatMap((p) => p.main.variables),
+    },
+  };
+}
+
 export function compile(
   source: string,
   edition: Edition = "university",
+  libraries: readonly string[] = [],
 ): Result<Compilation> {
   return checked(() => {
     const tokens = new Lexer(source, edition === "school").scanTokens();
-    const ast = new Parser(tokens, edition === "school").parseProgram();
+    const ast = linkRoutines(
+      new Parser(tokens, edition === "school").parseProgram(),
+      libraries,
+      edition === "school",
+    );
     const symbols = new SemanticAnalyzer().analyze(ast, edition === "school");
     return {
       program: {
@@ -191,24 +243,23 @@ export interface RoutineLibrary {
 export function compileRoutines(
   source: string,
   edition: Edition = "university",
+  libraries: readonly string[] = [],
 ): Result<RoutineLibrary> {
   return checked(() => {
     const school = edition === "school";
-    const program = new Parser(
+    const own = new Parser(
       new Lexer(source, school).scanTokens(),
       school,
     ).parseProgram(true);
+    const program = linkRoutines(own, libraries, school);
     const symbols = new SemanticAnalyzer().analyze(program, school);
     const library = prepareRoutines(program, symbols, school);
     return {
       signatures: library.signatures,
       starter(name: string) {
-        const sub = program.subprograms.find((s) => s.name.name === name);
+        const sub = own.subprograms.find((s) => s.name.name === name);
         if (!sub) throw Error("Unknown routine " + name);
-        const prefix = source.slice(
-          0,
-          program.subprograms[0]!.span.start.offset,
-        );
+        const prefix = source.slice(0, own.subprograms[0]!.span.start.offset);
         const header = source
           .slice(sub.span.start.offset)
           .split(/\r?\n/, 1)[0]!;

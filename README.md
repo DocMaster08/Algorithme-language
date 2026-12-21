@@ -94,7 +94,9 @@ Choose **Challenges → Paste exercise**, select a V1 or V2 track and paste the 
 
 ### My exercises
 
-Open **Challenges → My exercises** to resume an unfinished exercise, search your saved sheets, filter by status or level and compare possible duplicates. Download individual definitions with their solutions and tests for reuse. Drafts and scores stay in this browser.
+Open **Challenges → My exercises** to resume an unfinished exercise, search your saved sheets, filter by status or level and compare possible duplicates. Choose **Try a connected example** to write two functions and use them together in a final program. **Attempt history** lets you inspect the results of each run or check and restore an earlier draft.
+
+Use **New collection** or **Organize** to group saved questions from one study level. In **Edit links**, select which earlier routines each answer must use. **Export with history** saves a portable JSON backup including your code. Use **Import collection** to open a separate copy in another browser. [Read about linking, backup and recovery](docs/EXERCISE-ASSISTANT.md#connected-collections).
 
 In **Import JSON**, choose **V1 · Recursion** to write a function or **V2 · Var array** to update an array without a caller. Try the first example with **Run code**, then choose **Check all cases**. To author your own, paste JSON or open a local file and select **Check and open**. [See the definition format and examples](docs/CHALLENGE-ENGINE.md).
 

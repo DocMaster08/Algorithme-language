@@ -1,3 +1,4 @@
+import { startLibrary } from "./storage.js";
 import { mountNavigation } from "../learn/navigation.js";
 import { t, local } from "../learn/journal.js";
 import { chapters, type Track } from "../learn/basics/course.js";
@@ -182,7 +183,15 @@ async function render() {
   } catch {}
   const active = (controller = new AbortController());
   if (id === "library") {
-    showLibrary(root, track, tracks, difficulties(), states());
+    showLibrary(
+      root,
+      track,
+      tracks,
+      difficulties(),
+      states(),
+      render,
+      active.signal,
+    );
     if (root.querySelector("#paste-exercise")) bindPaste();
     return;
   }
@@ -220,6 +229,21 @@ async function render() {
   );
 }
 
+await startLibrary();
+window.addEventListener("library-write-error", () => {
+  let warning = document.querySelector<HTMLElement>("#storage-warning");
+  if (!warning) {
+    warning = document.createElement("p");
+    warning.id = "storage-warning";
+    warning.setAttribute("role", "alert");
+    root.prepend(warning);
+  }
+  warning.hidden = false;
+  warning.textContent = t(
+    "Could not save locally. Copy your work before leaving.",
+    "Enregistrement impossible. Copie ton travail avant de quitter.",
+  );
+});
 mountNavigation("challenges", render, () =>
   track === "fac" ? "university" : "school",
 );

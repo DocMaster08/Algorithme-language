@@ -1,11 +1,12 @@
-import { groupExercises, readDefinitions } from "./library.js";
+import { attachHistory } from "./history.js";
+import { loadLibrary, type Sheet } from "./library.js";
 import { routineTask } from "./routine-task.js";
 import { splitDeclarations } from "@algo/core";
 import { local, t } from "../learn/journal.js";
 import { chapters } from "../learn/basics/course.js";
 import { editorMarkup, mountExercise } from "../learn/basics/project-view.js";
 import { routinePlan } from "../../grading/routines.js";
-import { entry, save, activeWork, savedState } from "./progress.js";
+import { entry, save, activeWork } from "./progress.js";
 import type { Challenge } from "./model.js";
 
 function workedSolution(p: Challenge) {
@@ -91,38 +92,47 @@ export function problem(
  <div><button class="plain" value="cancel" autofocus>${t("Keep trying", "Continuer")}</button>
  <button class="primary" value="show">${t("Show solution", "Voir la solution")}</button></div>
  </form></dialog>`;
+  let sheet: Sheet | undefined;
   if (p.localExercise) {
-    if (p.id.startsWith("local.ai-")) {
-      try {
-        const sheet = groupExercises(
-          readDefinitions(localStorage),
-          savedState,
-        ).find((s) => s.items.some((item) => item.id === p.id));
-        if (sheet && sheet.items.length > 1) {
-          const nav = document.createElement("nav");
-          nav.className = "sheet-nav";
-          nav.setAttribute(
+    try {
+      sheet = loadLibrary([]).sheets.find(
+        (s) => s.created && s.items.some((item) => item.id === p.id),
+      );
+      if (sheet && sheet.items.length > 1) {
+        const nav = document.createElement("nav");
+        nav.className = "sheet-nav";
+        nav.setAttribute(
+          "aria-label",
+          t("Questions on this sheet", "Questions de cette feuille"),
+        );
+        for (const item of sheet.items) {
+          const link = document.createElement("a");
+          link.href = "#" + p.track + "/" + item.id;
+          link.textContent =
+            "Q" + item.number + (item.status === "solved" ? " ✓" : "");
+          link.title = local(item.definition.title);
+          link.setAttribute(
             "aria-label",
-            t("Questions on this sheet", "Questions de cette feuille"),
+            link.textContent + " · " + link.title,
           );
-          for (const item of sheet.items) {
-            const link = document.createElement("a");
-            link.href = "#" + p.track + "/" + item.id;
-            link.textContent =
-              "Q" + item.number + (item.status === "solved" ? " ✓" : "");
-            link.title = local(item.definition.title);
-            link.setAttribute(
-              "aria-label",
-              link.textContent + " · " + link.title,
-            );
-            if (item.id === p.id) link.setAttribute("aria-current", "page");
-            nav.append(link);
-          }
-          root.querySelector(".crumb-line")!.firstElementChild!.after(nav);
+          if (item.id === p.id) link.setAttribute("aria-current", "page");
+          nav.append(link);
         }
-      } catch {
-        /* The current question can still be open from memory. */
+        root.querySelector(".crumb-line")!.firstElementChild!.after(nav);
+        const next =
+          sheet.items[sheet.items.findIndex((i) => i.id === p.id) + 1];
+        if (next && sheet.collection) {
+          const proceed = root.querySelector<HTMLAnchorElement>("#next-step")!;
+          proceed.href = "#" + p.track + "/" + next.id;
+          proceed.textContent =
+            t("Next question", "Question suivante") +
+            " · Q" +
+            next.number +
+            " →";
+        }
       }
+    } catch {
+      /* The current question can still be open from memory. */
     }
     const guidance = root.querySelector(".io-guide")!;
     guidance.textContent =
@@ -210,7 +220,11 @@ export function problem(
     if (confirm.returnValue === "show" && !signal.aborted) show();
   };
   label();
+  const links = p.localExercise
+    ? attachHistory(root, p, progress, signal, render, sheet)
+    : undefined;
   mountExercise(root, {
+    ...(links ? { links } : {}),
     kind: "challenge",
     ...(p.localExercise ? { challenge: p.localExercise } : {}),
     ...(routine ? { driver: routine.driver } : {}),

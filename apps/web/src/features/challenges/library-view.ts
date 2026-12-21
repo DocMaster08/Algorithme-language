@@ -1,3 +1,4 @@
+import { collectionTools } from "./collections-view.js";
 import { chapters, type Track } from "../learn/basics/course.js";
 import { t, local, journal } from "../learn/journal.js";
 import { catalog } from "./catalog.js";
@@ -46,6 +47,8 @@ export function showLibrary(
   tracks: Record<Track, string>,
   difficulties: string[],
   states: Record<ExerciseState, string>,
+  reload: () => void,
+  signal: AbortSignal,
 ) {
   const name = t("My exercises", "Mes exercices");
   document.title = name + " · Algorithme";
@@ -86,6 +89,16 @@ export function showLibrary(
   <div id="results"></div></section>`;
   const find = (s: string) => root.querySelector<HTMLElement>(s)!;
   find("#import-local").onclick = () => openImport(root);
+  const tools = collectionTools(
+    root,
+    track,
+    sheets,
+    () => {
+      filters = blank();
+      reload();
+    },
+    signal,
+  );
   if (!items.length) {
     find(".library-list").innerHTML =
       `<div class="library-empty"><h2>${t("Save your first exercise", "Enregistre ton premier exercice")}</h2><p>${t("Paste an exercise to generate a set, or open Import JSON to try a built-in example. Each question appears here once it passes the checks.", "Colle un énoncé pour créer une série, ou choisis Importer un JSON pour essayer un exemple. Chaque question apparaît ici après validation.")}</p></div>`;
@@ -147,7 +160,12 @@ export function showLibrary(
           (!filters.kind ||
             (filters.kind === "matches" ? match : filters.kind === d.mode)) &&
           searchable(
-            [...d.title, ...d.prompt, d.routine ?? ""].join(" "),
+            [
+              sheet.collection?.name ?? "",
+              ...d.title,
+              ...d.prompt,
+              d.routine ?? "",
+            ].join(" "),
           ).includes(query),
       );
       if (!shown.length) continue;
@@ -162,7 +180,26 @@ export function showLibrary(
         : "";
       const passed = sheet.items.filter((i) => i.status === "solved").length;
       group.innerHTML = `<header><h2>${date ? t("Exercise set", "Série") + " · " + date : t("Imported exercises", "Exercices importés")}</h2><small>${passed} / ${sheet.items.length} ${t("passed", "réussis")}</small></header><div></div>`;
-      group.querySelector("div")!.append(...shown.map(exerciseRow));
+      tools?.(group.querySelector("header")!, sheet);
+      for (const item of shown) {
+        const row = exerciseRow(item);
+        const needs = sheet.collection?.items.find(
+          (i) => i.id === item.id,
+        )?.needs;
+        if (needs?.length) {
+          const badge = document.createElement("small");
+          badge.className = "related";
+          badge.textContent =
+            (item.definition.routine
+              ? t("Uses ", "Utilise ")
+              : t("Final · Uses ", "Final · Utilise ")) +
+            needs
+              .map((n) => "Q" + (sheet.items.findIndex((i) => i.id === n) + 1))
+              .join(" + ");
+          row.querySelector(".row-name strong")!.append(badge);
+        }
+        group.querySelector("div")!.append(row);
+      }
       results.append(group);
     }
     find("#clear").hidden = !Object.values(filters).some(Boolean);
