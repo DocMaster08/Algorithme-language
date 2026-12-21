@@ -210,7 +210,13 @@ export async function prepareChallenge(
     const n = tests.length + 1;
     const evaluation = await evaluate(source, edition, test, contract);
     if (!evaluation.ok)
-      throw Error("Case " + n + " · " + evaluation.diagnostic.message);
+      throw Error(
+        (evaluation.diagnostic.phase === "runtime" ? "Case " + n + " · " : "") +
+          "Line " +
+          evaluation.diagnostic.span.start.line +
+          " · " +
+          evaluation.diagnostic.message,
+      );
     const { actual, summary } = evaluation.value;
     if (summary.actions.includes("random"))
       throw Error("Reference solutions must be reproducible. Remove Aléa.");
