@@ -96,6 +96,8 @@ function expectation(c: Candidate, example: Candidate["cases"][number]) {
       if (
         !name ||
         fields.has(path) ||
+        (path === "[]" && value !== "") ||
+        (fields.size > 0 && (path === "[]" || fields.has("[]"))) ||
         (fields.size > 0 && (!path || fields.has("")))
       )
         throw Error("changes");
@@ -105,7 +107,7 @@ function expectation(c: Candidate, example: Candidate["cases"][number]) {
     expect.changes = Object.fromEntries(
       [...grouped].map(([name, fields]) => [
         name,
-        fields.get("") ?? Object.fromEntries(fields),
+        fields.has("[]") ? {} : (fields.get("") ?? Object.fromEntries(fields)),
       ]),
     );
   }

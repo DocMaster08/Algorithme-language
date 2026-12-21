@@ -208,8 +208,15 @@ export class Evidence implements ExecutionObserver {
     const marks = new Set(this.current);
     if (source === "input") {
       marks.add("input");
+      if (
+        location.type.kind === "primitive" &&
+        location.type.name === "CARACTERE"
+      )
+        marks.add("character");
       this.inputs++;
     }
+    // A Var output can be built field by field without ever reading it back.
+    if (cell.parent?.slot.type.kind === "record") marks.add("record");
     if (source === "allocation") {
       marks.add("allocated");
       this.allocations++;

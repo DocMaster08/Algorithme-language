@@ -7,9 +7,15 @@ import {
   type PreviewServer,
 } from "vite";
 
-function attachAssistant(server: ViteDevServer | PreviewServer) {
-  const env = loadEnv(server.config.mode, server.config.envDir, "GROQ_API_KEY");
-  const handler = createHandler(env.GROQ_API_KEY?.trim());
+function attachAssistant(server: ViteDevServer | PreviewServer, dev = false) {
+  const env = loadEnv(server.config.mode, server.config.envDir, [
+    "GROQ_API_KEY",
+    "GEMINI_API_KEY",
+  ]);
+  const handler = createHandler(
+    env.GROQ_API_KEY?.trim(),
+    dev ? env.GEMINI_API_KEY?.trim() : undefined,
+  );
   server.middlewares.use("/api/exercises", (req, res, next) => {
     handler(req, res).catch(next);
   });
@@ -18,8 +24,8 @@ export default defineConfig({
   plugins: [
     {
       name: "exercise-assistant",
-      configureServer: attachAssistant,
-      configurePreviewServer: attachAssistant,
+      configureServer: (server) => attachAssistant(server, true),
+      configurePreviewServer: (server) => attachAssistant(server),
     },
   ],
   base: "./",

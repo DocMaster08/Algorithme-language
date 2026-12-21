@@ -742,11 +742,11 @@
     padding: 17px;
   }
   .assistant .ai-options {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
   .ai-results article {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
   }
   .assistant footer {
@@ -782,4 +782,27 @@
 }
 .assistant .elapsed:empty {
   display: none;
+}
+
+.ai-inspect .ai-caption {
+  margin: 10px 0;
+}
+.ai-inspect select {
+  min-width: 0;
+  flex: 1;
+}
+.assistant .ai-inspect textarea {
+  font: 13px/1.55 var(--mono);
+}
+
+.ai-failed details {
+  justify-self: stretch;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.ai-failed pre {
+  font: 13px/1.55 var(--mono);
+  overflow: auto;
+  max-height: 240px;
+  color: #30443f;
 }

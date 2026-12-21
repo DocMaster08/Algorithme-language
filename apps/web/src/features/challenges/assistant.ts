@@ -16,7 +16,12 @@ import {
   assertRepair,
   type Proposal,
 } from "../../../assistant/generate.js";
-import { api, generate, type Provider } from "../../../assistant/provider.js";
+import {
+  api,
+  generate,
+  providerRequest,
+  type Provider,
+} from "../../../assistant/provider.js";
 import { t, local } from "../learn/journal.js";
 import { storeLocal, validate } from "./local.js";
 import type { Challenge } from "./model.js";
@@ -36,16 +41,16 @@ function message(e: unknown) {
       "Délai dépassé. Essaie avec moins de questions.",
     ),
     provider: t(
-      "Groq could not generate the exercise. Try again or switch assistants.",
-      "Groq n’a pas pu générer l’exercice. Réessaie ou change d’assistant.",
+      "The assistant could not generate the exercise. Try again or switch assistants.",
+      "L’assistant n’a pas pu générer l’exercice. Réessaie ou change d’assistant.",
     ),
     network: t(
       "Could not reach the assistant. Check your connection.",
       "Assistant inaccessible. Vérifie ta connexion.",
     ),
     disabled: t(
-      "Groq is not configured here. Choose another assistant.",
-      "Groq n’est pas configuré ici. Choisis un autre assistant.",
+      "This assistant is unavailable. Choose another assistant.",
+      "Cet assistant est indisponible. Choisis un autre assistant.",
     ),
     local: t(
       "Start Ollama with qwen2.5-coder:7b and allow this site, or use the copy option.",
@@ -101,6 +106,7 @@ interface Item extends Proposal {
   id: string;
   challenge?: Challenge;
   failure?: string;
+  clarify?: boolean;
 }
 export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
   const dialog = document.createElement("dialog");
@@ -122,6 +128,19 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
  <details><summary>${t("Read the prompt", "Lire la consigne")}</summary><textarea readonly rows="4" aria-label="Prompt"></textarea></details>
  <label for="ai-reply">${t("Paste the assistant’s JSON reply", "Colle la réponse JSON de l’assistant")}</label><textarea id="ai-reply" maxlength="${MAX_REPLY}" rows="3"></textarea></section>
  </fieldset>
+ <details class="ai-inspect" hidden>
+ <summary>${t("Inspect AI request and reply", "Examiner la requête et la réponse IA")}</summary>
+ <div class="ai-caption">
+ <select aria-label="${t("Inspect", "Examiner")}">
+ <option value="system">${t("System prompt", "Consigne système")}</option>
+ <option value="user">${t("Exercise message", "Message de l’énoncé")}</option>
+ <option value="body">${t("Full request JSON", "Requête JSON complète")}</option>
+ <option value="response" disabled>${t("Latest reply · includes solutions", "Dernière réponse · contient les solutions")}</option>
+ </select>
+ <button class="plain copy-inspect">${t("Copy", "Copier")}</button>
+ </div>
+ <textarea readonly rows="8" aria-label="${t("AI exchange", "Échange IA")}"></textarea>
+ </details>
  <p class="ai-note">${t("Checked challenges are saved under Local exercises in this browser. AI can make mistakes. Compare each prompt with the original before solving.", "Les défis vérifiés sont enregistrés dans les exercices locaux de ce navigateur. L’IA peut se tromper. Compare chaque défi à l’énoncé avant de le résoudre.")}</p>
  <footer><button hidden class="plain edit">${t("Edit exercise", "Modifier l’énoncé")}</button><span role="status"></span><span class="elapsed" aria-hidden="true"></span><button class="primary submit"></button><button class="plain stop" hidden>${t("Stop", "Arrêter")}</button></footer>
  <div class="ai-results"></div>`;
@@ -158,6 +177,48 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
   function request(): RequestData {
     return requestSchema.parse({ track: level.value, text: source.value });
   }
+  const inspector = find<HTMLDetailsElement>(".ai-inspect");
+  const view = find<HTMLSelectElement>(".ai-inspect select");
+  const content = find<HTMLTextAreaElement>(".ai-inspect textarea");
+  let exchange: Record<string, string> = {};
+  function renderExchange() {
+    content.value = exchange[view.value] ?? "";
+    btn("copy-inspect").textContent = t("Copy", "Copier");
+  }
+  view.onchange = renderExchange;
+  function inspect(method: Provider, data?: RequestData, response?: string) {
+    inspector.hidden = method === "manual" || !data;
+    if (method === "manual" || !data) {
+      inspector.open = false;
+      exchange = {};
+    } else {
+      const body = providerRequest(method, data);
+      exchange = {
+        system: body.messages[0]!.content,
+        user: body.messages[1]!.content,
+        body: JSON.stringify(body, null, 2),
+      };
+      if (response !== undefined) {
+        try {
+          exchange.response = JSON.stringify(JSON.parse(response), null, 2);
+        } catch {
+          exchange.response = response;
+        }
+      }
+    }
+    view.options[3]!.disabled = response === undefined;
+    if (response === undefined && view.value === "response")
+      view.value = "system";
+    renderExchange();
+  }
+  btn("copy-inspect").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(content.value);
+      btn("copy-inspect").textContent = t("Copied", "Copié");
+    } catch {
+      content.select();
+    }
+  };
   function update() {
     status.className = "";
     const isManual = provider.value === "manual";
@@ -175,22 +236,28 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
             "Generate sends the exercise to Groq. Retry also sends the failed draft and feedback. Remove names and personal data first.",
             "La génération envoie l’énoncé à Groq. Réessayer envoie aussi le brouillon refusé et le diagnostic. Retire les noms et données personnelles.",
           )
-        : provider.value === "ollama"
+        : provider.value === "gemini"
           ? t(
-              "Runs on localhost:11434. Install Ollama and run ollama pull qwen2.5-coder:7b first. No cloud fallback.",
-              "Utilise localhost:11434. Installe Ollama puis exécute ollama pull qwen2.5-coder:7b. Aucun envoi vers le cloud.",
+              "For adult development tests only. Generate sends the exercise to Google Gemini. Retry includes the failed draft and feedback. Free-tier data may be used to improve Google products. Remove personal data.",
+              "Tests de développement pour adultes uniquement. La génération envoie l’énoncé à Google Gemini. Réessayer ajoute le brouillon et le diagnostic. Les données de l’offre gratuite peuvent servir à améliorer les produits Google. Retire les données personnelles.",
             )
-          : (hosted
-              ? ""
-              : t(
-                  "Groq is not configured here. ",
-                  "Groq n’est pas configuré ici. ",
-                )) +
-            t(
-              "Copy the prompt into a free AI chat of your choice, then paste its reply below. Remove personal data before sharing.",
-              "Copie la consigne dans l’assistant gratuit de ton choix puis colle sa réponse ci-dessous. Enlève les données personnelles avant le partage.",
-            );
+          : provider.value === "ollama"
+            ? t(
+                "Runs on localhost:11434. Install Ollama and run ollama pull qwen2.5-coder:7b first. No cloud fallback.",
+                "Utilise localhost:11434. Installe Ollama puis exécute ollama pull qwen2.5-coder:7b. Aucun envoi vers le cloud.",
+              )
+            : (hosted
+                ? ""
+                : t(
+                    "Groq is not configured here. ",
+                    "Groq n’est pas configuré ici. ",
+                  )) +
+              t(
+                "Copy the prompt into a free AI chat of your choice, then paste its reply below. Remove personal data before sharing.",
+                "Copie la consigne dans l’assistant gratuit de ton choix puis colle sa réponse ci-dessous. Enlève les données personnelles avant le partage.",
+              );
     const valid = n > 0 && n <= MAX_QUESTIONS && !clipped;
+    inspect(provider.value as Provider, ready && valid ? request() : undefined);
     btn("copy").disabled = !valid;
     find<HTMLTextAreaElement>(".ai-manual [readonly]").value =
       isManual && valid ? manualPrompt(request()) : "";
@@ -290,11 +357,31 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
       } else if (item.failure) {
         row.className = "ai-failed";
         detail.textContent = item.failure;
-        badge.textContent = t(
-          "Needs review · unsaved",
-          "À revoir · non enregistré",
-        );
-        if (provider.value !== "manual") {
+        badge.textContent = item.clarify
+          ? t(
+              "More detail needed · edit the exercise",
+              "Précisions nécessaires · modifie l’énoncé",
+            )
+          : t("Needs review · unsaved", "À revoir · non enregistré");
+        if (item.raw && !item.clarify) {
+          const parsed = questionSchema.safeParse(item.raw);
+          if (parsed.success && parsed.data.solution) {
+            const code = document.createElement("details");
+            const summary = document.createElement("summary");
+            summary.textContent = t(
+              "View proposed solution",
+              "Voir la solution proposée",
+            );
+            const lines = document.createElement("pre");
+            lines.textContent = parsed.data.solution
+              .split(/\r\n?|\n/)
+              .map((line, i) => i + 1 + "  " + line)
+              .join("\n");
+            code.append(summary, lines);
+            row.append(code);
+          }
+        }
+        if (!item.clarify && provider.value !== "manual") {
           const retry = document.createElement("button");
           retry.className = "plain";
           retry.textContent = t("Retry question", "Réessayer");
@@ -314,6 +401,7 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
     const data = repair
       ? retryData(request(), repair, repair.failure!)
       : request();
+    inspect(method, data);
     refresh();
     status.className = "total";
     status.textContent =
@@ -336,6 +424,7 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
           ? reply.value
           : await generate(method, data, signal);
       if (signal.aborted) return;
+      inspect(method, data, text);
       const proposed = proposals(text, data, repair);
       if (repair) {
         assertRepair(repair, proposed[0]!);
@@ -357,6 +446,7 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
           if (item.raw === null) throw Error("missing");
           const candidate = questionSchema.parse(item.raw);
           if (candidate.mode === "clarify") {
+            item.clarify = true;
             item.failure =
               t(candidate.prompt.en, candidate.prompt.fr) ||
               t("Add more detail to this question.", "Précise cette question.");
@@ -434,7 +524,14 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
     .then((info) => {
       hosted = info?.available === true;
       provider.options[0]!.disabled = !hosted;
-      provider.value = hosted ? "groq" : "manual";
+      if (info?.gemini === true) {
+        provider.add(new Option("Gemini 3.8 Flash · Dev", "gemini"), 1);
+      }
+      provider.value = hosted
+        ? "groq"
+        : info?.gemini === true
+          ? "gemini"
+          : "manual";
       provider.disabled = false;
       ready = true;
       update();

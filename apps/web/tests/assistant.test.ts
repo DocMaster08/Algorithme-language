@@ -15,7 +15,7 @@ import {
   retryData,
   toDefinition,
 } from "../assistant/generate.js";
-import { generate } from "../assistant/provider.js";
+import { generate, providerRequest } from "../assistant/provider.js";
 import { createHandler } from "../api/exercises.js";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -180,6 +180,117 @@ describe("Exercise interpretation", () => {
     expect(toDefinition({ ...candidate, part: 7 }, "fac", "later").part).toBe(
       7,
     );
+  });
+  it("recognizes input characters used by a sentinel loop and reports malformed headers by line", async () => {
+    const solution = `Fonction EstChiffre(c: Caractère): Booléen
+Début
+ Retourner c >= '0' Et c <= '9'
+Fin
+Algorithme Compter
+Var c: Caractère
+ n: Entier
+Début
+ n ← 0
+ Lire(c)
+ TantQue c <> '#' Faire
+  Si EstChiffre(c) Alors
+   n ← n + 1
+  Fin Si
+  Lire(c)
+ Fin TantQue
+ Écrire(n)
+Fin`;
+    const program = {
+      ...candidate,
+      solution,
+      mode: "program",
+      routine: "",
+      methods: ["character", "function", "loop"],
+      ranges: [],
+      cases: ["#", "A\n \n7\n#", "3\n5\n#"].map((input, i) => ({
+        input,
+        answer: String(i),
+        changes: [],
+      })),
+    };
+    const definition = toDefinition(program, "fac", "characters");
+    await expect(
+      prepareChallenge({
+        ...definition,
+        solution: solution.replace(" Faire", ""),
+      }),
+    ).rejects.toThrow("Line 11 · Expected 'faire'");
+    const ch = await prepareChallenge(definition);
+    expect((await grade(ch, solution)).passed).toBe(true);
+    const unrelated = solution.replace(" Écrire(n)", " Écrire(0)");
+    await expect(
+      prepareChallenge({
+        ...definition,
+        solution: unrelated,
+        cases: definition.cases.map((c) => ({ ...c, expect: { output: "0" } })),
+      }),
+    ).rejects.toThrow(/character/);
+  });
+  it("checks record fields written into a sparse output, including an empty result", async () => {
+    const solution = `Type
+ Element = Enregistrement
+  indice: Entier
+  valeur: Réel
+ Fin
+ Code = Tableau [1..50] de Element
+ Reels = Tableau [1..100] de Réel
+Procédure Coder(T: Reels, n: Entier, Var C: Code, Var m: Entier)
+Var i: Entier
+Début
+ m ← 0
+ Pour i de 1 à n Faire
+  Si T[i] <> 0 Alors
+   m ← m + 1
+   C[m].indice ← i
+   C[m].valeur ← T[i]
+  Fin Si
+ Fin Pour
+Fin`;
+    const proc = {
+      ...candidate,
+      solution,
+      mode: "procedure",
+      routine: "Coder",
+      methods: ["array", "record", "loop", "procedure", "twoReferences"],
+      ranges: [],
+      cases: [
+        [1, 2, 0, 5, 8, 0, 0, 0, 7],
+        [0, 0],
+        [0, -1.5],
+      ].map((t) => {
+        const records = t.flatMap((v, i) =>
+          v ? [{ indice: i + 1, valeur: v }] : [],
+        );
+        return {
+          input: "Coder(" + JSON.stringify(t) + "," + t.length + ",[],0)",
+          answer: "",
+          changes: [
+            { name: "m", path: "", value: String(records.length) },
+            ...(records.length
+              ? records.flatMap((r, i) =>
+                  Object.entries(r).map(([k, v]) => ({
+                    name: "C",
+                    path: i + 1 + "." + k,
+                    value: String(v),
+                  })),
+                )
+              : [{ name: "C", path: "[]", value: "" }]),
+          ],
+        };
+      }),
+    };
+    const ch = await prepareChallenge(toDefinition(proc, "fac", "sparse"));
+    expect((await grade(ch, solution)).passed).toBe(true);
+    expect(
+      (await grade(ch, solution.replace("indice ← i", "indice ← m"))).passed,
+    ).toBe(false);
+    proc.cases[1]!.changes.push({ name: "C", path: "1.indice", value: "1" });
+    expect(() => toDefinition(proc, "fac", "bad")).toThrow("changes");
   });
   it("rejects local variable snapshots in full program tests", () => {
     const changed = {
@@ -384,8 +495,12 @@ describe("Assistant providers", () => {
   async function server(
     key: string | undefined,
     fn: (url: string) => Promise<void>,
+    geminiKey?: string,
   ) {
-    const app = createServer(createHandler(key)).listen(0, "127.0.0.1");
+    const app = createServer(createHandler(key, geminiKey)).listen(
+      0,
+      "127.0.0.1",
+    );
     await once(app, "listening");
     try {
       const port = (app.address() as { port: number }).port;
@@ -427,6 +542,47 @@ describe("Assistant providers", () => {
     });
     expect(mock).not.toHaveBeenCalled();
   });
+  it("keeps Gemini opt-in, routes only the chosen key and shows the same request on retries", async () => {
+    const mock = vi
+      .fn()
+      .mockImplementation(async () =>
+        Response.json({ choices: [{ message: { content: json } }] }),
+      );
+    vi.stubGlobal("fetch", mock);
+    const data = retryData(
+      input,
+      proposals(json, input)[0]!,
+      "Line 1 · Expected a return type",
+    );
+    const req = { ...data, provider: "gemini" };
+    await server("groq-key", async (url) => {
+      expect((await post(url, req)).status).toBe(503);
+      expect(mock).not.toHaveBeenCalled();
+    });
+    await server(
+      "groq-key",
+      async (url) => {
+        expect(await (await call(url)).json()).toEqual({
+          available: true,
+          gemini: true,
+        });
+        expect(await (await post(url, req)).json()).toEqual(JSON.parse(json));
+        const [dest, options] = mock.mock.calls[0]!;
+        expect(dest).toBe(
+          "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        );
+        expect(options.headers.authorization).toBe("Bearer gemini-key");
+        const body = JSON.parse(options.body);
+        expect(body).toEqual(providerRequest("gemini", data));
+        expect(body.model).toBe("gemini-3.8-flash");
+        expect(body.messages[1].content).toContain("Expected a return type");
+        expect(options.body).not.toContain("-key");
+        expect(options.body).not.toContain("triple");
+        expect(mock).toHaveBeenCalledTimes(1);
+      },
+      "gemini-key",
+    );
+  });
   it("sends a fixed model, bounds calls and sanitizes provider errors", async () => {
     const mock = vi
       .fn()
@@ -450,6 +606,7 @@ describe("Assistant providers", () => {
       expect(dest).toBe("https://api.groq.com/openai/v1/chat/completions");
       expect(req.headers.authorization).toBe("Bearer test-secret");
       const sent = JSON.parse(req.body);
+      expect(sent).toEqual(providerRequest("groq", input));
       expect(sent.model).toBe("openai/gpt-oss-120b");
       expect(sent.response_format.json_schema.strict).toBe(true);
       expect(sent.response_format.json_schema.schema.additionalProperties).toBe(

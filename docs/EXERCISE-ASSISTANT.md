@@ -15,6 +15,7 @@ Review each proposed task against **Review original exercise**. Use **Solve** to
 | Option                       | Setup                                            | What leaves the browser                                                                                                                  |
 | ---------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Groq with GPT-OSS 120B       | Site operator adds a free-tier server credential | The exercise and study level go to the app server and Groq on Generate. A retry includes that question’s failed proposal and diagnostic. |
+| Gemini 3.8 Flash             | Private development with a server credential     | The exercise, level and retry context go through the dev server to Google.                                                               |
 | Ollama with Qwen2.5 Coder 7B | Run the model on the machine with the browser    | The browser contacts Ollama on localhost. The exercise stays on the machine.                                                             |
 | Copy to another AI           | No configuration                                 | You decide where to paste the generated prompt. The app reads the reply you paste back.                                                  |
 
@@ -26,7 +27,7 @@ Remove personal information and material you cannot share before using an extern
 2. In Vercel, add a sensitive environment variable named `GROQ_API_KEY` for the intended environments, then redeploy. Both supported Vercel root directories use the same handler. For local development, put `GROQ_API_KEY=your_key` in the ignored file `apps/web/.env.local` and restart `npm run playground`. Keep secrets out of browser code and variables prefixed with `VITE_`.
 3. Open `/api/exercises` on the app origin. An enabled server returns `{"available":true}`. This indicates that a credential is present. Run **Try an example → Generate challenges** to verify authorization and quota.
 
-The API accepts a constrained exercise request. It fixes the provider URL, model and [structured output](https://console.groq.com/docs/structured-outputs) format. Requests have a 45-second provider timeout, a 4,300-token completion budget and a limit of six calls per minute per warm server instance. These controls help limit accidental bursts. For a public deployment, configure a deployment-wide rate limit or access restrictions on `POST /api/exercises` as well. The endpoint shares the operator’s provider quota. Serving only the built static files leaves hosted generation disabled.
+The API accepts a constrained exercise request. It fixes the provider URL, model and [structured output](https://console.groq.com/docs/structured-outputs) format. Requests have a 45-second provider timeout, a 6,000-token completion budget and a limit of six calls per minute per warm server instance. These controls help limit accidental bursts. For a public deployment, configure a deployment-wide rate limit or access restrictions on `POST /api/exercises` as well. The endpoint shares the operator’s provider quota. Serving only the built static files leaves hosted generation disabled.
 
 ### Local generation
 
@@ -36,10 +37,35 @@ Install [Ollama](https://ollama.com/download) and run `ollama pull qwen2.5-coder
 
 With no configured server key, the dialog defaults to **Copy to another AI**. Select **Copy prompt**, send the prompt in a free chat you choose and paste the entire JSON response into the reply box. Choose **Check reply**. If the assistant truncates the reply, use fewer questions. The same interpreter checks apply. Use **Edit exercise** to paste a corrected response.
 
+## Inspect and replay a request
+
+1. Paste the exercise with its actual question. Select the study level and assistant. Expand **Inspect AI request and reply** before generating. Choose **System prompt**, **Exercise message** or **Full request JSON**. The last option includes the model, messages, generation settings and response schema. Credentials stay on the server.
+2. Generate once. Choose **Latest reply · includes solutions** to see the JSON sent to validation, including failed drafts. The server removes the provider envelope. The viewer formats the JSON for reading. For a rejected draft, **View proposed solution** shows numbered lines. A compiler error refers to this generated code.
+3. Copy the reply before retrying, editing or closing. The viewer only holds the most recent exchange while the dialog is open. A retry can use a smaller schema. To test a corrected full response, choose **Edit exercise → Copy to another AI**, paste the entire `{"questions":[...]}` object and select **Check reply**. Passing questions are saved as a new set. A cases-only repair needs its original draft.
+4. For a direct Groq test with your own free-tier key, copy **Full request JSON** for Groq. In PowerShell, with `GROQ_API_KEY` set for this session, run the following. Edit the JSON before sending to compare prompts. Keep the key out of the clipboard, source code and browser.
+
+```powershell
+$body = Get-Clipboard -Raw
+$response = Invoke-RestMethod -Method Post `
+  -Uri 'https://api.groq.com/openai/v1/chat/completions' `
+  -Headers @{ Authorization = "Bearer $env:GROQ_API_KEY" } `
+  -ContentType 'application/json; charset=utf-8' `
+  -Body ([Text.Encoding]::UTF8.GetBytes($body))
+$response.choices[0].message.content
+```
+
+To compare other chat tools without an API key, use **Copy to another AI → Copy prompt**. This combines the system prompt, schema and exercise into one message. For a fair comparison use the same sheet and edition, then check both replies with the interpreter.
+
+### Compare Gemini in local development
+
+For private adult developer testing, use a [Google AI Studio API key](https://aistudio.google.com/apikey) on a project with [free-tier access](https://ai.google.dev/gemini-api/docs/pricing). Add `GEMINI_API_KEY=your_key` to the ignored file `apps/web/.env.local`, restart `npm run playground` and select **Gemini 3.8 Flash · Dev**. Each request goes only to the chosen provider. Gemini uses Google's [OpenAI-compatible endpoint](https://ai.google.dev/gemini-api/docs/openai). The app cannot check your billing tier. Google may use free-tier inputs and outputs for product improvement. Use synthetic exercises without personal data.
+
+The Vercel and static preview handlers do not enable Gemini. [Google's terms](https://ai.google.dev/gemini-api/terms) restrict use in services likely to be accessed by minors. Keep development tests private.
+
 ## Checks and limitations
 
 - Each request accepts up to 6,000 characters and eight questions. The model also handles unnumbered tasks and subquestions. Explicit numbering lets the app flag missing blocks. Verify completeness for dense or ambiguous statements.
 - The selected track controls the edition, available chapters, indexing guidance and editor. The model supplies bilingual prompts and explanations, reference Algorithme code, difficulty, method requirements, and at least three worked examples. A challenge can be a whole program, a function or a procedure. Include all required types and data so each question can stand alone.
 - The app owns all IDs and uses the [versioned challenge engine](CHALLENGE-ENGINE.md). Independent integer ranges can add five seeded cases. The assistant format directly supports printed lines, scalar function results and reference-parameter changes. Complex virtual file fixtures still require a hand-authored JSON challenge.
-- A worker compiles each reference in the chosen edition and runs its tests and method checks before saving. A missing, ambiguous or invalid question remains unsaved. Groq and Ollama retries focus on the failed question and its shared context. If a program example includes local variable changes, the assistant regenerates only the examples and the app checks them against the original code and method requirements. Other checked work remains intact.
+- A worker compiles each reference in the chosen edition and runs its tests and method checks before saving. A missing, ambiguous or invalid question remains unsaved. Retries requested with **Retry question** focus on the failed question and its shared context. If a program example includes local variable changes, the assistant regenerates only the examples and the app checks them against the original code and method requirements. Other checked work remains intact.
 - The supplied solution and tests can agree on the wrong interpretation. AI results are provisional. Checked challenges are grouped by generation in browser storage, separate from the catalog, with their own drafts, solution views and completions. The raw paste and failed replies are discarded when the dialog closes. Clearing site data removes these local sets. No automatic publication occurs.

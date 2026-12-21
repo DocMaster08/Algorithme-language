@@ -6,11 +6,12 @@ import {
   splitSheet,
   MAX_REPLY,
   MAX_QUESTIONS,
-  messages,
-  responseFormat,
+  hostedRequest,
 } from "../assistant/contract.js";
 
-const endpoint = "https://api.groq.com/openai/v1/chat/completions";
+const groqEndpoint = "https://api.groq.com/openai/v1/chat/completions";
+const geminiEndpoint =
+  "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 const maxBytes = 48000;
 async function readRequest(req: IncomingMessage & { body?: unknown }) {
   if (Number(req.headers["content-length"]) > maxBytes) throw Error();
@@ -30,7 +31,7 @@ async function readRequest(req: IncomingMessage & { body?: unknown }) {
 
 // A warm instance has a small burst limit. The provider account's own
 // free quota is the hard ceiling across instances.
-export function createHandler(key: string | undefined) {
+export function createHandler(key: string | undefined, geminiKey?: string) {
   const starts: number[] = [];
   return async function handle(req: IncomingMessage, res: ServerResponse) {
     res.setHeader("Cache-Control", "no-store");
@@ -39,9 +40,13 @@ export function createHandler(key: string | undefined) {
       res.statusCode = code;
       res.end(JSON.stringify(body));
     };
-    if (req.method === "GET") return send(200, { available: !!key });
+    if (req.method === "GET")
+      return send(200, {
+        available: !!key,
+        ...(geminiKey ? { gemini: true } : {}),
+      });
     if (req.method !== "POST") return send(405, { error: "method" });
-    if (!key) return send(503, { error: "disabled" });
+    if (!key && !geminiKey) return send(503, { error: "disabled" });
     if (!/^application\/json(?:;|$)/i.test(req.headers["content-type"] ?? ""))
       return send(415, { error: "json" });
     if (req.headers["sec-fetch-site"] === "cross-site")
@@ -63,6 +68,9 @@ export function createHandler(key: string | undefined) {
     } catch {
       return send(400, { error: "request" });
     }
+    const gemini = input.provider === "gemini";
+    const token = gemini ? geminiKey : key;
+    if (!token) return send(503, { error: "disabled" });
     const now = Date.now();
     while (starts.length && starts[0]! <= now - 60000) starts.shift();
     if (starts.length >= 6) return send(429, { error: "quota" });
@@ -71,29 +79,15 @@ export function createHandler(key: string | undefined) {
     res.once("close", () => stop.abort());
     const timer = setTimeout(() => stop.abort(), 45000);
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetch(gemini ? geminiEndpoint : groqEndpoint, {
         method: "POST",
         redirect: "error",
         signal: stop.signal,
         headers: {
           "content-type": "application/json",
-          authorization: "Bearer " + key,
+          authorization: "Bearer " + token,
         },
-        body: JSON.stringify({
-          model: "openai/gpt-oss-120b",
-          temperature: 0.15,
-          reasoning_effort: "low",
-          max_completion_tokens: 4300,
-          messages: messages(input),
-          response_format: {
-            type: "json_schema",
-            json_schema: {
-              name: "algo_exercises",
-              strict: true,
-              schema: responseFormat(input),
-            },
-          },
-        }),
+        body: JSON.stringify(hostedRequest(input)),
       });
       if (response.status === 429) return send(429, { error: "quota" });
       if (!response.ok)
