@@ -806,3 +806,15 @@
   max-height: 240px;
   color: #30443f;
 }
+.assistant .ai-auto {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.assistant .ai-auto input {
+  vertical-align: middle;
+  accent-color: var(--teal);
+}
+.assistant .ai-history {
+  margin: 0 0 8px;
+}

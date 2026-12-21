@@ -14,7 +14,6 @@ import {
   retryData,
   toDefinition,
   assertRepair,
-  type Proposal,
 } from "../../../assistant/generate.js";
 import {
   api,
@@ -22,6 +21,13 @@ import {
   providerRequest,
   type Provider,
 } from "../../../assistant/provider.js";
+import {
+  PER_QUESTION,
+  PER_SHEET,
+  supportsRepair,
+  repairFailures,
+  type RepairItem,
+} from "../../../assistant/repair.js";
 import { t, local } from "../learn/journal.js";
 import { storeLocal, validate } from "./local.js";
 import type { Challenge } from "./model.js";
@@ -102,7 +108,7 @@ function message(e: unknown) {
   return errors.format!;
 }
 
-interface Item extends Proposal {
+interface Item extends RepairItem {
   id: string;
   challenge?: Challenge;
   failure?: string;
@@ -123,6 +129,7 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
  <textarea id="ai-text" rows="7" maxlength="${MAX_TEXT}" placeholder="${t("Paste your exercise here…", "Colle ton énoncé ici…")}"></textarea>
  <div class="ai-caption"><span id="ai-count"></span><span id="ai-length"></span></div>
  <p class="ai-privacy"></p>
+ <label class="ai-auto" hidden><input type="checkbox" checked> ${t("Automatically send failed AI drafts and validation feedback to this assistant for repair", "Renvoyer automatiquement les brouillons IA refusés et le diagnostic à cet assistant pour correction")} (${PER_QUESTION} ${t("tries per question", "essais par question")}, ${PER_SHEET} ${t("per sheet", "par feuille")}).</label>
  <section class="ai-manual" hidden>
  <button class="plain copy">${t("Copy prompt", "Copier la consigne")}</button>
  <details><summary>${t("Read the prompt", "Lire la consigne")}</summary><textarea readonly rows="4" aria-label="Prompt"></textarea></details>
@@ -135,10 +142,11 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
  <option value="system">${t("System prompt", "Consigne système")}</option>
  <option value="user">${t("Exercise message", "Message de l’énoncé")}</option>
  <option value="body">${t("Full request JSON", "Requête JSON complète")}</option>
- <option value="response" disabled>${t("Latest reply · includes solutions", "Dernière réponse · contient les solutions")}</option>
+ <option value="response" disabled>${t("Reply · includes solutions", "Réponse · contient les solutions")}</option>
  </select>
  <button class="plain copy-inspect">${t("Copy", "Copier")}</button>
  </div>
+ <select hidden class="ai-history" aria-label="${t("Request history", "Historique des requêtes")}"></select>
  <textarea readonly rows="8" aria-label="${t("AI exchange", "Échange IA")}"></textarea>
  </details>
  <p class="ai-note">${t("Checked challenges are saved under Local exercises in this browser. AI can make mistakes. Compare each prompt with the original before solving.", "Les défis vérifiés sont enregistrés dans les exercices locaux de ce navigateur. L’IA peut se tromper. Compare chaque défi à l’énoncé avant de le résoudre.")}</p>
@@ -177,8 +185,10 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
   function request(): RequestData {
     return requestSchema.parse({ track: level.value, text: source.value });
   }
+  const auto = find<HTMLInputElement>(".ai-auto input");
+  const history = find<HTMLSelectElement>(".ai-history");
   const inspector = find<HTMLDetailsElement>(".ai-inspect");
-  const view = find<HTMLSelectElement>(".ai-inspect select");
+  const view = find<HTMLSelectElement>(".ai-inspect .ai-caption select");
   const content = find<HTMLTextAreaElement>(".ai-inspect textarea");
   let exchange: Record<string, string> = {};
   function renderExchange() {
@@ -219,7 +229,31 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
       content.select();
     }
   };
+  const exchanges: { data: RequestData; response?: string }[] = [];
+  function selectExchange() {
+    const entry = exchanges[history.selectedIndex]!;
+    inspect(provider.value as Provider, entry.data, entry.response);
+  }
+  history.onchange = selectExchange;
+  function trackExchange(data: RequestData, label: string, response?: string) {
+    if (response === undefined) {
+      exchanges.push({ data });
+      history.add(new Option(label));
+      history.hidden = exchanges.length < 2;
+    } else {
+      exchanges.at(-1)!.response = response;
+    }
+    history.selectedIndex = exchanges.length - 1;
+    selectExchange();
+  }
+  function clearExchanges() {
+    exchanges.length = 0;
+    history.replaceChildren();
+    history.hidden = true;
+  }
   function update() {
+    clearExchanges();
+    find(".ai-auto").hidden = !supportsRepair(provider.value as Provider);
     status.className = "";
     const isManual = provider.value === "manual";
     const n = source.value.trim() ? splitSheet(source.value).blocks.length : 0;
@@ -347,16 +381,24 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
           ch.cases.length +
           t(" reference checks passed", " tests de référence réussis");
         // Opening a question ends this dialog and would interrupt remaining checks.
-        if (active) return;
-        const link = document.createElement("a");
-        link.className = "primary";
-        link.href = "#" + ch.track + "/" + ch.id;
-        link.textContent = t("Solve", "Résoudre") + " →";
-        link.onclick = () => dialog.close();
-        row.append(link);
+        if (!active) {
+          const link = document.createElement("a");
+          link.className = "primary";
+          link.href = "#" + ch.track + "/" + ch.id;
+          link.textContent = t("Solve", "Résoudre") + " →";
+          link.onclick = () => dialog.close();
+          row.append(link);
+        }
+      } else if (active && item.feedback && !item.repairError) {
+        badge.textContent = t("Waiting for repair…", "Correction en attente…");
       } else if (item.failure) {
         row.className = "ai-failed";
-        detail.textContent = item.failure;
+        detail.textContent = [
+          item.failure,
+          item.repairError ? message(item.repairError) : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
         badge.textContent = item.clarify
           ? t(
               "More detail needed · edit the exercise",
@@ -390,6 +432,12 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
           row.append(retry);
         }
       } else badge.textContent = t("Waiting for checks…", "En attente…");
+      if (item.attempts)
+        badge.textContent +=
+          " · " +
+          t("Auto-repair attempts", "Essais automatiques") +
+          " " +
+          item.attempts;
       results.append(row);
     });
   }
@@ -401,7 +449,12 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
     const data = repair
       ? retryData(request(), repair, repair.failure!)
       : request();
-    inspect(method, data);
+    const automatic = !repair && auto.checked && supportsRepair(method);
+    const label = repair
+      ? t("Manual retry", "Nouvel essai manuel")
+      : t("Initial request", "Requête initiale");
+    clearExchanges();
+    trackExchange(data, label);
     refresh();
     status.className = "total";
     status.textContent =
@@ -424,7 +477,7 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
           ? reply.value
           : await generate(method, data, signal);
       if (signal.aborted) return;
-      inspect(method, data, text);
+      trackExchange(data, label, text);
       const proposed = proposals(text, data, repair);
       if (repair) {
         assertRepair(repair, proposed[0]!);
@@ -434,8 +487,9 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
         const sheet = newSheet();
         items = proposed.map((p, i) => ({ ...p, id: sheet + "-q" + (i + 1) }));
       }
-      for (const [i, item] of items.entries()) {
-        if (item.challenge || item.failure) continue;
+      async function check(item: Item) {
+        const i = items.indexOf(item);
+        delete item.failure;
         refresh();
         status.textContent =
           t("Checking question ", "Vérification de la question ") +
@@ -450,7 +504,7 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
             item.failure =
               t(candidate.prompt.en, candidate.prompt.fr) ||
               t("Add more detail to this question.", "Précise cette question.");
-            continue;
+            return;
           }
           const definition = toDefinition(candidate, data.track, item.id);
           const ch = await validate(definition, signal);
@@ -463,12 +517,56 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
           try {
             storeLocal(ch);
           } catch {
-            throw Error("storage");
+            item.failure = message(Error("storage"));
+            return;
           }
           item.challenge = ch;
         } catch (e) {
           item.failure = message(e);
+          if (
+            automatic &&
+            item.raw &&
+            e instanceof Error &&
+            e.name !== "ZodError" &&
+            e.message !== "The playground could not run this program."
+          ) {
+            item.feedback = [
+              "cases",
+              "programCases",
+              "changes",
+              "signature",
+            ].includes(e.message)
+              ? item.failure
+              : e.message;
+          }
         }
+      }
+      for (const item of items) {
+        if (signal.aborted || !dialog.open) return;
+        if (!item.challenge && !item.failure) await check(item);
+      }
+      if (automatic && dialog.open) {
+        await repairFailures(
+          items,
+          method,
+          data,
+          signal,
+          check,
+          (item, req, reply) => {
+            const step =
+              "Q" +
+              (items.indexOf(item) + 1) +
+              t(" · Repair ", " · Correction ") +
+              item.attempts +
+              " / " +
+              PER_QUESTION;
+            trackExchange(req, step, reply);
+            if (reply === undefined) {
+              refresh();
+              status.textContent = step;
+            }
+          },
+        );
       }
       status.className = "total";
       status.textContent =
@@ -493,6 +591,7 @@ export function openAssistant(root: HTMLElement, track: RequestData["track"]) {
           "Arrêté. Les questions vérifiées sont enregistrées.",
         );
       }
+      for (const item of items) delete item.feedback;
       active = undefined;
       refresh();
       if (items.length && !repair) dialog.scrollTop = 0;

@@ -37,11 +37,21 @@ Install [Ollama](https://ollama.com/download) and run `ollama pull qwen2.5-coder
 
 With no configured server key, the dialog defaults to **Copy to another AI**. Select **Copy prompt**, send the prompt in a free chat you choose and paste the entire JSON response into the reply box. Choose **Check reply**. If the assistant truncates the reply, use fewer questions. The same interpreter checks apply. Use **Edit exercise** to paste a corrected response.
 
+## Automatic repair
+
+Groq and Gemini try to repair failed drafts by default. Uncheck **Automatically send failed AI drafts and validation feedback** before generating to use one request. Ollama and pasted replies keep their existing behavior.
+
+The app checks every question first and saves each passing challenge immediately. It then sends the failed AI draft, relevant exercise block, shared context and latest diagnostic back to the selected model. A compiler error requests only corrected code, preserving the tests. Invalid local variable changes in program tests request only corrected examples. Other validation failures can lead to revised code and tests. Each revision must pass the same local compiler, reference tests and required method checks.
+
+There are at most two automatic attempts per question and four per sheet. Each uses provider quota. The app gives other failures a turn before a second attempt. A repeated draft or an invalid repair ends that question’s loop. A provider error such as a quota limit stops further automatic requests for the sheet. **Stop** cancels active work and leaves saved questions intact.
+
+Clarification requests need an edit. For **Needs review**, inspect the proposed solution and diagnostic. **Retry question** makes one additional request for that question. Passing checks cannot guarantee that the AI interpreted the exercise correctly.
+
 ## Inspect and replay a request
 
 1. Paste the exercise with its actual question. Select the study level and assistant. Expand **Inspect AI request and reply** before generating. Choose **System prompt**, **Exercise message** or **Full request JSON**. The last option includes the model, messages, generation settings and response schema. Credentials stay on the server.
-2. Generate once. Choose **Latest reply · includes solutions** to see the JSON sent to validation, including failed drafts. The server removes the provider envelope. The viewer formats the JSON for reading. For a rejected draft, **View proposed solution** shows numbered lines. A compiler error refers to this generated code.
-3. Copy the reply before retrying, editing or closing. The viewer only holds the most recent exchange while the dialog is open. A retry can use a smaller schema. To test a corrected full response, choose **Edit exercise → Copy to another AI**, paste the entire `{"questions":[...]}` object and select **Check reply**. Passing questions are saved as a new set. A cases-only repair needs its original draft.
+2. Generate once. Choose **Reply · includes solutions** to see the JSON sent to validation, including failed drafts. The server removes the provider envelope. The viewer formats the JSON for reading. For a rejected draft, **View proposed solution** shows numbered lines. A compiler error refers to this generated code.
+3. Copy the reply before retrying, editing or closing. Use the request history selector to compare the initial draft and each automatic attempt. Exchanges stay in memory for this run and are cleared on edit, manual retry or close. A retry can use a smaller schema. To test a corrected full response, choose **Edit exercise → Copy to another AI**, paste the entire `{"questions":[...]}` object and select **Check reply**. Passing questions are saved as a new set. A code-only or cases-only repair needs its original draft.
 4. For a direct Groq test with your own free-tier key, copy **Full request JSON** for Groq. In PowerShell, with `GROQ_API_KEY` set for this session, run the following. Edit the JSON before sending to compare prompts. Keep the key out of the clipboard, source code and browser.
 
 ```powershell

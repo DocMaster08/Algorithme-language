@@ -7,6 +7,7 @@ import {
 import {
   questionSchema,
   correctedCases,
+  correctedSolution,
   splitSheet,
   MAX_QUESTIONS,
   MAX_REPLY,
@@ -41,11 +42,18 @@ export function proposals(
   if (!parsed.success) throw Error("format");
   const questions = parsed.data.questions;
   if (questions.length > MAX_QUESTIONS) throw Error("large");
-  // A cases-only repair cannot replace code, methods or a sibling task.
-  if (request.retry?.casesOnly) {
+  // A focused repair cannot replace the other fields or a sibling task.
+  if (request.retry?.solutionOnly || request.retry?.casesOnly) {
     if (!prior || prior.block !== request.retry.block || questions.length !== 1)
       throw Error("format");
     const original = questionSchema.parse(prior.raw);
+    if (request.retry.solutionOnly) {
+      const { block, solution } = correctedSolution.parse(questions[0]);
+      if (block !== prior.block || !solution.trim()) throw Error("format");
+      return [
+        { block, question: prior.question, raw: { ...original, solution } },
+      ];
+    }
     if (original.mode !== "program") throw Error("format");
     const { cases } = correctedCases.parse(questions[0]);
     return [
@@ -243,6 +251,7 @@ export function retryData(
   data: RequestData,
   proposal: Proposal,
   diagnostic: string,
+  automatic = false,
 ): RequestData {
   const parsed = questionSchema.safeParse(proposal.raw);
   const program =
@@ -251,6 +260,24 @@ export function retryData(
     parsed.data.cases.some((c) => c.changes.length)
       ? parsed.data
       : undefined;
+  const solutionOnly =
+    automatic &&
+    !program &&
+    parsed.success &&
+    /^Line [0-9]+ · /.test(diagnostic);
+  // Put code first so long lists of test cases cannot truncate the failing line.
+  const previous =
+    parsed.success && automatic
+      ? JSON.stringify({
+          solution: parsed.data.solution,
+          mode: parsed.data.mode,
+          routine: parsed.data.routine,
+          methods: parsed.data.methods,
+          prompt: parsed.data.prompt,
+          ranges: parsed.data.ranges,
+          cases: parsed.data.cases,
+        })
+      : JSON.stringify(proposal.raw);
   return {
     ...data,
     retry: {
@@ -258,9 +285,8 @@ export function retryData(
       question: proposal.question.slice(0, 600),
       diagnostic: diagnostic.slice(0, 700),
       ...(program ? { casesOnly: true } : {}),
-      previous: program
-        ? program.solution.slice(0, 5000)
-        : JSON.stringify(proposal.raw).slice(0, 5000),
+      ...(solutionOnly ? { solutionOnly: true } : {}),
+      previous: (program ? program.solution : previous).slice(0, 12000),
     },
   };
 }
