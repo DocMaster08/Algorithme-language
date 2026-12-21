@@ -15,6 +15,7 @@ import {
   retryData,
   toDefinition,
 } from "../assistant/generate.js";
+import { repairFailures, type RepairItem } from "../assistant/repair.js";
 import { generate, providerRequest } from "../assistant/provider.js";
 import { createHandler } from "../api/exercises.js";
 import { createServer } from "node:http";
@@ -656,5 +657,223 @@ describe("Assistant providers", () => {
       );
       expect(req.body).not.toContain("test-secret");
     });
+  });
+});
+
+describe("Automatic compiler feedback", () => {
+  function draft(patch: Partial<Candidate> = {}): RepairItem {
+    const raw = { ...candidate, ...patch };
+    return { block: raw.block, question: raw.question, raw };
+  }
+  function respond(...answers: unknown[]) {
+    const fetcher = vi.fn();
+    for (const answer of answers)
+      fetcher.mockResolvedValueOnce(
+        answer instanceof Response
+          ? answer
+          : Response.json({ questions: [answer] }),
+      );
+    vi.stubGlobal("fetch", fetcher);
+    return fetcher;
+  }
+  async function check(item: RepairItem, track: RequestData["track"] = "fac") {
+    try {
+      await prepareChallenge(toDefinition(item.raw, track, "test"));
+    } catch (e) {
+      item.feedback = (e as Error).message;
+    }
+  }
+
+  it.each([
+    ["groq", "bac"],
+    ["gemini", "fac"],
+  ] as const)(
+    "recompiles with %s, then sends only the new failure to the same model",
+    async (provider, track) => {
+      const item = draft({
+        solution: candidate.solution.replace("): Entier", ")"),
+      });
+      const sibling = draft({ block: 2, question: "Other task" });
+      await check(item, track);
+      expect(item.feedback).toContain("Expected ':'");
+      const wrong = candidate.solution.replace("2 *", "3 *");
+      const send = respond({ block: 1, solution: wrong }, candidate);
+      const inspect = vi.fn();
+      const verify = vi.fn((item: RepairItem) => check(item, track));
+      await repairFailures(
+        [item, sibling],
+        provider,
+        { ...input, track },
+        signal,
+        verify,
+        inspect,
+      );
+      expect(verify).toHaveBeenCalledTimes(2);
+      expect(item.feedback).toBeUndefined();
+      expect(item.raw).toEqual(candidate);
+      expect(sibling.attempts).toBeUndefined();
+      expect(send).toHaveBeenCalledTimes(2);
+      const [first, next] = send.mock.calls.map(([, opts]) =>
+        requestSchema.parse(JSON.parse(opts.body)),
+      );
+      for (const request of [first!, next!]) {
+        expect(request.provider ?? "groq").toBe(provider);
+        expect(request.track).toBe(track);
+        expect(messages(request)[1]!.content).not.toContain("triple");
+      }
+      expect(first!.retry).toMatchObject({ solutionOnly: true, block: 1 });
+      expect(messages(first!)[1]!.content).toContain("Expected ':'");
+      expect(next!.retry!.diagnostic).toContain("Reference mismatch");
+      expect(JSON.parse(next!.retry!.previous).solution).toBe(wrong);
+      expect(inspect).toHaveBeenCalledTimes(4);
+    },
+  );
+
+  it("repairs a missing Faire without changing the original tests", async () => {
+    const solution =
+      "Algorithme Compte\nVar n: Entier\nDébut\n Lire(n)\n TantQue n > 0 Faire\n  n ← n - 1\n Fin TantQue\n Écrire(n)\nFin";
+    const item = draft({
+      solution: solution.replace(" Faire", ""),
+      mode: "program",
+      routine: "",
+      methods: ["loop"],
+      ranges: [],
+      cases: [1, 2, 3].map((n) => ({
+        input: String(n),
+        answer: "0",
+        changes: [],
+      })),
+    });
+    const original = item.raw;
+    await check(item);
+    expect(item.feedback).toContain("Expected 'faire'");
+    respond({ block: 1, solution });
+    await repairFailures([item], "groq", input, signal, check, vi.fn());
+    expect(item.raw).toEqual({ ...(original as Candidate), solution });
+    expect(item.feedback).toBeUndefined();
+  });
+
+  it.each([
+    { block: 2, solution: candidate.solution },
+    { block: 1, solution: candidate.solution, methods: [] },
+    { block: 1, solution: candidate.solution, cases: [] },
+  ])("rejects a code patch changing the block or contract", async (patch) => {
+    const item = draft({ solution: "Fonction Broken" });
+    const original = item.raw;
+    await check(item);
+    respond(patch);
+    const verify = vi.fn();
+    await repairFailures([item], "groq", input, signal, verify, vi.fn());
+    expect(verify).not.toHaveBeenCalled();
+    expect(item.repairError).toBeDefined();
+    expect(item.raw).toBe(original);
+  });
+
+  it("bounds requests per question and gives siblings a first turn", async () => {
+    const items = [1, 2, 3].map((block) => ({
+      ...draft({ block }),
+      feedback: "Line 1 · Syntax",
+    }));
+    const send = respond(
+      ...[1, 2, 3, 1, 2, 3].map((block, i) => ({
+        block,
+        solution: "Bad " + i,
+      })),
+    );
+    await repairFailures(
+      items,
+      "groq",
+      { ...input, text: "1. Alpha\n2. Beta\n3. Gamma" },
+      signal,
+      check,
+      vi.fn(),
+    );
+    expect(
+      send.mock.calls.map(([, opts]) => JSON.parse(opts.body).retry.block),
+    ).toEqual([1, 2, 3, 1]);
+    expect(items.map((i) => i.attempts)).toEqual([2, 1, 1]);
+    expect(items.every((i) => i.feedback)).toBe(true);
+    const single = { ...draft(), feedback: "Line 1 · Syntax" };
+    const retry = respond(
+      { block: 1, solution: "Bad 1" },
+      { block: 1, solution: "Bad 2" },
+    );
+    await repairFailures([single], "gemini", input, signal, check, vi.fn());
+    expect(retry).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops on quota without discarding the diagnostic or touching other questions", async () => {
+    const failed: RepairItem = { ...draft(), feedback: "Reference mismatch" };
+    const other = { ...draft({ block: 2 }), feedback: "Other failure" };
+    const send = respond(new Response("", { status: 429 }));
+    await repairFailures(
+      [failed, other],
+      "gemini",
+      input,
+      signal,
+      check,
+      vi.fn(),
+    );
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(failed.repairError).toEqual(Error("quota"));
+    expect(failed.feedback).toBe("Reference mismatch");
+    expect(other.attempts).toBeUndefined();
+  });
+
+  it("skips incomplete tasks, manual replies, Ollama, and explicit retries and stops on an unchanged answer", async () => {
+    const item = { ...draft(), feedback: "Mismatch" };
+    const send = respond(candidate);
+    await repairFailures(
+      [
+        draft(),
+        { ...draft({ mode: "clarify" }), feedback: "Clarify" },
+        { ...item, raw: null },
+      ],
+      "groq",
+      input,
+      signal,
+      check,
+      vi.fn(),
+    );
+    for (const provider of ["manual", "ollama"] as const)
+      await repairFailures([item], provider, input, signal, check, vi.fn());
+    await repairFailures(
+      [item],
+      "gemini",
+      retryData(input, item, "failed"),
+      signal,
+      check,
+      vi.fn(),
+    );
+    expect(send).not.toHaveBeenCalled();
+    await repairFailures([item], "groq", input, signal, check, vi.fn());
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(item.feedback).toBe("Mismatch");
+  });
+
+  it("does not accept a reply arriving after Stop", async () => {
+    const controller = new AbortController();
+    const item = { ...draft(), feedback: "Mismatch" };
+    const original = item.raw;
+    const verify = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        controller.abort();
+        return Response.json({
+          questions: [{ ...candidate, solution: "late" }],
+        });
+      }),
+    );
+    await repairFailures(
+      [item],
+      "groq",
+      input,
+      controller.signal,
+      verify,
+      vi.fn(),
+    );
+    expect(item.raw).toBe(original);
+    expect(verify).not.toHaveBeenCalled();
   });
 });
