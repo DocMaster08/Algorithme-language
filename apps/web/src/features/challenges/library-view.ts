@@ -1,3 +1,4 @@
+import { user } from "../../account/client.js";
 import { collectionTools } from "./collections-view.js";
 import { chapters, type Track } from "../learn/basics/course.js";
 import { t, local, journal } from "../learn/journal.js";
@@ -67,7 +68,7 @@ export function showLibrary(
   <button class="primary" id="paste-exercise">${t("Paste exercise", "Coller un exercice")} <span>${t("AI", "IA")}</span></button></div></div>
   <header class="challenge-hero library-hero">
   <div><h1 tabindex="-1">${name}</h1>
-  <p>${t("Saved in this browser. Local results stay separate from your catalog score.", "Enregistrés dans ce navigateur. Les résultats locaux restent séparés du score du catalogue.")}</p></div>
+  <p>${user ? t("Private to your account. Results stay separate from your catalog score.", "Privés dans ton compte. Les résultats restent séparés de ton score du catalogue.") : t("Saved in this browser. Local results stay separate from your catalog score.", "Enregistrés dans ce navigateur. Les résultats locaux restent séparés du score du catalogue.")}</p></div>
   <div class="score"><strong>${done} <span>/ ${items.length}</span></strong>${t("passed", "réussis")}<progress value="${done}" max="${items.length || 1}" aria-label="${t("Passed locally", "Réussis en local")}"></progress></div>
   </header>
   <section class="library-list">

@@ -1,3 +1,4 @@
+import { mountAccount, labelAccount } from "../../account/view.js";
 import "./styles.css";
 import "./course.css";
 import { t, journal, restoreLanguage, setLanguage } from "./journal.js";
@@ -5,6 +6,7 @@ import { openGuide } from "./guide.js";
 
 const get = (id: string) => document.getElementById(id)!;
 function labels() {
+  labelAccount();
   document.documentElement.lang = journal.language;
   get("nav").ariaLabel = t("Main navigation", "Navigation principale");
   get("learn").textContent = t("Learn", "Apprendre");
@@ -28,6 +30,7 @@ export function mountNavigation(
   translate: () => void,
   courseEdition?: () => "university" | "school",
 ) {
+  mountAccount();
   labels();
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;

@@ -1,3 +1,4 @@
+import { progressStore } from "../challenges/storage.js";
 import { problems, type Text } from "./course.js";
 import { restore } from "./progress.js";
 import type { Language } from "../../editor/text.js";
@@ -29,7 +30,7 @@ export function loadJournal(): Journal {
   const old = restore();
   const result: Journal = { language: old.language, entries: {}, attempts: [] };
   try {
-    const data = JSON.parse(localStorage.getItem(key) ?? "null");
+    const data = JSON.parse(progressStore.getItem(key) ?? "null");
     if (!data) {
       if (old.choice) {
         result.last = "find9";
@@ -102,7 +103,7 @@ export const t = (en: string, fr: string) =>
 export const local = (text: Text) => t(...text);
 export function persist() {
   try {
-    localStorage.setItem(key, JSON.stringify(journal));
+    progressStore.setItem(key, JSON.stringify(journal));
   } catch {
     /* Continue in memory. */
   }

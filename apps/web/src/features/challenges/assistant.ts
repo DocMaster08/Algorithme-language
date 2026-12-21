@@ -1,3 +1,4 @@
+import { user } from "../../account/client.js";
 import { checkpoint, recoveryPrefix, type Recovery } from "./recovery.js";
 import { inferredItems, saveCollection, collectionFor } from "./collections.js";
 import { libraryStorage, forget, persistent } from "./storage.js";
@@ -51,9 +52,17 @@ function message(e: unknown) {
       "Split the sheet into shorter exercises and try again.",
       "Découpe l’énoncé en exercices plus courts et réessaie.",
     ),
+    signin: t(
+      "Sign in to use the hosted assistant, or choose manual mode or Ollama.",
+      "Connecte-toi pour utiliser l’assistant hébergé ou choisis le mode manuel ou Ollama.",
+    ),
+    busy: t(
+      "Another request is running. Resume this exercise in a moment.",
+      "Une demande est en cours. Reprends cet exercice dans quelques instants.",
+    ),
     quota: t(
-      "The free quota was reached. Wait or switch assistants.",
-      "Quota gratuit atteint. Patiente ou change d’assistant.",
+      "Quota reached. Try again later or use manual mode.",
+      "Quota atteint. Réessaie plus tard ou choisis le mode manuel.",
     ),
     timeout: t(
       "Generation timed out. Try fewer questions.",
@@ -169,7 +178,7 @@ export function openAssistant(
  <select hidden class="ai-history" aria-label="${t("Request history", "Historique des requêtes")}"></select>
  <textarea readonly rows="8" aria-label="${t("AI exchange", "Échange IA")}"></textarea>
  </details>
- <p class="ai-note">${t("Checked challenges are saved under My exercises in this browser. AI can make mistakes. Compare each prompt with the original before solving.", "Les défis vérifiés sont enregistrés dans Mes exercices dans ce navigateur. L’IA peut se tromper. Compare chaque défi à l’énoncé avant de le résoudre.")}</p>
+ <p class="ai-note">${t("Checked challenges are saved under My exercises. AI can make mistakes. Compare each prompt with the original before solving.", "Les défis vérifiés sont enregistrés dans Mes exercices. L’IA peut se tromper. Compare chaque défi à l’énoncé avant de le résoudre.")}</p>
  <footer><button hidden class="plain edit">${t("Edit exercise", "Modifier l’énoncé")}</button><span role="status"></span><span class="elapsed" aria-hidden="true"></span><button class="primary submit"></button><button class="plain stop" hidden>${t("Stop", "Arrêter")}</button></footer>
  <div class="ai-results"></div>`;
   root.append(dialog);
@@ -206,6 +215,7 @@ export function openAssistant(
   let items: Item[] = [];
   let ready = false;
   let hosted = false;
+  let needsLogin = false;
   let clipped = false;
   function request(): RequestData {
     return requestSchema.parse({ track: level.value, text: source.value });
@@ -329,12 +339,17 @@ export function openAssistant(
                 "Runs on localhost:11434. Install Ollama and run ollama pull qwen2.5-coder:7b first. No cloud fallback.",
                 "Utilise localhost:11434. Installe Ollama puis exécute ollama pull qwen2.5-coder:7b. Aucun envoi vers le cloud.",
               )
-            : (hosted
-                ? ""
-                : t(
-                    "Groq is not configured here. ",
-                    "Groq n’est pas configuré ici. ",
-                  )) +
+            : (needsLogin
+                ? t(
+                    "Sign in for hosted AI. ",
+                    "Connecte-toi pour utiliser l’IA hébergée. ",
+                  )
+                : hosted
+                  ? ""
+                  : t(
+                      "Groq is not configured here. ",
+                      "Groq n’est pas configuré ici. ",
+                    )) +
               t(
                 "Copy the prompt into a free AI chat of your choice, then paste its reply below. Remove personal data before sharing.",
                 "Copie la consigne dans l’assistant gratuit de ton choix puis colle sa réponse ci-dessous. Enlève les données personnelles avant le partage.",
@@ -757,8 +772,10 @@ export function openAssistant(
     .catch(() => null)
     .then((info) => {
       hosted = info?.available === true;
-      provider.options[0]!.disabled = !hosted;
-      if (info?.gemini === true) {
+      needsLogin =
+        !!info?.requiresAccount && !user && (hosted || !!info?.gemini);
+      provider.options[0]!.disabled = !hosted || needsLogin;
+      if (info?.gemini === true && !needsLogin) {
         provider.add(new Option("Gemini 3.8 Flash · Dev", "gemini"), 1);
       }
       provider.value = hosted
@@ -766,7 +783,7 @@ export function openAssistant(
         : info?.gemini === true
           ? "gemini"
           : "manual";
-      if (recovery?.reply) provider.value = "manual";
+      if (recovery?.reply || needsLogin) provider.value = "manual";
       provider.disabled = false;
       ready = true;
       update();

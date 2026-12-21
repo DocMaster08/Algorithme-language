@@ -12,7 +12,7 @@ Review each proposed task against **Review original exercise**. Use **Solve** to
 
 ## Revisit a saved exercise
 
-Open **Challenges → My exercises** on the same site and browser. Search either language or filter by level, progress, programs, routines or possible duplicates. **Continue** reopens the last exercise you worked on. If you finished it, the shortcut prioritizes unfinished questions from the same set. Each set has its own completion count.
+Open **Challenges → My exercises**. For guest work use the same site and browser. Search either language or filter by level, progress, programs, routines or possible duplicates. **Continue** reopens the last exercise you worked on. If you finished it, the shortcut prioritizes unfinished questions from the same set. Each set has its own completion count.
 
 For sheets saved since the library update, a repeated paste at the same level offers a link to the latest saved set before you generate again. The browser stores a fingerprint of the paste and a local exercise ID for this shortcut. Older sets remain available in the library.
 
@@ -32,7 +32,7 @@ The download button saves a JSON definition including the reference answer, expl
 
 When you submit an exercise, IndexedDB keeps a local checkpoint of the paste and latest available reply. **Resume generation** reopens the text and a saved reply for manual review. You can correct the JSON and select **Check reply**, or explicitly choose a provider to try again. Keep previously checked questions in their original order to reuse their saved IDs. No request containing exercise data is sent simply by reopening a checkpoint. Completing the set or choosing **Discard** removes that checkpoint. A changed statement starts a new set. Discard the prior checkpoint separately if you no longer need it.
 
-This library belongs to the current browser profile and site. The first visit copies earlier local exercises and drafts into IndexedDB without replacing newer entries. If IndexedDB is unavailable, the original individual exercise workflow uses local storage and the library displays a warning. There is no account or automatic synchronization.
+Guest work belongs to the current browser profile and site. The first visit copies earlier local exercises and drafts into IndexedDB without replacing newer entries. If IndexedDB is unavailable, the original individual exercise workflow uses local storage and the library displays a warning. [Optional Supabase accounts](SUPABASE.md) sync checked exercises and progress. Recovery checkpoints stay on the device.
 
 ## Choose an assistant
 
@@ -49,9 +49,9 @@ Remove personal information and material you cannot share before using an extern
 
 1. Use a dedicated [Groq Console API key](https://console.groq.com/keys) on a **Free** organization. Review [current rate limits](https://console.groq.com/docs/rate-limits), [data controls](https://console.groq.com/docs/your-data) and [service terms](https://console.groq.com/docs/legal/services-agreement), including obligations for student users, before enabling a public deployment. The app cannot determine your billing plan. A paid account may incur charges.
 2. In Vercel, add a sensitive environment variable named `GROQ_API_KEY` for the intended environments, then redeploy. Both supported Vercel root directories use the same handler. For local development, put `GROQ_API_KEY=your_key` in the ignored file `apps/web/.env.local` and restart `npm run playground`. Keep secrets out of browser code and variables prefixed with `VITE_`.
-3. Open `/api/exercises` on the app origin. An enabled server returns `{"available":true}`. This indicates that a credential is present. Run **Try an example → Generate challenges** to verify authorization and quota.
+3. Open `/api/exercises` on the app origin. An enabled server returns `available: true`. With Supabase enabled it also returns `requiresAccount: true`. This indicates that a credential is present. Run **Try an example → Generate challenges** to verify authorization and quota.
 
-The API accepts a constrained exercise request. It fixes the provider URL, model and [structured output](https://console.groq.com/docs/structured-outputs) format. Requests have a 45-second provider timeout, a 6,000-token completion budget and a limit of six calls per minute per warm server instance. These controls help limit accidental bursts. For a public deployment, configure a deployment-wide rate limit or access restrictions on `POST /api/exercises` as well. The endpoint shares the operator’s provider quota. Serving only the built static files leaves hosted generation disabled.
+The API accepts a constrained exercise request. It fixes the provider URL, model and [structured output](https://console.groq.com/docs/structured-outputs) format. Requests have a 45-second provider timeout, a 6,000-token completion budget and, by default, a limit of six calls per minute per warm server instance. With [Supabase enabled](SUPABASE.md), signed-in users share a database-backed queue across instances with a limit of 20 hosted calls per user per UTC day instead. These controls help limit accidental bursts. For a public deployment, configure a deployment-wide rate limit or access restrictions on `POST /api/exercises` as well. The endpoint shares the operator’s provider quota. Serving only the built static files leaves hosted generation disabled.
 
 ### Local generation
 

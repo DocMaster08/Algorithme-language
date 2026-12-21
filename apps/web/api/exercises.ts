@@ -1,5 +1,6 @@
 /// <reference types="node" />
 
+import { reserve, type AccountConfig } from "../assistant/queue.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   requestSchema,
@@ -31,7 +32,11 @@ async function readRequest(req: IncomingMessage & { body?: unknown }) {
 
 // A warm instance has a small burst limit. The provider account's own
 // free quota is the hard ceiling across instances.
-export function createHandler(key: string | undefined, geminiKey?: string) {
+export function createHandler(
+  key: string | undefined,
+  geminiKey?: string,
+  account?: AccountConfig,
+) {
   const starts: number[] = [];
   return async function handle(req: IncomingMessage, res: ServerResponse) {
     res.setHeader("Cache-Control", "no-store");
@@ -43,6 +48,7 @@ export function createHandler(key: string | undefined, geminiKey?: string) {
     if (req.method === "GET")
       return send(200, {
         available: !!key,
+        ...(account ? { requiresAccount: true } : {}),
         ...(geminiKey ? { gemini: true } : {}),
       });
     if (req.method !== "POST") return send(405, { error: "method" });
@@ -73,11 +79,32 @@ export function createHandler(key: string | undefined, geminiKey?: string) {
     if (!token) return send(503, { error: "disabled" });
     const now = Date.now();
     while (starts.length && starts[0]! <= now - 60000) starts.shift();
-    if (starts.length >= 6) return send(429, { error: "quota" });
-    starts.push(now);
+    if (!account && starts.length >= 6) return send(429, { error: "quota" });
+    if (!account) starts.push(now);
     const stop = new AbortController();
     res.once("close", () => stop.abort());
+    const ticket = account
+      ? await reserve(
+          account,
+          req.headers.authorization,
+          gemini ? "gemini" : "groq",
+          stop.signal,
+        )
+      : undefined;
+    if (typeof ticket === "string")
+      return send(
+        ticket === "signin" ? 401 : ticket === "disabled" ? 503 : 429,
+        { error: ticket },
+      );
     const timer = setTimeout(() => stop.abort(), 45000);
+    // Finish the job before ending the serverless response. Otherwise an
+    // immediate repair request can wait behind its own completed job.
+    let status = 502;
+    let body: unknown = { error: "provider" };
+    function respond(code: number, value: unknown) {
+      status = code;
+      body = value;
+    }
     try {
       const response = await fetch(gemini ? geminiEndpoint : groqEndpoint, {
         method: "POST",
@@ -89,30 +116,43 @@ export function createHandler(key: string | undefined, geminiKey?: string) {
         },
         body: JSON.stringify(hostedRequest(input)),
       });
-      if (response.status === 429) return send(429, { error: "quota" });
+      if (response.status === 429) return respond(429, { error: "quota" });
       if (!response.ok)
-        return send(502, {
+        return respond(502, {
           error: response.status === 413 ? "size" : "provider",
         });
       const choice = (await response.json()).choices?.[0];
       if (choice?.finish_reason === "length")
-        return send(422, { error: "size" });
+        return respond(422, { error: "size" });
       const content = choice?.message?.content;
       if (typeof content !== "string" || content.length > MAX_REPLY)
         throw Error();
       const result = JSON.parse(content);
       if (!Array.isArray(result?.questions) || !result.questions.length)
         throw Error();
-      send(200, { questions: result.questions });
+      respond(200, { questions: result.questions });
     } catch {
       if (!res.destroyed)
-        send(stop.signal.aborted ? 504 : 502, {
+        respond(stop.signal.aborted ? 504 : 502, {
           error: stop.signal.aborted ? "timeout" : "provider",
         });
     } finally {
       clearTimeout(timer);
+      if (ticket) await ticket();
+      if (!res.destroyed) send(status, body);
     }
   };
 }
 
-export default createHandler(process.env.GROQ_API_KEY?.trim());
+export function accountConfig(
+  env: Record<string, string | undefined>,
+): AccountConfig | undefined {
+  const url = env.VITE_SUPABASE_URL?.trim() ?? "";
+  const key = env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? "";
+  return url || key ? { url, key } : undefined;
+}
+export default createHandler(
+  process.env.GROQ_API_KEY?.trim(),
+  undefined,
+  accountConfig(process.env),
+);

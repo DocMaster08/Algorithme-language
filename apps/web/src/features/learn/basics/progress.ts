@@ -1,3 +1,4 @@
+import { progressStore } from "../../challenges/storage.js";
 import { hasExample } from "./course-examples.js";
 import { isPriceProgram, isArrayStep } from "./array-steps.js";
 import { restoreDraft, isProject, type Draft } from "./projects.js";
@@ -45,7 +46,9 @@ export function finished(id: StepId, attempt: Attempt) {
 export function loadProgress(track: Track = "course"): Progress {
   const result: Progress = { track, attempts: {}, fields: ["", ""] };
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey(track)) ?? "null");
+    const saved = JSON.parse(
+      progressStore.getItem(storageKey(track)) ?? "null",
+    );
     if (!saved) return result;
     const ids = path.filter((id) => chapterFor(id).track === track);
     if (ids.includes(saved.last)) result.last = saved.last;
@@ -149,7 +152,7 @@ export function loadProgress(track: Track = "course"): Progress {
 }
 export function saveProgress(progress: Progress) {
   try {
-    localStorage.setItem(storageKey(progress.track), JSON.stringify(progress));
+    progressStore.setItem(storageKey(progress.track), JSON.stringify(progress));
   } catch {
     /* The learner can still finish in this tab. */
   }

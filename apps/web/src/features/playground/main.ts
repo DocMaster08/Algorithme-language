@@ -306,3 +306,15 @@ fileInput.addEventListener("change", async () => {
 
 examplesSelect.value = "hello";
 load(examples.hello);
+
+if (
+  import.meta.env.VITE_SUPABASE_URL &&
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+) {
+  const account = document.createElement("a");
+  account.href = "./challenges.html?account=1";
+  account.textContent = "Account";
+  account.target = "_blank";
+  account.rel = "noopener";
+  document.querySelector(".site-nav")!.append(account);
+}

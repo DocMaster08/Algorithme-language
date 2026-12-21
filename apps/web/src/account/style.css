@@ -1,0 +1,152 @@
+.top-inner:has(.account-button) {
+  gap: clamp(6px, 1.3vw, 18px);
+}
+.account-button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  border-radius: 20px;
+  padding: 7px 12px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--teal);
+  white-space: nowrap;
+}
+.account-button:hover,
+.account-button[data-state="saved"] {
+  background: #e5f3e9;
+}
+.account-button:is(
+  [data-state="offline"],
+  [data-state="changed"],
+  [data-state="unavailable"]
+) {
+  background: #fff0d9;
+  color: #8b5116;
+}
+.account-button:is([data-state="saving"], [data-state="pending"]) {
+  border-color: #b88324;
+}
+.profile {
+  width: min(450px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 20px;
+  padding: clamp(18px, 4vw, 30px);
+  box-shadow: 0 18px 60px #15393730;
+  overflow-wrap: anywhere;
+}
+.profile::backdrop {
+  background: #112d3580;
+}
+.profile header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.profile header button,
+.profile button:not(.primary, .plain) {
+  background: none;
+  border: none;
+  color: var(--teal);
+  font-weight: 650;
+  padding: 6px 0;
+}
+.profile header button {
+  font-size: 24px;
+  line-height: 1;
+}
+.profile h2,
+.profile h3 {
+  margin: 0;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+.profile p {
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 15px;
+  margin: 12px 0 18px;
+}
+.profile #account-status {
+  font-size: 14px;
+  color: var(--teal);
+  background: #e7f3e9;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+.profile form,
+.profile label {
+  display: grid;
+  gap: 10px;
+}
+.profile label {
+  font-weight: 650;
+  color: var(--ink);
+}
+.profile input {
+  border: 1px solid #b8c7c2;
+  padding: 10px 12px;
+  border-radius: 9px;
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+}
+.profile .primary {
+  width: 100%;
+  justify-content: center;
+  padding: 12px;
+}
+.profile .copy,
+.profile .notice {
+  padding-top: 17px;
+  border-top: 1px solid var(--edge);
+  margin-top: 18px;
+}
+.profile .notice {
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.profile [role="alert"] {
+  color: #9b412b;
+}
+.profile p:empty {
+  display: none;
+}
+@media (max-width: 1150px) {
+  .top-inner:has(.account-button) {
+    flex-wrap: wrap;
+    padding-block: 9px;
+  }
+  .top-inner:has(.account-button) #nav {
+    order: 3;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 580px) {
+  .account-button span {
+    display: none;
+  }
+  .account-button {
+    padding: 6px;
+  }
+  .top-inner:has(.account-button) .brand b {
+    display: none;
+  }
+}
+@media (max-width: 390px) {
+  .top-inner:has(.account-button) .brand {
+    font-size: 14px;
+  }
+  .top-inner:has(.account-button) .language button {
+    padding: 4px 6px;
+  }
+}
