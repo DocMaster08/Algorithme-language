@@ -1,4 +1,4 @@
-import { saveValue, readValue } from "./storage.js";
+import { progressStore, saveValue, readValue } from "./storage.js";
 import { splitDeclarations } from "@algo/core";
 import { restoreDraft, type Draft } from "../learn/basics/projects.js";
 import type { Challenge } from "./model.js";
@@ -69,7 +69,7 @@ function read(id: string): unknown {
     return JSON.parse(
       (id.startsWith("local.")
         ? readValue(progressPrefix + id)
-        : localStorage.getItem(progressPrefix + id)) ?? "null",
+        : progressStore.getItem(progressPrefix + id)) ?? "null",
     );
   } catch {
     /* Malformed or unavailable storage. */
@@ -100,7 +100,7 @@ export function save(p: Challenge) {
   try {
     if (p.localExercise)
       saveValue(progressPrefix + p.id, JSON.stringify(entry(p)));
-    else localStorage.setItem(progressPrefix + p.id, JSON.stringify(entry(p)));
+    else progressStore.setItem(progressPrefix + p.id, JSON.stringify(entry(p)));
     return true;
   } catch {
     return false;

@@ -47,14 +47,21 @@ export async function generate(
   const body = local
     ? providerRequest(provider, data)
     : serverInput(provider, data);
-  const timeout = AbortSignal.timeout(local ? 600000 : 55000);
+  const timeout = AbortSignal.timeout(local ? 600000 : 65000);
   let response: Response;
   try {
+    const token =
+      !local && import.meta.env.VITE_SUPABASE_URL
+        ? await (await import("../src/account/client.js")).accessToken()
+        : undefined;
     response = await fetch(url, {
       method: "POST",
       signal: AbortSignal.any([signal, timeout]),
       redirect: "error",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { authorization: "Bearer " + token } : {}),
+      },
       body: JSON.stringify(body),
     });
   } catch {
@@ -63,6 +70,8 @@ export async function generate(
   const reply = await response.json().catch(() => null);
   if (!response.ok) {
     if (local) throw Error("local");
+    if (response.status === 401) throw Error("signin");
+    if (reply?.error === "busy") throw Error("busy");
     if (response.status === 429) throw Error("quota");
     if (response.status === 503) throw Error("disabled");
     if (reply?.error === "size") throw Error("large");

@@ -27,6 +27,10 @@
     </header>
     <main id="app" class="basics challenges"></main>
     <dialog id="guide" aria-labelledby="guide-title"></dialog>
-    <script type="module" src="/src/features/challenges/main.ts"></script>
+    <script type="module">
+      import { boot } from "/src/account/client.ts";
+      await boot();
+      await import("/src/features/challenges/main.ts");
+    </script>
   </body>
 </html>

@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { createHandler } from "./api/exercises.js";
+import { createHandler, accountConfig } from "./api/exercises.js";
 import {
   defineConfig,
   loadEnv,
@@ -11,10 +11,12 @@ function attachAssistant(server: ViteDevServer | PreviewServer, dev = false) {
   const env = loadEnv(server.config.mode, server.config.envDir, [
     "GROQ_API_KEY",
     "GEMINI_API_KEY",
+    "VITE_SUPABASE_",
   ]);
   const handler = createHandler(
     env.GROQ_API_KEY?.trim(),
     dev ? env.GEMINI_API_KEY?.trim() : undefined,
+    accountConfig(env),
   );
   server.middlewares.use("/api/exercises", (req, res, next) => {
     handler(req, res).catch(next);

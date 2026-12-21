@@ -1,3 +1,4 @@
+import { progressStore } from "../challenges/storage.js";
 import { initialLine, type SecondValue } from "./search.js";
 import type { Language } from "../../editor/text.js";
 
@@ -25,10 +26,10 @@ export function fresh(language: Language): Progress {
 export function restore(): Progress {
   const state = fresh("en");
   try {
-    const raw = localStorage.getItem(key);
+    const raw = progressStore.getItem(key);
     if (!raw) {
       const old = JSON.parse(
-        localStorage.getItem("algo.learn.first-programs.v1") ?? "null",
+        progressStore.getItem("algo.learn.first-programs.v1") ?? "null",
       );
       return fresh(old?.language === "fr" ? "fr" : "en");
     }
@@ -50,7 +51,7 @@ export function restore(): Progress {
 }
 export function save(state: Progress) {
   try {
-    localStorage.setItem(key, JSON.stringify(state));
+    progressStore.setItem(key, JSON.stringify(state));
   } catch {
     /* Keep playing in memory. */
   }
