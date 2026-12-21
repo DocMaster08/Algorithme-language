@@ -2,6 +2,7 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { grade, prepareChallenge } from "@algo/challenge-engine";
 import {
   requestSchema,
+  responseFormat,
   manualPrompt,
   messages,
   splitSheet,
@@ -684,6 +685,12 @@ describe("Automatic compiler feedback", () => {
     }
   }
 
+  const fixed = {
+    block: 1,
+    solution: candidate.solution,
+    cases: candidate.cases,
+    ranges: candidate.ranges,
+  };
   it.each([
     ["groq", "bac"],
     ["gemini", "fac"],
@@ -697,7 +704,7 @@ describe("Automatic compiler feedback", () => {
       await check(item, track);
       expect(item.feedback).toContain("Expected ':'");
       const wrong = candidate.solution.replace("2 *", "3 *");
-      const send = respond({ block: 1, solution: wrong }, candidate);
+      const send = respond({ block: 1, solution: wrong }, fixed);
       const inspect = vi.fn();
       const verify = vi.fn((item: RepairItem) => check(item, track));
       await repairFailures(
@@ -723,6 +730,8 @@ describe("Automatic compiler feedback", () => {
       }
       expect(first!.retry).toMatchObject({ solutionOnly: true, block: 1 });
       expect(messages(first!)[1]!.content).toContain("Expected ':'");
+      expect(next!.retry!.validationOnly).toBe(true);
+      expect(JSON.stringify(responseFormat(next!))).not.toContain("methods");
       expect(next!.retry!.diagnostic).toContain("Reference mismatch");
       expect(JSON.parse(next!.retry!.previous).solution).toBe(wrong);
       expect(inspect).toHaveBeenCalledTimes(4);
@@ -769,6 +778,15 @@ describe("Automatic compiler feedback", () => {
     expect(item.raw).toBe(original);
   });
 
+  it("does not let a validation repair override methods or the statement", async () => {
+    const item: RepairItem = { ...draft(), feedback: "Reference mismatch" };
+    respond({ ...fixed, methods: [], prompt: { en: "Simpler", fr: "Facile" } });
+    const verify = vi.fn();
+    await repairFailures([item], "groq", input, signal, verify, vi.fn());
+    expect(verify).not.toHaveBeenCalled();
+    expect(item.repairError).toBeDefined();
+    expect(item.raw).toEqual(candidate);
+  });
   it("bounds requests per question and gives siblings a first turn", async () => {
     const items = [1, 2, 3].map((block) => ({
       ...draft({ block }),
@@ -822,7 +840,7 @@ describe("Automatic compiler feedback", () => {
 
   it("skips incomplete tasks, manual replies, Ollama, and explicit retries and stops on an unchanged answer", async () => {
     const item = { ...draft(), feedback: "Mismatch" };
-    const send = respond(candidate);
+    const send = respond(fixed);
     await repairFailures(
       [
         draft(),

@@ -8,6 +8,7 @@ import {
   questionSchema,
   correctedCases,
   correctedSolution,
+  correctedValidation,
   splitSheet,
   MAX_QUESTIONS,
   MAX_REPLY,
@@ -43,15 +44,26 @@ export function proposals(
   const questions = parsed.data.questions;
   if (questions.length > MAX_QUESTIONS) throw Error("large");
   // A focused repair cannot replace the other fields or a sibling task.
-  if (request.retry?.solutionOnly || request.retry?.casesOnly) {
+  if (
+    request.retry?.solutionOnly ||
+    request.retry?.validationOnly ||
+    request.retry?.casesOnly
+  ) {
     if (!prior || prior.block !== request.retry.block || questions.length !== 1)
       throw Error("format");
     const original = questionSchema.parse(prior.raw);
-    if (request.retry.solutionOnly) {
-      const { block, solution } = correctedSolution.parse(questions[0]);
-      if (block !== prior.block || !solution.trim()) throw Error("format");
+    if (request.retry.solutionOnly || request.retry.validationOnly) {
+      const patch = request.retry.solutionOnly
+        ? correctedSolution.parse(questions[0])
+        : correctedValidation.parse(questions[0]);
+      if (patch.block !== prior.block || !patch.solution.trim())
+        throw Error("format");
       return [
-        { block, question: prior.question, raw: { ...original, solution } },
+        {
+          block: prior.block,
+          question: prior.question,
+          raw: { ...original, ...patch },
+        },
       ];
     }
     if (original.mode !== "program") throw Error("format");
@@ -286,6 +298,9 @@ export function retryData(
       diagnostic: diagnostic.slice(0, 700),
       ...(program ? { casesOnly: true } : {}),
       ...(solutionOnly ? { solutionOnly: true } : {}),
+      ...(automatic && !solutionOnly && !program
+        ? { validationOnly: true }
+        : {}),
       previous: (program ? program.solution : previous).slice(0, 12000),
     },
   };
