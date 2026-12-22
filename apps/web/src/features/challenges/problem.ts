@@ -1,3 +1,4 @@
+import { isPublic } from "./community-api.js";
 import { attachHistory } from "./history.js";
 import { loadLibrary, type Sheet } from "./library.js";
 import { routineTask } from "./routine-task.js";
@@ -51,10 +52,14 @@ export function problem(
   const attempt = activeWork(progress, plan?.starter, p.cases[0]![0]);
   const routine = progress.mode === "routine" ? plan : undefined;
   const [input, output] = p.cases[0]!;
-  const back = p.localExercise
-    ? t("My exercises", "Mes exercices")
-    : t("All challenges", "Tous les défis");
-  const backUrl = "#" + p.track + (p.localExercise ? "/library" : "");
+  const shared = isPublic(p.id);
+  const back = shared
+    ? t("Community", "Communauté")
+    : p.localExercise
+      ? t("My exercises", "Mes exercices")
+      : t("All challenges", "Tous les défis");
+  const backUrl =
+    "#" + p.track + (shared ? "/community" : p.localExercise ? "/library" : "");
   document.title = local(p.title) + " · Algorithme";
   root.innerHTML = `<div class="crumb-line"><a href="${backUrl}">← ${back}</a>
  <a href="./learn.html#read/${c.number}">${level} · ${c.part}. ${local(c.title)} →</a></div>
@@ -93,7 +98,7 @@ export function problem(
  <button class="primary" value="show">${t("Show solution", "Voir la solution")}</button></div>
  </form></dialog>`;
   let sheet: Sheet | undefined;
-  if (p.localExercise) {
+  if (p.localExercise && !shared) {
     try {
       sheet = loadLibrary([]).sheets.find(
         (s) => s.created && s.items.some((item) => item.id === p.id),
@@ -148,6 +153,11 @@ export function problem(
           )
         : guidance.textContent);
   }
+  if (shared && p.localExercise?.contract)
+    root.querySelector(".io-guide")!.textContent = t(
+      "Complete the routine with the supplied signature. Change the call in Input to try your own example.",
+      "Complète le module en gardant sa signature. Modifie l’appel dans les entrées pour essayer ton propre exemple.",
+    );
   root.querySelector("h1")!.textContent = local(p.title);
   root.querySelector("#prompt")!.textContent = local(p.prompt);
   for (const button of root.querySelectorAll<HTMLButtonElement>(
@@ -245,15 +255,16 @@ export function problem(
             "Run with your input, then check all cases. Checks include output and method.",
             "Teste tes entrées puis vérifie tous les cas. Les tests vérifient la sortie et la méthode.",
           ],
-      success: p.localExercise
-        ? [
-            "All local checks passed. This is a provisional result.",
-            "Tous les tests locaux sont réussis. Ce résultat est provisoire.",
-          ]
-        : [
-            "All cases passed. Challenge solved!",
-            "Tous les tests sont réussis. Défi validé !",
-          ],
+      success:
+        p.localExercise && !shared
+          ? [
+              "All local checks passed. This is a provisional result.",
+              "Tous les tests locaux sont réussis. Ce résultat est provisoire.",
+            ]
+          : [
+              "All cases passed. Challenge solved!",
+              "Tous les tests sont réussis. Défi validé !",
+            ],
     },
   });
 }

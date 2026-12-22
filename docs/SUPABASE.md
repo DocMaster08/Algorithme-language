@@ -13,6 +13,8 @@ Supabase is optional. With both settings absent, guest mode and the existing hos
 
 5. Copy **Project URL** and **Publishable key** from **Connect** or **Project Settings → API Keys**. Use the `sb_publishable_…` key. The browser and server use only public connection settings. Keep all secret, service role and database credentials out of Vite, Git and browser code.
 
+For the shared challenge library, also [apply the community migration and grant moderator access](COMMUNITY.md).
+
 ## Configure the app
 
 In **Vercel → Project → Settings → Environment Variables**, set both variables for Production and redeploy the latest commit. Use an isolated Supabase project if you enable Preview. Vite embeds these settings at build time. Changing them requires a new deployment. The same values must also be available to the Vercel function.

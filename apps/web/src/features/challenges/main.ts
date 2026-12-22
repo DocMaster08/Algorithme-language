@@ -1,3 +1,7 @@
+import { configured, user } from "../../account/client.js";
+import { communityLink, sections, showCommunity } from "./community-view.js";
+import { isPublic, openPublic } from "./community-api.js";
+import { action, reportChallenge, requestPublication } from "./publication.js";
 import { startLibrary } from "./storage.js";
 import { mountNavigation } from "../learn/navigation.js";
 import { t, local } from "../learn/journal.js";
@@ -13,6 +17,7 @@ import "../learn/basics/basics.css";
 import "../learn/basics/conditions.css";
 import "../learn/basics/loops.css";
 import "./style.css";
+import "./community.css";
 
 const root = document.querySelector<HTMLElement>("#app")!;
 const tracks = { course: "3ème SI", bac: "4ème SI · Bac", fac: "Faculté · V2" };
@@ -123,6 +128,8 @@ function listing() {
  <div class="results-bar"><span id="count" role="status"></span><a id="local-exercises" href="#${track}/library">${t("My exercises", "Mes exercices")} →</a><button class="primary" id="paste-exercise">${t("Paste exercise", "Coller un exercice")} <span>${t("AI", "IA")}</span></button><button id="clear" hidden>${t("Clear filters", "Effacer les filtres")}</button></div>
  <div id="results"></div>`;
   bindPaste();
+  if (configured)
+    root.querySelector("#local-exercises")!.before(communityLink(track));
   const clear = root.querySelector<HTMLButtonElement>("#clear")!;
   const update = () => {
     const { chapter, progress, difficulty, query } = filters;
@@ -182,6 +189,17 @@ async function render() {
     localStorage.setItem(key, track);
   } catch {}
   const active = (controller = new AbortController());
+  if (configured && id && Object.hasOwn(sections, id)) {
+    await showCommunity(
+      root,
+      track,
+      id as keyof typeof sections,
+      active.signal,
+      render,
+      tracks,
+    );
+    return;
+  }
   if (id === "library") {
     showLibrary(
       root,
@@ -196,6 +214,25 @@ async function render() {
     return;
   }
   let p = catalog.find((p) => p.track === track && p.id === id);
+  if (configured && id && isPublic(id)) {
+    root.textContent = t(
+      "Checking community challenge…",
+      "Vérification du défi…",
+    );
+    try {
+      p = await openPublic(id, active.signal);
+      if (active.signal.aborted) return;
+      if (!p || p.track !== track) throw Error("track");
+    } catch {
+      if (active.signal.aborted) return;
+      root.textContent = t(
+        "This challenge is unavailable or no longer published. ",
+        "Ce défi est indisponible ou a été retiré. ",
+      );
+      root.append(communityLink(track));
+      return;
+    }
+  }
   if (id?.startsWith("local.")) {
     root.textContent = t(
       "Opening local exercise…",
@@ -217,16 +254,37 @@ async function render() {
     listing();
     return;
   }
-  if (p.localExercise) rememberOpened(p.id);
+  if (p.id.startsWith("local.")) rememberOpened(p.id);
   problem(
     root,
     p,
     controller.signal,
-    p.localExercise ? t("Local exercise", "Exercice local") : origin(p),
+    isPublic(p.id)
+      ? t("Community", "Communauté")
+      : p.localExercise
+        ? t("Local exercise", "Exercice local")
+        : origin(p),
     badge(p),
     tracks[track],
     render,
   );
+  if (configured && user) {
+    const challenge = p;
+    const localDefinition = p.id.startsWith("local.")
+      ? p.localExercise?.definition
+      : undefined;
+    const tool = localDefinition
+      ? action(t("Propose this challenge", "Proposer ce défi"), () =>
+          requestPublication(root, localDefinition, () => {
+            location.hash = track + "/requests";
+          }),
+        )
+      : action(t("Report an issue", "Signaler un problème"), () =>
+          reportChallenge(root, challenge.track, challenge.id),
+        );
+    tool.className = "community-tool";
+    root.querySelector(".reveal")!.after(tool);
+  }
 }
 
 await startLibrary();
