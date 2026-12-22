@@ -1,3 +1,4 @@
+import { t } from "../learn/journal.js";
 export function routineExamples(school: boolean) {
   const start = school ? 0 : 1;
   const end = (name: string) => (school ? name + " - 1" : name);
@@ -14,7 +15,7 @@ Début
 Fin`;
   return [
     {
-      title: "Sum & swap",
+      title: t("Sum & swap", "Somme et permutation"),
       filename: "somme.algo",
       input: "",
       source: `${vector}
@@ -33,7 +34,7 @@ Fin
 ${swap}`,
     },
     {
-      title: "Reverse an array",
+      title: t("Reverse an array", "Inverser un tableau"),
       filename: "inverser.algo",
       input: "",
       source: `${vector}
@@ -55,7 +56,7 @@ Fin`,
       target: "Inverser",
     },
     {
-      title: "Matrix sum",
+      title: t("Matrix sum", "Somme d’une matrice"),
       filename: "matrice.algo",
       input: "",
       source: `Type
@@ -75,7 +76,7 @@ Début
 Fin`,
     },
     {
-      title: "Factorial",
+      title: t("Factorial", "Factorielle"),
       filename: "factorielle.algo",
       input: "",
       source: `Fonction Factorielle(N: Entier): Entier
@@ -88,7 +89,7 @@ Début
 Fin`,
     },
     {
-      title: "Student record",
+      title: t("Student record", "Fiche élève"),
       filename: "eleve.algo",
       input: "",
       source: `Type
@@ -106,7 +107,7 @@ Début
 Fin`,
     },
     {
-      title: "Allocate a pointer",
+      title: t("Allocate a pointer", "Allouer un pointeur"),
       filename: "pointeur.algo",
       input: "",
       source: `Procédure Incrementer(${ref}p: ^Entier)
@@ -119,7 +120,7 @@ Début
 Fin`,
     },
     {
-      title: "Linked list",
+      title: t("Linked list", "Liste chaînée"),
       filename: "liste.algo",
       input: "",
       source: `Type
@@ -151,7 +152,7 @@ Début
 Fin`,
     },
     {
-      title: "Dynamic array",
+      title: t("Dynamic array", "Tableau dynamique"),
       filename: "dynamique.algo",
       input: "",
       source: `Procédure Doubler(${ref}T: ^Tableau de Entier, N: Entier)
@@ -164,7 +165,7 @@ Début
 Fin`,
     },
     {
-      title: "Read a text file",
+      title: t("Read a text file", "Lire un fichier texte"),
       filename: "lignes.algo",
       input: "",
       source: `Fonction Lignes(f: Fichier Texte): Entier
@@ -182,7 +183,7 @@ Début
 Fin`,
     },
     {
-      title: "File of records",
+      title: t("File of records", "Fichier d’enregistrements"),
       filename: "catalogue.algo",
       input: "",
       source: `Type
@@ -206,6 +207,11 @@ Début
 Fin`,
     },
 
-    { title: "Blank editor", filename: "routines.algo", input: "", source: "" },
+    {
+      title: t("Blank editor", "Éditeur vide"),
+      filename: "routines.algo",
+      input: "",
+      source: "",
+    },
   ];
 }

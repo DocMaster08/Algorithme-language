@@ -1,6 +1,5 @@
-import { communityLink } from "./community-view.js";
 import { action, requestPublication } from "./publication.js";
-import { configured, user } from "../../account/client.js";
+import { user } from "../../account/client.js";
 import { collectionTools } from "./collections-view.js";
 import { chapters, type Track } from "../learn/basics/course.js";
 import { t, local, journal } from "../learn/journal.js";
@@ -64,11 +63,7 @@ export function showLibrary(
   }
   const { sheets, items, resume } = library;
   const done = items.filter((i) => i.status === "solved").length;
-  root.innerHTML = `<div class="crumb-line library-tools">
-  <a href="#${track}">← ${t("All challenges", "Tous les défis")}</a>
-  <div><button class="plain" id="import-local">${t("Import JSON", "Importer un JSON")}</button>
-  <button class="primary" id="paste-exercise">${t("Paste exercise", "Coller un exercice")} <span>${t("AI", "IA")}</span></button></div></div>
-  <header class="challenge-hero library-hero">
+  root.innerHTML = `<header class="challenge-hero library-hero">
   <div><h1 tabindex="-1">${name}</h1>
   <p>${user ? t("Private to your account. Results stay separate from your catalog score.", "Privés dans ton compte. Les résultats restent séparés de ton score du catalogue.") : t("Saved in this browser. Local results stay separate from your catalog score.", "Enregistrés dans ce navigateur. Les résultats locaux restent séparés du score du catalogue.")}</p></div>
   <div class="score"><strong>${done} <span>/ ${items.length}</span></strong>${t("passed", "réussis")}<progress value="${done}" max="${items.length || 1}" aria-label="${t("Passed locally", "Réussis en local")}"></progress></div>
@@ -91,12 +86,6 @@ export function showLibrary(
   <div class="results-bar"><span id="count" role="status"></span><button id="clear" hidden>${t("Clear filters", "Effacer les filtres")}</button></div>
   <div id="results"></div></section>`;
   const find = (s: string) => root.querySelector<HTMLElement>(s)!;
-  if (configured) {
-    const tools = find(".library-tools");
-    tools.append(communityLink(track));
-    if (user) tools.append(communityLink(track, "requests"));
-  }
-  find("#import-local").onclick = () => openImport(root);
   const tools = collectionTools(
     root,
     track,
@@ -107,6 +96,11 @@ export function showLibrary(
     },
     signal,
   );
+  const importButton = action(t("Import JSON", "Importer un JSON"), () =>
+    openImport(root),
+  );
+  importButton.id = "import-local";
+  find(".collection-tools").prepend(importButton);
   if (!items.length) {
     find(".library-list").innerHTML =
       `<div class="library-empty"><h2>${t("Save your first exercise", "Enregistre ton premier exercice")}</h2><p>${t("Paste an exercise to generate a set, or open Import JSON to try a built-in example. Each question appears here once it passes the checks.", "Colle un énoncé pour créer une série, ou choisis Importer un JSON pour essayer un exemple. Chaque question apparaît ici après validation.")}</p></div>`;

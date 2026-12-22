@@ -37,7 +37,7 @@ export function mountWorkspace(
   },
 ) {
   container.innerHTML = markup;
-  const text = editorText[options.language];
+  let text = editorText[options.language];
   const listeners = new AbortController();
   const { signal } = listeners;
   const runLabel = runButton.querySelector("[data-run-label]")!;
@@ -59,23 +59,42 @@ export function mountWorkspace(
   const status = container.querySelector<HTMLElement>("#status")!;
   const statusText = container.querySelector("#status-text")!;
 
-  container
-    .querySelector(".editor-panel")!
-    .setAttribute("aria-label", text.sourceLabel);
-  source.setAttribute("aria-label", text.sourceLabel);
-  outputBody.setAttribute("aria-label", text.outputLabel);
-  container.querySelector("#output-title span:last-child")!.textContent =
-    text.output;
-  container.querySelector("#input-title span:last-child")!.textContent =
-    text.input;
-  container.querySelector("label[for=stdin]")!.textContent = text.inputLabel;
-  container.querySelector("#input-help")!.textContent = text.inputHelp;
-  stdin.placeholder = text.placeholder;
-  clearButton.textContent = text.clear;
-
-  container.querySelector("#editor-keys")!.textContent = text.keyboard;
   const jump = container.querySelector<HTMLButtonElement>("#jump-error")!;
-  jump.textContent = text.jump;
+  function translate(language: Language) {
+    const previous = text;
+    options.language = language;
+    text = editorText[language];
+    container
+      .querySelector(".editor-panel")!
+      .setAttribute("aria-label", text.sourceLabel);
+    source.setAttribute("aria-label", text.sourceLabel);
+    outputBody.setAttribute("aria-label", text.outputLabel);
+    container.querySelector("#output-title span:last-child")!.textContent =
+      text.output;
+    container.querySelector("#input-title span:last-child")!.textContent =
+      text.input;
+    container.querySelector("label[for=stdin]")!.textContent = text.inputLabel;
+    container.querySelector("#input-help")!.textContent = text.inputHelp;
+    stdin.placeholder = text.placeholder;
+    clearButton.textContent = text.clear;
+
+    container.querySelector("#editor-keys")!.textContent = text.keyboard;
+    jump.textContent = text.jump;
+    runLabel.textContent =
+      runButton.dataset.running === "true" ? text.stop : text.run;
+    for (const key of ["ready", "running", "stopped", "error"] as const)
+      if (statusText.textContent === previous[key])
+        statusText.textContent = text[key];
+    for (const key of [
+      "empty",
+      "noOutput",
+      "stoppedOutput",
+      "runningOutput",
+    ] as const)
+      if (emptyOutput.textContent === previous[key])
+        emptyOutput.textContent = text[key];
+    updatePosition();
+  }
   let issue: SourceSpan | undefined;
   let releaseTab = false;
   let cancelExecution: (() => void) | undefined;
@@ -424,7 +443,9 @@ export function mountWorkspace(
     { signal },
   );
 
+  translate(options.language);
   return {
+    translate,
     load,
     getDraft,
     stop: stopRun,

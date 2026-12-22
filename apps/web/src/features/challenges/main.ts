@@ -1,7 +1,19 @@
 import { configured, user } from "../../account/client.js";
 import { communityLink, sections, showCommunity } from "./community-view.js";
-import { isPublic, openPublic } from "./community-api.js";
-import { action, reportChallenge, requestPublication } from "./publication.js";
+import {
+  isPublic,
+  openPublic,
+  publications,
+  publicId,
+  type Summary,
+} from "./community-api.js";
+import {
+  action,
+  el,
+  reviewPublication,
+  reportChallenge,
+  requestPublication,
+} from "./publication.js";
 import { startLibrary } from "./storage.js";
 import { mountNavigation } from "../learn/navigation.js";
 import { t, local } from "../learn/journal.js";
@@ -10,7 +22,7 @@ import { restoreLocal } from "./local.js";
 import { showLibrary } from "./library-view.js";
 import { rememberOpened, searchable } from "./library.js";
 import { catalog } from "./catalog.js";
-import { entry, state } from "./progress.js";
+import { savedState } from "./progress.js";
 import type { Challenge } from "./model.js";
 import { problem } from "./problem.js";
 import "../learn/basics/basics.css";
@@ -56,62 +68,117 @@ function origin(p: Challenge) {
       .replace("Piles", t("Stacks", "Piles")) || t("Original", "Inédit")
   );
 }
-function badge(p: Challenge) {
+function badge(p: Pick<Challenge, "difficulty">) {
   return `<span class="difficulty d${p.difficulty}"><svg width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path d="M2 13V9M7 13V5M12 13V1"/></svg>${difficulties()[p.difficulty]}</span>`;
 }
 
-function row(p: Challenge) {
-  const status = state(entry(p));
-  return `<a class="challenge-row ${status}" href="#${track}/${p.id}">
- <span class="row-name"><i aria-hidden="true">${status === "solved" ? "✓" : ""}</i><strong>${local(p.title)}</strong></span>
- <span class="row-origin">${origin(p)}</span>${badge(p)}
- <span class="row-status">${states()[status]}</span><span class="go" aria-hidden="true">→</span></a>`;
-}
+type Source = "all" | "official" | "community";
+let lastSource: Source = "all";
 const blank = () => ({ query: "", chapter: "", difficulty: "", progress: "" });
 let filters = blank();
-function bindPaste() {
-  root.querySelector<HTMLButtonElement>("#paste-exercise")!.onclick = async (
-    event,
-  ) => {
-    const button = event.currentTarget as HTMLButtonElement;
-    button.disabled = true;
-    try {
-      const { openAssistant } = await import("./assistant.js");
-      if (button.isConnected) {
-        const dialog = openAssistant(root, track);
-        dialog.addEventListener(
-          "close",
-          () => {
-            if (
-              button.isConnected &&
-              location.hash === "#" + track + "/library"
-            )
-              render();
-          },
-          { once: true },
-        );
-      }
-    } finally {
-      button.disabled = false;
-    }
-  };
+
+async function paste(text = "") {
+  const button = root.querySelector<HTMLButtonElement>("#paste-exercise");
+  if (!button || button.disabled || document.querySelector("dialog[open]"))
+    return;
+  button.disabled = true;
+  try {
+    const { openAssistant } = await import("./assistant.js");
+    if (!button.isConnected || document.querySelector("dialog[open]")) return;
+    const dialog = openAssistant(root, track, undefined, text);
+    dialog.addEventListener(
+      "close",
+      () => {
+        if (button.isConnected && location.hash === "#" + track + "/library")
+          render();
+      },
+      { once: true },
+    );
+  } catch {
+    if (button.isConnected)
+      alert(
+        t(
+          "Could not open the assistant. Check your connection and try again.",
+          "Impossible d’ouvrir l’assistant. Vérifie ta connexion et réessaie.",
+        ),
+      );
+  } finally {
+    button.disabled = false;
+  }
 }
-function listing() {
-  const list = catalog.filter((p) => p.track === track);
+function toolbar(current: "explore" | "library" | "requests") {
+  const nav = el("nav", "", "challenge-nav");
+  nav.ariaLabel = t("Challenge sections", "Sections des défis");
+  for (const [key, label] of [
+    ["explore", t("Explore", "Explorer")],
+    ["library", t("My exercises", "Mes exercices")],
+    ["requests", t("My requests", "Mes demandes")],
+  ] as const) {
+    if (key === "requests" && !user) continue;
+    const a = el("a", label);
+    a.href = "#" + track + (key === "explore" ? "" : "/" + key);
+    if (key === current) a.setAttribute("aria-current", "page");
+    nav.append(a);
+  }
+  const button = action(
+    t("Paste exercise", "Coller un exercice"),
+    () => paste(),
+    "primary",
+  );
+  button.id = "paste-exercise";
+  button.title = t(
+    "You can also paste anywhere on this list with Ctrl+V or ⌘V.",
+    "Tu peux aussi coller sur la liste avec Ctrl+V ou ⌘V.",
+  );
+  button.prepend(el("b", "+"));
+  const shortcut = el("kbd", /Mac/.test(navigator.platform) ? "⌘ V" : "Ctrl V");
+  shortcut.ariaHidden = "true";
+  button.append(shortcut);
+  nav.append(button);
+  root.prepend(nav);
+}
+document.addEventListener("paste", (event) => {
+  if (
+    event.defaultPrevented ||
+    document.querySelector("dialog[open]") ||
+    !root.querySelector("#paste-exercise") ||
+    (event.target instanceof Element &&
+      event.target.closest("input,textarea,select,[contenteditable]"))
+  )
+    return;
+  const text = event.clipboardData?.getData("text/plain");
+  if (text?.trim()) {
+    event.preventDefault();
+    void paste(text);
+  }
+});
+
+function listing(signal: AbortSignal, id?: string) {
+  const source =
+    configured && id === "community"
+      ? "community"
+      : id === "official"
+        ? "official"
+        : "all";
+  lastSource = source;
   const groups = chapters.filter((c) => c.track === track);
-  const done = list.filter((p) => entry(p).completed).length;
+  const official = catalog.filter((p) => p.track === track);
+  let shared: Summary[] = [],
+    moderator = false,
+    loading = configured,
+    offline = false;
   document.title = name() + " · " + tracks[track] + " · Algorithme";
   root.innerHTML = `<header class="challenge-hero">
  <div><h1 tabindex="-1">${name()}</h1>
- <p>${t("Choose a challenge. Your solution needs to pass both the output and method checks.", "Choisis un défi. Ta solution doit respecter les résultats attendus et la méthode demandée.")}</p></div>
- <div class="score"><strong>${done} <span>/ ${list.length}</span></strong> ${t("solved", "résolus")}
- <progress value="${done}" max="${list.length}" aria-label="${t("Solved", "Résolus")}"></progress></div></header>
+ <p>${t("Choose a chapter or search for a problem. Pass the test cases and use the required method to solve it.", "Choisis un chapitre ou cherche un problème. Réussis les tests en utilisant la méthode demandée.")}</p></div>
+ <div class="score"><strong></strong> ${t("solved", "résolus")}
+ <progress aria-label="${t("Solved", "Résolus")}"></progress></div></header>
  <nav class="tracks" aria-label="${t("Study level", "Cursus")}">${Object.entries(
    tracks,
  )
    .map(
-     ([id, label]) =>
-       `<a ${id === track ? 'aria-current="page"' : ""} href="#${id}">${label} <span>${catalog.filter((p) => p.track === id).length}</span></a>`,
+     ([key, label]) =>
+       `<a data-track="${key}" ${key === track ? 'aria-current="page"' : ""} href="#${key}${source === "all" ? "" : "/" + source}">${label} <span></span></a>`,
    )
    .join("")}</nav>
  <div class="filters">
@@ -123,24 +190,75 @@ function listing() {
  <select id="progress" aria-label="${t("Progress", "Progression")}"><option value="">${t("All statuses", "Tous les statuts")}</option>${Object.entries(
    states(),
  )
-   .map(([id, label]) => `<option value="${id}">${label}</option>`)
-   .join("")}</select></div>
- <div class="results-bar"><span id="count" role="status"></span><a id="local-exercises" href="#${track}/library">${t("My exercises", "Mes exercices")} →</a><button class="primary" id="paste-exercise">${t("Paste exercise", "Coller un exercice")} <span>${t("AI", "IA")}</span></button><button id="clear" hidden>${t("Clear filters", "Effacer les filtres")}</button></div>
+   .map(([key, label]) => `<option value="${key}">${label}</option>`)
+   .join("")}</select>
+ </div>
+ <div class="results-bar"><span id="count" role="status"></span><button id="clear" hidden>${t("Clear filters", "Effacer les filtres")}</button></div>
+ <div id="community-note" role="status"></div>
  <div id="results"></div>`;
-  bindPaste();
-  if (configured)
-    root.querySelector("#local-exercises")!.before(communityLink(track));
+  toolbar("explore");
+  const bar = root.querySelector(".results-bar")!;
+  if (configured) {
+    const options = el("nav", "", "source-picker");
+    options.ariaLabel = t("Challenge source", "Source des défis");
+    for (const [value, label] of [
+      ["all", t("All", "Tous")],
+      ["official", t("Official", "Officiels")],
+      ["community", t("Community", "Communauté")],
+    ] as const) {
+      const a = el("a", label);
+      a.href = "#" + track + (value === "all" ? "" : "/" + value);
+      if (value === source) a.setAttribute("aria-current", "page");
+      options.append(a);
+    }
+    bar.prepend(options);
+  }
   const clear = root.querySelector<HTMLButtonElement>("#clear")!;
-  const update = () => {
-    const { chapter, progress, difficulty, query } = filters;
-    const matching = list.filter(
-      (p) =>
+  const results = root.querySelector("#results")!;
+  const note = root.querySelector("#community-note")!;
+  function update() {
+    const counts = [...catalog, ...shared];
+    for (const a of root.querySelectorAll<HTMLAnchorElement>("[data-track]")) {
+      a.querySelector("span")!.textContent = String(
+        counts.filter(
+          (p) =>
+            p.track === a.dataset.track &&
+            (source === "all" || (source === "community") === "submitted" in p),
+        ).length,
+      );
+    }
+    const list = [
+      ...(source === "community" ? [] : official),
+      ...(source === "official" ? [] : shared.filter((p) => p.track === track)),
+    ];
+    const entries = list.map((item) => {
+      const remote = "submitted" in item;
+      const id = remote ? publicId(item.id) : item.id;
+      return {
+        item,
+        id,
+        status: savedState(id),
+        label: remote ? t("Community", "Communauté") : origin(item),
+      } as const;
+    });
+    const done = entries.filter((e) => e.status === "solved").length;
+    root.querySelector(".score strong")!.innerHTML =
+      done + " <span>/ " + list.length + "</span>";
+    const meter = root.querySelector("progress")!;
+    meter.max = list.length || 1;
+    meter.value = done;
+    const { chapter, difficulty, progress, query } = filters;
+    const term = searchable(query);
+    const matching = entries.filter(
+      ({ item: p, status, label }) =>
         (!chapter || String(p.part) === chapter) &&
-        (!progress || state(entry(p)) === progress) &&
+        (!progress || status === progress) &&
         (!difficulty || String(p.difficulty) === difficulty) &&
         searchable(
-          [...p.title, ...p.prompt, origin(p), p.origin].join(" "),
-        ).includes(searchable(query)),
+          [...p.title, ...p.prompt, label, "origin" in p ? p.origin : ""].join(
+            " ",
+          ),
+        ).includes(term),
     );
     clear.hidden = !Object.values(filters).some(Boolean);
     root.querySelector("#count")!.textContent =
@@ -148,59 +266,183 @@ function listing() {
       t(" of ", " sur ") +
       list.length +
       t(" challenges", " défis");
-    root.querySelector("#results")!.innerHTML =
-      groups
-        .map((c) => {
-          const items = matching.filter((p) => p.part === c.part);
-          if (!items.length) return "";
-          return `<section class="problem-set"><header><h2><span>${String(c.part).padStart(2, "0")}</span>${local(c.title)}</h2><a href="./learn.html#read/${c.number}">${t("Review chapter", "Revoir le chapitre")} →</a></header>
- <div>${items.map(row).join("")}</div></section>`;
-        })
-        .join("") ||
-      `<p>${t("No matches. Try another search or clear the filters.", "Aucun résultat. Modifie ta recherche ou efface les filtres.")}</p>`;
-  };
-  for (const key of Object.keys(filters) as (keyof typeof filters)[]) {
-    const el = root.querySelector<HTMLInputElement | HTMLSelectElement>(
+    note.replaceChildren();
+    if (configured && source !== "official") {
+      if (offline)
+        note.append(
+          el(
+            "span",
+            t(
+              "Community challenges are unavailable. Your saved work is safe.",
+              "Les défis de la communauté sont indisponibles. Ton travail est conservé.",
+            ),
+          ),
+          action(t("Retry", "Réessayer"), render),
+        );
+      else if (loading)
+        note.textContent = t(
+          "Loading community challenges…",
+          "Chargement des défis de la communauté…",
+        );
+      else if (moderator)
+        note.append(
+          communityLink(track, "moderation"),
+          communityLink(track, "reports"),
+        );
+    }
+    results.replaceChildren();
+    for (const c of groups) {
+      const items = matching.filter(({ item }) => item.part === c.part);
+      if (!items.length) continue;
+      const section = el("section", "", "problem-set");
+      section.innerHTML = `<header><h2><span>${String(c.part).padStart(2, "0")}</span>${local(c.title)}</h2><a href="./learn.html#read/${c.number}">${t("Review chapter", "Revoir le chapitre")} →</a></header>`;
+      const rows = el("div");
+      for (const { id, item, status, label } of items) {
+        const a = el("a", "", "challenge-row " + status);
+        a.href = "#" + track + "/" + id;
+        const title = el("span", "", "row-name");
+        title.append(
+          el("i", status === "solved" ? "✓" : ""),
+          el("strong", local(item.title)),
+        );
+        const remote = "submitted" in item;
+        if (remote)
+          title.append(
+            el("small", t("Community", "Communauté"), "shared-label"),
+          );
+        a.append(
+          title,
+          el(
+            "span",
+            remote
+              ? item.mode === "routine"
+                ? t("Routine", "Module")
+                : t("Program", "Programme")
+              : label,
+            "row-origin",
+          ),
+        );
+        a.insertAdjacentHTML("beforeend", badge(item));
+        a.append(
+          el("span", states()[status], "row-status"),
+          el("span", "→", "go"),
+        );
+        if (moderator && remote) {
+          const line = el("div", "", "managed-challenge");
+          line.append(
+            a,
+            action(
+              t("Manage", "Gérer"),
+              () => reviewPublication(root, item, true, render),
+              "community-tool",
+            ),
+          );
+          rows.append(line);
+        } else rows.append(a);
+      }
+      section.append(rows);
+      results.append(section);
+    }
+    if (!matching.length && source === "community" && !list.length) {
+      if (!offline && !loading) {
+        results.append(
+          el(
+            "p",
+            t(
+              "No community challenges for this level yet. Try another level or propose a saved exercise.",
+              "Aucun défi de la communauté pour ce cursus. Essaie un autre cursus ou propose un exercice enregistré.",
+            ),
+          ),
+        );
+        if (!user)
+          results.append(
+            action(
+              t("Sign in to contribute", "Se connecter pour contribuer"),
+              () =>
+                document
+                  .querySelector<HTMLButtonElement>(".account-button")
+                  ?.click(),
+            ),
+          );
+      }
+    } else if (!matching.length)
+      results.append(
+        el(
+          "p",
+          t(
+            "No matches. Try another search or clear the filters.",
+            "Aucun résultat. Modifie ta recherche ou efface les filtres.",
+          ),
+        ),
+      );
+  }
+  const keys = Object.keys(filters) as (keyof typeof filters)[];
+  for (const key of keys) {
+    const field = root.querySelector<HTMLInputElement | HTMLSelectElement>(
       "#" + key,
     )!;
-    el.value = filters[key];
-    el.oninput = () => {
-      filters[key] = el.value;
+    field.value = filters[key];
+    field.oninput = () => {
+      filters[key] = field.value;
       update();
     };
   }
   clear.onclick = () => {
     filters = blank();
-    listing();
+    for (const key of keys)
+      root.querySelector<HTMLInputElement | HTMLSelectElement>(
+        "#" + key,
+      )!.value = "";
+    update();
     root.querySelector<HTMLInputElement>("#query")!.focus();
   };
   update();
+  if (configured && source !== "official")
+    void publications("public", signal)
+      .then((result) => {
+        shared = result.items;
+        moderator = result.moderator;
+      })
+      .catch(() => {
+        offline = true;
+      })
+      .finally(() => {
+        loading = false;
+        if (!signal.aborted) update();
+      });
 }
 
 async function render() {
   controller?.abort();
   root.querySelector<HTMLDialogElement>("dialog.local-import")?.close();
-  const [level, id] = location.hash.slice(1).split("/");
+  const [level, id, requested] = location.hash.slice(1).split("/");
   if (!readTrack(level)) history.replaceState(null, "", "#" + track);
   const target = readTrack(level) ?? track;
-  if (target !== track) filters = blank();
+  if (target !== track) {
+    filters = blank();
+    lastSource = "all";
+  }
   track = target;
   try {
     localStorage.setItem(key, track);
   } catch {}
   const active = (controller = new AbortController());
   if (configured && id && Object.hasOwn(sections, id)) {
-    await showCommunity(
+    const pending = showCommunity(
       root,
       track,
       id as keyof typeof sections,
       active.signal,
       render,
       tracks,
+      requested,
     );
+    toolbar("requests");
+    await pending;
     return;
   }
   if (id === "library") {
+    lastSource = "all";
     showLibrary(
       root,
       track,
@@ -210,7 +452,13 @@ async function render() {
       render,
       active.signal,
     );
-    if (root.querySelector("#paste-exercise")) bindPaste();
+    toolbar("library");
+    return;
+  }
+  if (id === "paste" || level === "paste") {
+    history.replaceState(null, "", "#" + track + "/library");
+    await render();
+    root.querySelector<HTMLButtonElement>("#paste-exercise")?.click();
     return;
   }
   let p = catalog.find((p) => p.track === track && p.id === id);
@@ -245,13 +493,13 @@ async function render() {
         throw Error(t("Unknown exercise.", "Exercice inconnu."));
     } catch (e) {
       if (active.signal.aborted) return;
-      listing();
+      listing(active.signal);
       root.querySelector("#count")!.textContent = (e as Error).message;
       return;
     }
   }
   if (!p) {
-    listing();
+    listing(active.signal, id);
     return;
   }
   if (p.id.startsWith("local.")) rememberOpened(p.id);
@@ -267,6 +515,7 @@ async function render() {
     badge(p),
     tracks[track],
     render,
+    lastSource,
   );
   if (configured && user) {
     const challenge = p;

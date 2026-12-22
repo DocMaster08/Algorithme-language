@@ -196,3 +196,170 @@
     width: 100%;
   }
 }
+
+.challenge-nav {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.challenge-nav a {
+  font-weight: 650;
+  font-size: 15px;
+  padding: 10px 15px;
+  border-radius: 10px;
+}
+.challenge-nav a[aria-current],
+.source-picker a[aria-current] {
+  background: #144648;
+  color: white;
+}
+.challenge-nav a:not([aria-current]):hover,
+.source-picker a:not([aria-current]):hover {
+  background: #e5f1e9;
+  color: var(--teal);
+}
+.challenge-nav #paste-exercise {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+}
+.challenge-nav b {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+}
+.source-picker {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #e9eee8;
+  border: 1px solid var(--edge);
+  margin-right: auto;
+}
+.source-picker a {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 7px;
+}
+.shared-label {
+  font-size: 11px;
+  font-weight: 650;
+  border-radius: 6px;
+  color: #496397;
+  background: #e5effd;
+  padding: 4px 6px;
+  letter-spacing: 0;
+}
+#community-note:not(:empty) {
+  font-size: 14px;
+  margin-top: 10px;
+  color: var(--muted);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.community-tabs:empty {
+  display: none;
+}
+.request-head {
+  margin: 24px 0;
+}
+.request-head h1 {
+  margin: 0 0 6px;
+  font-size: 34px;
+  letter-spacing: -0.045em;
+}
+.request-head p {
+  margin: 0;
+  color: var(--muted);
+}
+@media (max-width: 780px) {
+  .challenge-nav a {
+    padding: 9px;
+    font-size: 14px;
+  }
+  .challenge-nav #paste-exercise {
+    padding: 9px;
+  }
+  .row-name:has(.shared-label) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 8px;
+  }
+  .shared-label {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+@media (max-width: 650px) {
+  .challenge-nav:has(a:nth-child(3)) #paste-exercise {
+    width: 100%;
+  }
+  .challenge-nav {
+    margin-bottom: 14px;
+    gap: 4px;
+  }
+  .challenge-nav a {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .challenge-nav #paste-exercise {
+    font-size: 13px;
+  }
+  .source-picker {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .source-picker a {
+    flex: 1;
+    text-align: center;
+  }
+}
+@media (max-width: 400px) {
+  .challenge-nav #paste-exercise {
+    width: 100%;
+  }
+  .challenge-nav a {
+    font-size: 12px;
+    padding: 7px 6px;
+  }
+  .source-picker a {
+    padding: 6px;
+  }
+}
+
+.challenge-nav #paste-exercise kbd {
+  margin-left: 4px;
+  border: 1px solid #88bbb4;
+  padding: 3px 6px;
+  border-radius: 5px;
+  color: #eefaf6;
+  font: 600 11px var(--mono);
+}
+@media (max-width: 860px), (pointer: coarse) {
+  .challenge-nav kbd {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  .challenge-hero {
+    background-size: 142px;
+    background-position: 102% bottom;
+  }
+  .challenge-hero p {
+    padding-bottom: 6px;
+  }
+}
+@media (max-width: 760px) {
+  .managed-challenge {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

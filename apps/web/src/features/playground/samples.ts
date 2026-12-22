@@ -1,3 +1,4 @@
+import { t } from "../learn/journal.js";
 import {
   choices,
   connections,
@@ -14,6 +15,19 @@ import {
 } from "@algo/testing";
 
 import type { ArgumentSample, ParameterInfo } from "@algo/core";
+const patternNames: Record<Pattern, string> = {
+  random: "Aléatoire",
+  ascending: "Croissant",
+  descending: "Décroissant",
+  same: "Tous égaux",
+  duplicates: "Avec doublons",
+  almost: "Presque trié",
+  identity: "Identité",
+  symmetric: "Symétrique",
+  diagonal: "Diagonale",
+  upper: "Triangulaire supérieure",
+  lower: "Triangulaire inférieure",
+};
 export function node<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   text = "",
@@ -47,7 +61,10 @@ function sampleDialog(field: Field, bulk: boolean, update: () => void) {
   const p = field.parameter;
   const dialog = node("dialog", "", "sample-dialog");
   const form = node("form");
-  const title = (bulk ? "Paste values for " : "Generate values for ") + p.name;
+  const title =
+    (bulk
+      ? t("Paste values for ", "Coller les valeurs de ")
+      : t("Generate values for ", "Générer les valeurs de ")) + p.name;
   dialog.ariaLabel = title;
   form.append(node("h3", title), node("small", p.type));
   const dims = field.shape.map((n, i) => {
@@ -68,7 +85,10 @@ function sampleDialog(field: Field, bulk: boolean, update: () => void) {
     const matrix = dims.length === 2;
     area.placeholder =
       p.members || p.item
-        ? "Paste a record or an array of records"
+        ? t(
+            "Paste a record or an array of records",
+            "Colle un enregistrement ou un tableau d’enregistrements",
+          )
         : matrix
           ? "1 2 3\n4 5 6"
           : "12, 5, 8";
@@ -78,10 +98,21 @@ function sampleDialog(field: Field, bulk: boolean, update: () => void) {
     form.append(
       labeled(
         p.members || p.item
-          ? 'Enter named fields, e.g. {nom: "Nour", note: 15}. Use brackets for multiple records.'
-          : "Separate values with spaces or commas. " +
-              (matrix ? "Use a new line for each row. " : "") +
-              "Quote text containing spaces.",
+          ? t(
+              'Enter named fields, e.g. {nom: "Nour", note: 15}. Use brackets for multiple records.',
+              'Nomme les champs, par exemple {nom: "Nour", note: 15}. Utilise des crochets pour plusieurs enregistrements.',
+            )
+          : t(
+              "Separate values with spaces or commas. ",
+              "Sépare les valeurs par des espaces ou des virgules. ",
+            ) +
+              (matrix
+                ? t("Use a new line for each row. ", "Une ligne par rangée. ")
+                : "") +
+              t(
+                "Quote text containing spaces.",
+                "Mets le texte contenant des espaces entre guillemets.",
+              ),
         area,
       ),
     );
@@ -90,7 +121,11 @@ function sampleDialog(field: Field, bulk: boolean, update: () => void) {
     dims.forEach((dim, i) =>
       layout.append(
         labeled(
-          (dims.length === 1 ? "Length" : i ? "Columns" : "Rows") +
+          (dims.length === 1
+            ? t("Length", "Longueur")
+            : i
+              ? t("Columns", "Colonnes")
+              : t("Rows", "Lignes")) +
             " (max " +
             dim.max +
             ")",
@@ -99,27 +134,33 @@ function sampleDialog(field: Field, bulk: boolean, update: () => void) {
       ),
     );
     if (dims.length && p.primitive) {
-      for (const id of choices(p)) pattern.add(new Option(patterns[id], id));
+      for (const id of choices(p))
+        pattern.add(new Option(t(patterns[id], patternNames[id]), id));
       pattern.value = field.settings.pattern;
-      form.append(labeled("Pattern", pattern));
+      form.append(labeled(t("Pattern", "Modèle"), pattern));
     }
     if (isNumber(p)) {
       layout.append(labeled("Minimum", low), labeled("Maximum", high));
     }
     form.append(layout);
     if (dims.length === 1 && isNumber(p))
-      form.append(labeled("Distinct values only ", unique));
+      form.append(
+        labeled(
+          t("Distinct values only ", "Valeurs distinctes uniquement "),
+          unique,
+        ),
+      );
   }
   const error = node("div", "", "lab-error");
   error.role = "alert";
   const actions = node("div", "", "sample-actions");
   const submit = node(
     "button",
-    bulk ? "Apply values" : "Generate",
+    bulk ? t("Apply values", "Appliquer") : t("Generate", "Générer"),
     "button button-run",
   );
   actions.append(
-    button("Cancel", () => dialog.close()),
+    button(t("Cancel", "Annuler"), () => dialog.close()),
     submit,
   );
   form.append(error, actions);
@@ -199,7 +240,13 @@ export function paintFields(
   }
   if (!fields.length)
     container.append(
-      node("small", "No arguments needed. Run the routine directly."),
+      node(
+        "small",
+        t(
+          "No arguments needed. Run the routine directly.",
+          "Aucun argument requis. Exécute le module directement.",
+        ),
+      ),
     );
   for (const f of fields) {
     const p = f.parameter;
@@ -219,14 +266,14 @@ export function paintFields(
       const options = connections(fields, p);
       if (options.length) {
         const select = node("select");
-        select.ariaLabel = "Source for " + p.name;
-        select.add(new Option("Manual", ""));
+        select.ariaLabel = t("Source for ", "Source de ") + p.name;
+        select.add(new Option(t("Manual", "Manuel"), ""));
         options.forEach((link, i) => {
           const prefix = {
-            length: "Length of ",
-            rows: "Rows of ",
-            columns: "Columns of ",
-            item: "Item from ",
+            length: t("Length of ", "Longueur de "),
+            rows: t("Rows of ", "Lignes de "),
+            columns: t("Columns of ", "Colonnes de "),
+            item: t("Item from ", "Élément de "),
           }[link.kind];
           select.add(
             new Option(prefix + fields[link.source]!.parameter.name, String(i)),
@@ -242,14 +289,18 @@ export function paintFields(
         line.append(select);
       }
       if (!f.link && isNumber(p))
-        line.append(button("Range", () => sampleDialog(f, false, refresh)));
+        line.append(
+          button(t("Range", "Intervalle"), () =>
+            sampleDialog(f, false, refresh),
+          ),
+        );
       block.append(line);
       continue;
     }
     const actions = node("div", "", "field-actions");
     actions.append(
-      button("Paste", () => sampleDialog(f, true, refresh)),
-      button("Generate…", () => sampleDialog(f, false, refresh)),
+      button(t("Paste", "Coller"), () => sampleDialog(f, true, refresh)),
+      button(t("Generate…", "Générer…"), () => sampleDialog(f, false, refresh)),
     );
     heading.append(actions);
     const scroll = node(
@@ -281,7 +332,13 @@ export function paintFields(
       scroll.append(table);
     } else
       scroll.append(
-        node("small", "Empty sample. Paste or generate values to fill it."),
+        node(
+          "small",
+          t(
+            "Empty sample. Paste or generate values to fill it.",
+            "Exemple vide. Colle ou génère des valeurs.",
+          ),
+        ),
       );
     scroll.addEventListener("paste", (event) => {
       const text = event.clipboardData?.getData("text")?.trim();
@@ -310,8 +367,11 @@ export function paintFields(
           "small",
           f.shape.join(" × ") +
             " " +
-            (matrix ? "matrix" : "values") +
-            " · Only the shown cells are initialized.",
+            (matrix ? t("matrix", "matrice") : t("values", "valeurs")) +
+            t(
+              " · Only the shown cells are initialized.",
+              " · Seules les cases affichées sont initialisées.",
+            ),
         ),
       );
   }
@@ -334,8 +394,8 @@ function structuredControls(
       return true;
     }
     const toggle = node("select", "", "pointer-state");
-    toggle.ariaLabel = "Pointer state for " + p.name;
-    toggle.add(new Option("Allocated", "value"));
+    toggle.ariaLabel = t("Pointer state for ", "État du pointeur ") + p.name;
+    toggle.add(new Option(t("Allocated", "Alloué"), "value"));
     toggle.add(new Option("nil", "nil"));
     toggle.value = f.nil ? "nil" : "value";
     toggle.onchange = () => {
@@ -347,7 +407,10 @@ function structuredControls(
       block.append(
         node(
           "small",
-          "Empty pointer. Allocate it with Allouer before using ^.",
+          t(
+            "Empty pointer. Allocate it with Allouer before using ^.",
+            "Pointeur vide. Utilise Allouer avant ^.",
+          ),
         ),
       );
       return true;
@@ -358,18 +421,18 @@ function structuredControls(
     const line = node("div", "", "file-controls");
     const path = node("input");
     path.value = file.path;
-    path.ariaLabel = "Virtual path for " + p.name;
+    path.ariaLabel = t("Virtual path for ", "Chemin virtuel de ") + p.name;
     path.oninput = () => {
       file.path = path.value;
       reset();
     };
     const mode = node("select");
-    mode.ariaLabel = "Open mode for " + p.name;
+    mode.ariaLabel = t("Open mode for ", "Mode d’ouverture de ") + p.name;
     for (const [key, label] of Object.entries({
-      read: "Read",
-      append: "Append",
-      write: "Write",
-      closed: "Closed",
+      read: t("Read", "Lecture"),
+      append: t("Append", "Ajout"),
+      write: t("Write", "Écriture"),
+      closed: t("Closed", "Fermé"),
     }))
       mode.add(new Option(label, key));
     mode.value = file.mode;
@@ -377,26 +440,41 @@ function structuredControls(
       file.mode = mode.value as typeof file.mode;
       refresh();
     };
-    line.append(labeled("Virtual file", path), labeled("Start mode", mode));
+    line.append(
+      labeled(t("Virtual file", "Fichier virtuel"), path),
+      labeled(t("Start mode", "Mode initial"), mode),
+    );
     block.append(
       line,
       node(
         "small",
         {
-          read: "Ready to read from the beginning.",
-          append: "Writes go to the end of the sample.",
-          write: "Starts empty. Writing replaces the sample contents.",
-          closed: "Call Ouvrir with this name inside the routine.",
+          read: t(
+            "Ready to read from the beginning.",
+            "Lecture depuis le début.",
+          ),
+          append: t(
+            "Writes go to the end of the sample.",
+            "Écriture à la fin de l’exemple.",
+          ),
+          write: t(
+            "Starts empty. Writing replaces the sample contents.",
+            "Le fichier est vidé à l’ouverture.",
+          ),
+          closed: t(
+            "Call Ouvrir with this name inside the routine.",
+            "Utilise Ouvrir avec ce nom dans le module.",
+          ),
         }[file.mode],
       ),
     );
     if (p.file === "text") {
       const text = node("textarea", "", "file-text");
-      text.ariaLabel = "Text in " + p.name;
+      text.ariaLabel = t("Text in ", "Texte de ") + p.name;
       text.rows = 4;
       text.value = f.cells[0]!;
       text.spellcheck = false;
-      text.placeholder = "Paste text here…";
+      text.placeholder = t("Paste text here…", "Colle du texte ici…");
       text.oninput = () => {
         f.cells[0] = text.value;
         reset();
@@ -408,7 +486,11 @@ function structuredControls(
   }
   if (p.dynamic || p.list || p.file === "data") {
     const tools = node("div", "", "sequence-tools");
-    const label = p.list ? "node" : p.file ? "record" : "cell";
+    const label = p.list
+      ? t("node", "nœud")
+      : p.file
+        ? t("record", "enregistrement")
+        : t("cell", "case");
     const n = f.shape[0]!;
     const add = button("+ " + label, () => {
       try {
@@ -425,13 +507,13 @@ function structuredControls(
       }
     });
     add.disabled = n >= limit(p, 0);
-    const remove = button("− Last", () => {
+    const remove = button(t("− Last", "− Dernier"), () => {
       f.children?.pop();
       f.cells.pop();
       f.shape[0] = n - 1;
       refresh();
     });
-    const clear = button("Empty", () => {
+    const clear = button(t("Empty", "Vider"), () => {
       f.cells.length = 0;
       if (f.children) f.children.length = 0;
       f.shape[0] = 0;
@@ -448,7 +530,7 @@ function structuredControls(
           (p.list
             ? " · " + (p.list.value ?? "data") + " → " + p.list.next
             : p.dynamic
-              ? " · starts at 1"
+              ? t(" · starts at 1", " · commence à 1")
               : ""),
       ),
       add,
@@ -458,8 +540,8 @@ function structuredControls(
     block.append(tools);
   }
   if (!f.children) return false;
-  if (p.members || p.item) heading.append(button("Paste", bulk));
-  if (p.item) heading.append(button("Generate…", options));
+  if (p.members || p.item) heading.append(button(t("Paste", "Coller"), bulk));
+  if (p.item) heading.append(button(t("Generate…", "Générer…"), options));
   const box = node("div", "", "nested-samples");
   block.append(box);
   // Each child writes to the same sample the runner will use. The worker
@@ -472,7 +554,9 @@ function structuredControls(
   }
   if (p.item) {
     if (!f.children.length)
-      box.append(node("small", p.list ? "nil" : "Empty sample"));
+      box.append(
+        node("small", p.list ? "nil" : t("Empty sample", "Exemple vide")),
+      );
     for (const [i, sample] of f.children.entries()) {
       const entry = node("details", "", "sample-entry");
       const coords =
@@ -486,7 +570,11 @@ function structuredControls(
       entry.append(
         node(
           "summary",
-          (p.list ? "Node " : p.file ? "Record " : "Item ") +
+          (p.list
+            ? t("Node ", "Nœud ")
+            : p.file
+              ? t("Record ", "Enregistrement ")
+              : t("Item ", "Élément ")) +
             index +
             " · " +
             p.item.type,
@@ -520,17 +608,21 @@ function structuredControls(
 export function virtualFiles(reset: () => void) {
   const files: { path: string; text: string }[] = [];
   const section = node("details");
-  const summary = node("summary", "Virtual text files");
+  const summary = node(
+    "summary",
+    t("Virtual text files", "Fichiers texte virtuels"),
+  );
   const list = node("div");
   function draw() {
     summary.textContent =
-      "Virtual text files" + (files.length ? " (" + files.length + ")" : "");
+      t("Virtual text files", "Fichiers texte virtuels") +
+      (files.length ? " (" + files.length + ")" : "");
     list.replaceChildren();
     for (const [index, file] of files.entries()) {
       const row = node("div", "", "file-controls");
       const path = node("input");
       path.value = file.path;
-      path.ariaLabel = "File name " + (index + 1);
+      path.ariaLabel = t("File name ", "Nom du fichier ") + (index + 1);
       path.oninput = () => {
         file.path = path.value;
         reset();
@@ -538,15 +630,16 @@ export function virtualFiles(reset: () => void) {
       const contents = node("textarea", "", "file-text");
       contents.value = file.text;
       contents.rows = 3;
-      contents.ariaLabel = "File contents " + (index + 1);
-      contents.placeholder = "Paste text here…";
+      contents.ariaLabel =
+        t("File contents ", "Contenu du fichier ") + (index + 1);
+      contents.placeholder = t("Paste text here…", "Colle du texte ici…");
       contents.oninput = () => {
         file.text = contents.value;
         reset();
       };
       row.append(
-        labeled("Name for Ouvrir", path),
-        button("Remove", () => {
+        labeled(t("Name for Ouvrir", "Nom pour Ouvrir"), path),
+        button(t("Remove", "Retirer"), () => {
           files.splice(index, 1);
           reset();
           draw();
@@ -555,21 +648,28 @@ export function virtualFiles(reset: () => void) {
       list.append(row, contents);
     }
   }
-  section.append(
-    summary,
-    node(
-      "small",
-      "Add text files for routines that open a file by name. These samples stay in this tab and reset on every run.",
-    ),
-    list,
-    button("+ Add file", () => {
-      let n = 1;
-      while (files.some((f) => f.path === "input" + n + ".txt")) n++;
-      files.push({ path: "input" + n + ".txt", text: "" });
-      reset();
-      draw();
-      list.querySelectorAll("input")[files.length - 1]?.select();
-    }),
-  );
-  return { section, files };
+  function translate() {
+    section.replaceChildren(
+      summary,
+      node(
+        "small",
+        t(
+          "Add text files for routines that open a file by name. These samples stay in this tab and reset on every run.",
+          "Ajoute les fichiers ouverts par leur nom. Ces exemples restent dans cet onglet et sont réinitialisés à chaque exécution.",
+        ),
+      ),
+      list,
+      button(t("+ Add file", "+ Ajouter un fichier"), () => {
+        let n = 1;
+        while (files.some((f) => f.path === "input" + n + ".txt")) n++;
+        files.push({ path: "input" + n + ".txt", text: "" });
+        reset();
+        draw();
+        list.querySelectorAll("input")[files.length - 1]?.select();
+      }),
+    );
+    draw();
+  }
+  translate();
+  return { section, files, translate };
 }

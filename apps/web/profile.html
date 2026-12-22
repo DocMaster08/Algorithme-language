@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f7f0" />
+    <link rel="icon" href="./src/brand.svg" type="image/svg+xml" />
+    <title>Profile · Algorithme</title>
+  </head>
+  <body>
+    <header class="top"></header>
+    <main id="app" class="student"></main>
+    <dialog id="guide" aria-labelledby="guide-title"></dialog>
+    <script type="module">
+      import { boot } from "/src/account/client.ts";
+      if ((await boot()) !== false)
+        await import("/src/features/profile/main.ts");
+    </script>
+  </body>
+</html>

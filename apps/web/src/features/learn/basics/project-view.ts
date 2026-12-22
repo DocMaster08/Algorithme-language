@@ -94,6 +94,7 @@ export interface ExerciseLinks {
 }
 interface Exercise {
   links?: ExerciseLinks;
+  record?: ExerciseLinks["record"];
 
   kind: "project" | "challenge";
   driver?: Driver;
@@ -113,6 +114,7 @@ export function mountExercise(
   {
     kind,
     links,
+    record = links?.record,
     challenge,
     driver,
     id,
@@ -201,7 +203,7 @@ export function mountExercise(
   const workspace = mountWorkspace(container, run, {
     language: journal.language,
     onFinish(result, output, request) {
-      links?.record(
+      record?.(
         "run",
         result.kind === "done",
         result.kind === "done"
@@ -400,7 +402,7 @@ export function mountExercise(
         );
     } finally {
       if (pending === controller) {
-        links?.record("check", passed, feedback.textContent ?? "", snapshot);
+        record?.("check", passed, feedback.textContent ?? "", snapshot);
         cancel();
         if (feedback.getBoundingClientRect().bottom > innerHeight)
           get(".project-results").scrollIntoView({ block: "nearest" });

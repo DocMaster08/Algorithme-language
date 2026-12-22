@@ -1,6 +1,6 @@
 # Accounts and cloud sync
 
-Supabase is optional. With both settings absent, guest mode and the existing hosted assistant work as before. Enabling accounts adds **Sign in** to Learn, Practice and Challenges. The Playground links to the same panel in a separate tab so your open code stays in place.
+Supabase is optional. With both settings absent, guest mode and the existing hosted assistant work as before. Every page has the same **Profile** link. Enabling accounts adds **Sign in** to the shared header. The Playground keeps program and routine drafts in the current tab, separately for guests and each signed-in account. These drafts are not synchronized.
 
 ## Configure Supabase
 

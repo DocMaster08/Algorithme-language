@@ -37,8 +37,8 @@
   scrollbar-width: thin;
 }
 .lab-action {
-  background: #eef2ff;
-  color: #2346bb;
+  background: #e4f2eb;
+  color: #075f59;
   font: 600 12px system-ui;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -46,7 +46,7 @@
   white-space: nowrap;
 }
 .lab-action:hover {
-  background: #dae3ff;
+  background: #cde9de;
 }
 .lab-action:disabled {
   opacity: 0.5;
@@ -310,7 +310,7 @@ body:has(.testing) #declarations tr {
   margin-left: auto;
   color: var(--accent);
   font: 600 12px system-ui;
-  background: #f5f7ff;
+  background: #f1f7f4;
 }
 .sequence-tools,
 .file-controls {
@@ -349,7 +349,7 @@ body:has(.testing) #declarations tr {
   resize: vertical;
 }
 .nested-samples {
-  border-left: 2px solid #dce4ff;
+  border-left: 2px solid #c9e1d6;
   padding-left: 12px;
   margin-top: 8px;
   max-height: 245px;

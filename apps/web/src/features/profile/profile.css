@@ -1,0 +1,364 @@
+.student {
+  padding-top: 32px;
+  overflow-wrap: anywhere;
+}
+.profile-head {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  background: #134346 url("./journey.svg") no-repeat 77% bottom;
+  border-radius: 20px;
+  min-height: 155px;
+  padding: 28px 34px;
+  color: white;
+}
+.profile-head h1 {
+  margin: 0;
+  font-size: clamp(27px, 4vw, 38px);
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+}
+.profile-head p {
+  margin: 6px 0 0;
+  color: #d1eee2;
+}
+.portrait {
+  display: grid;
+  place-items: center;
+  color: #144344;
+  background: #b6efd4;
+  font: 700 26px var(--mono);
+  border: 4px solid #588e81;
+  flex: none;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+}
+.account-settings {
+  background: var(--paper);
+  color: var(--teal);
+  border: none;
+  flex: none;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 11px 16px;
+  border-radius: 10px;
+}
+.stats,
+.profile-sections,
+.student aside {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 20px;
+}
+.stat,
+.student-box {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 22px;
+  min-width: 0;
+}
+.stat {
+  --tone: #087567;
+  --wash: #d9f3e7;
+}
+.stat.practice {
+  --tone: #62569d;
+  --wash: #ece9fa;
+}
+.stat.challenge {
+  --tone: #af601c;
+  --wash: #fff0ce;
+}
+.student h2 {
+  font-size: 19px;
+  line-height: 1.3;
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+.stat-title,
+.stat-next,
+.student-box header,
+.event-row,
+.stat-numbers,
+.review-links {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.stat-title svg {
+  width: 38px;
+  stroke: var(--tone);
+  background: var(--wash);
+  padding: 8px;
+  stroke-width: 1.9;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  border-radius: 11px;
+}
+.stat-title span {
+  margin-left: auto;
+  transform: rotate(-45deg);
+  color: var(--muted);
+}
+.stat-numbers {
+  justify-content: flex-start;
+  gap: 6px;
+  margin-top: 18px;
+  font-size: 14px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.stat-numbers b {
+  font-size: 28px;
+  letter-spacing: -0.05em;
+  color: var(--ink);
+}
+.student select {
+  border: 1px solid var(--edge);
+  background: white;
+  border-radius: 8px;
+  padding: 6px 8px;
+  max-width: 100%;
+  color: var(--ink);
+  font: 600 13px system-ui;
+}
+.stat-numbers :is(select, small, .due) {
+  margin-left: auto;
+}
+.student progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  border-radius: 8px;
+  overflow: hidden;
+  appearance: none;
+  background: #e8eee9;
+  border: 0;
+  margin: 6px 0 18px;
+  accent-color: var(--tone);
+}
+.student progress::-webkit-progress-bar {
+  background: #e8eee9;
+}
+.student progress::-webkit-progress-value {
+  background: var(--tone);
+  border-radius: 6px;
+}
+.student progress::-moz-progress-bar {
+  background: var(--tone);
+}
+.stat-next,
+.student .more,
+.resume-item,
+.review-links,
+.due {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--teal);
+}
+.stat-next span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.student a:hover,
+.student button:hover {
+  text-decoration: underline;
+}
+.student .more {
+  display: inline-block;
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 14px 14px 0 0;
+}
+.profile-sections {
+  grid-template-columns: minmax(0, 2.06fr) minmax(0, 1fr);
+  align-items: start;
+}
+.student aside {
+  grid-template-columns: 1fr;
+  margin: 0;
+}
+.student-box header {
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.event-row,
+.request-link {
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+  font-size: 15px;
+}
+.events .event-row:last-child {
+  padding-bottom: 0;
+}
+.event-row small,
+.request-link small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 3px;
+}
+.event-row > span {
+  font-size: 12px;
+  white-space: nowrap;
+  border-radius: 7px;
+  font-weight: 650;
+  padding: 4px 9px;
+}
+.event-row .ok {
+  background: #e0f4e9;
+  color: #12634f;
+}
+.event-row .retry {
+  background: #fff0d6;
+  color: #844918;
+}
+.student-box p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 10px 0 4px;
+}
+.resume-item,
+.request-link {
+  display: block;
+  margin-top: 10px;
+}
+.resume-item {
+  background: #e8f4eb;
+  padding: 12px;
+  border-radius: 10px;
+}
+.review-links {
+  border-top: 1px solid var(--edge);
+  margin-top: 16px;
+  padding-top: 14px;
+  flex-wrap: wrap;
+}
+@media (max-width: 980px) {
+  .profile-head {
+    background-image: none;
+  }
+  .stats,
+  .profile-sections,
+  .student aside {
+    gap: 12px;
+  }
+  .profile-sections {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+  .stat,
+  .student-box {
+    padding: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .profile-head {
+    flex-wrap: wrap;
+    padding: 20px;
+    gap: 12px;
+  }
+  .portrait {
+    width: 52px;
+    height: 52px;
+    font-size: 20px;
+  }
+  .profile-head p {
+    font-size: 13px;
+  }
+  .profile-head > div:nth-child(2) {
+    flex: 1;
+    min-width: 130px;
+  }
+  .stats,
+  .profile-sections {
+    grid-template-columns: 1fr;
+    margin-top: 12px;
+  }
+  .stat {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .stat-title span {
+    display: none;
+  }
+  .stat-title {
+    justify-content: start;
+    gap: 7px;
+  }
+  .stat-numbers {
+    margin-top: 0;
+    justify-content: end;
+    font-size: 12px;
+    row-gap: 2px;
+  }
+  .stat-numbers b {
+    font-size: 20px;
+  }
+  .stat-numbers select {
+    padding: 4px;
+    font-size: 12px;
+  }
+  .stat-title svg {
+    width: 30px;
+    padding: 6px;
+  }
+  .student h2 {
+    font-size: 17px;
+  }
+  .stat progress,
+  .stat-next {
+    grid-column: 1/-1;
+    margin: 0;
+    min-width: 0;
+  }
+  .student aside {
+    grid-row: 1;
+  }
+  .account-settings {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 475px) {
+  .stat.learn {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .stat.learn .stat-numbers {
+    display: contents;
+  }
+  .stat.learn .stat-numbers b {
+    font-size: 16px;
+  }
+  .stat.learn .metric {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .stat.learn select {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .stat-title {
+    white-space: nowrap;
+  }
+  .profile-head {
+    padding: 16px;
+    min-height: 0;
+  }
+  .profile-head .account-settings {
+    margin-left: 64px;
+  }
+  .event-row {
+    gap: 6px;
+  }
+}
