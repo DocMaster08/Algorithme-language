@@ -6,18 +6,11 @@ Supabase is optional. With both settings absent, guest mode and the existing hos
 
 1. Create a [Supabase project](https://supabase.com/dashboard/projects). Open **SQL Editor → New query**. Paste and run [the migration](../supabase/migrations/202612210001_phase5.sql) once. Alternatively apply it with `supabase db push` on a linked project. Use only one of those methods.
 2. In **Authentication → Providers** (also called **Sign In / Providers**), enable **Email**. Keep email confirmation enabled. Allow new users to sign up for self-service registration. For an invite-only beta, disable new signups and create or invite the testers in **Authentication → Users**.
-3. In **Authentication → Email Templates**, edit **Magic Link** and **Confirm signup**. Put the following in each email body so existing and first-time users get the code the app expects.
+3. Open **Authentication → URL Configuration**. Set **Site URL** to the production site root, for example `https://web-eight-iota-37.vercel.app/`. Add that exact root to **Redirect URLs**. For local testing also add `http://localhost:5173/` or the exact origin and port printed by Vite. Use the same hostname when requesting the email and opening the link. Avoid broad production wildcards.
+4. Keep the default **Confirm signup** and **Magic Link** templates. Both links work with the built-in sender. Supabase's default email service limits recipients and rate. Test with an email on your Supabase project team. For other learners, set up a verified sender under **Authentication → SMTP Settings**. See [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
 
-   ```html
-   <h2>Algorithme</h2>
-   <p>Your sign-in code / Ton code de connexion</p>
-   <p><strong>{{ .Token }}</strong></p>
-   <p>Enter this code in Algorithme. Saisis ce code dans Algorithme.</p>
-   ```
+   If you already use custom templates with `{{ .Token }}`, learners can choose **I received a code instead** and enter the 6–10 digit code.
 
-   The app accepts 6–10 digits. Keep Supabase's OTP expiration and rate limits enabled. The app verifies the code in place. No OAuth callback route is required. Set **Authentication → URL Configuration → Site URL** to the production site for other auth messages.
-
-4. For the first test, use an email belonging to your Supabase project team. The default email service has tight limits and restricts recipients. Configure **Authentication → SMTP Settings** with a verified sender before inviting other learners. See [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
 5. Copy **Project URL** and **Publishable key** from **Connect** or **Project Settings → API Keys**. Use the `sb_publishable_…` key. The browser and server use only public connection settings. Keep all secret, service role and database credentials out of Vite, Git and browser code.
 
 ## Configure the app
@@ -34,7 +27,7 @@ For development put those lines in `apps/web/.env.local` and run `npm ci --inclu
 ## Move existing work
 
 1. On the **original site, browser and profile**, open **Challenges → My exercises**. For an extra backup use **Export with history** on important collections. Keep site data intact.
-2. Choose **Sign in**. On narrow screens use the person icon. Enter your email, select **Send a code**, then enter the emailed code. The account initially shows only its own work.
+2. Choose **Sign in**. On narrow screens use the person icon. Enter your email and select **Send sign-in email**. Open the newest confirmation or sign-in link in the same browser profile on the same device. The app exchanges the one-time code using Supabase PKCE, removes the sign-in parameters and returns you to your previous page. To sign in on another device, request a separate email there. The account initially shows only its own work.
 3. In **Account**, select **Copy guest work** on a device that holds your own work. This copies local data into the signed-in account and preserves the guest originals. Shared computers can contain someone else's guest exercises, so this action is always explicit.
 4. Sign in with the same email in another browser. Open **Learn**, **Practice** and **My exercises**. Check a project draft, a linked question and its attempt history. Use **Sync now** to refresh an already open page.
 5. Sign out to return to the original guest workspace. The browser keeps a separate offline cache for each account. On public computers use a private window and close it after syncing and signing out. Anyone with access to the browser profile could inspect its local storage.
@@ -60,6 +53,7 @@ When configured, hosted assistant calls require a signed-in user. A server-side 
 ## Troubleshooting
 
 - No **Sign in** button usually means one or both environment variables were missing during the build. Check the Vercel environment and redeploy.
-- If you receive a link instead of a code, check both templates for `{{ .Token }}`. For missing emails check Auth logs, spam, SMTP and rate limits.
+- A redirect to `localhost:3000` means the site or allowed redirect URL needs attention. Update both in Supabase, then request a **new** email from your deployed app. Changing these dashboard settings does not require a redeploy.
+- For an invalid or expired link, request a fresh email and open only the newest link once. Use the browser profile where you requested it. Embedded mail browsers, earlier emails, and automatic email link scanners can prevent sign-in. For missing emails check Auth logs, spam, recipient restrictions and rate limits.
 - If you can sign in but see **Sync unavailable**, check the URL, public key and migration in the same project. Verify the public schema is exposed through the Data API. Do not disable row-level security.
 - If a device has newer work, choose **Sync now** before continuing. Sign out and back in with the original email if the session expired. Do not clear site data to troubleshoot unsynced edits.

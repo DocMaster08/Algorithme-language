@@ -2,9 +2,13 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { database, startProfile } from "../features/challenges/storage.js";
 import { guestWork, synchronize, type Cloud } from "./sync.js";
 
-const url = import.meta.env.VITE_SUPABASE_URL?.trim();
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
-export const configured = !!(url && key);
+import {
+  configured,
+  projectHost,
+  createAccountClient,
+  finishEmailLink,
+} from "./links.js";
+export { configured };
 export let client: SupabaseClient | undefined;
 export let user: User | undefined;
 export let status:
@@ -73,11 +77,9 @@ function schedule() {
 
 export async function boot() {
   if (!configured) return;
+  if (await finishEmailLink()) return false;
   try {
-    const { createClient } = await import("@supabase/supabase-js");
-    const api = (client = createClient(url, key, {
-      auth: { detectSessionInUrl: false },
-    }));
+    const api = (client = await createAccountClient());
     const session = (await api.auth.getSession()).data.session;
     user = session?.user;
     const id = user?.id;
@@ -102,7 +104,7 @@ export async function boot() {
         window.location.reload();
     });
     if (!id) return;
-    db = await database(new URL(url).host + "-" + id);
+    db = await database(projectHost() + "-" + id);
     cloud = service(api, id);
     await sync(true).catch(() => {});
     await startProfile(db, schedule);

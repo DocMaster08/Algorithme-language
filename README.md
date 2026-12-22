@@ -106,7 +106,7 @@ To add a catalog problem, use a stable ID and the track’s local chapter number
 
 ### Accounts and cloud synchronization
 
-[Configure Supabase email codes and Vercel](docs/SUPABASE.md) to enable optional accounts. On the original device, sign in and select **Account → Copy guest work** to merge saved progress, exercises and attempt history. Guest originals stay on the device. Signed-in learners can use **Sync now** to receive edits from another device. The hosted assistant uses per-account usage limits when Supabase is enabled.
+[Configure Supabase email links and Vercel](docs/SUPABASE.md) to enable optional accounts. On the original device, sign in and select **Account → Copy guest work** to merge saved progress, exercises and attempt history. Guest originals stay on the device. Signed-in learners can use **Sync now** to receive edits from another device. The hosted assistant uses per-account usage limits when Supabase is enabled.
 
 Learn, Practice and Challenges share a language preference and save progress separately in the same browser. Existing drafts, completions and scheduled reviews remain in Practice. Solving an exercise schedules a review after three days, or one day with hints. Successful unaided reviews extend the interval to seven and then fourteen days. Reviews start with fresh code and keep your original draft separate.
 

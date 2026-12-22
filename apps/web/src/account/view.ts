@@ -1,3 +1,4 @@
+import { rememberPage } from "./links.js";
 import { t } from "../features/learn/journal.js";
 import { listValues } from "../features/challenges/storage.js";
 import { client, configured, user, sync, status } from "./client.js";
@@ -55,7 +56,7 @@ export function mountAccount() {
   button.className = "account-button";
   button.innerHTML =
     '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span></span>';
-  button.onclick = open;
+  button.onclick = () => open();
   document.querySelector(".top-inner")!.append(button);
   window.addEventListener("algo-account", labelAccount);
   const url = new URL(location.href);
@@ -64,12 +65,13 @@ export function mountAccount() {
     (user && sessionStorage.getItem("algo.welcome"))
   ) {
     sessionStorage.removeItem("algo.welcome");
+    const expired = url.searchParams.get("account") === "expired";
     url.searchParams.delete("account");
     history.replaceState(null, "", url);
-    open();
+    open(expired);
   }
 }
-function open() {
+function open(expired = false) {
   const modal = document.createElement("dialog");
   modal.className = "profile";
   modal.setAttribute("aria-labelledby", "profile-title");
@@ -82,6 +84,11 @@ function open() {
   const feedback = modal.querySelector("[role=alert]")!;
   labelAccount();
   modal.showModal();
+  if (expired)
+    feedback.textContent = t(
+      "This link is invalid, expired or opened in a different browser. Request a new email and open the latest link in the browser where you requested it.",
+      "Ce lien est invalide, expiré ou ouvert dans un autre navigateur. Demande un nouvel e-mail et ouvre le dernier lien dans le navigateur utilisé pour la demande.",
+    );
   const api = client;
   if (!api) return;
   const fail = () => {
@@ -93,13 +100,22 @@ function open() {
   if (!user) {
     main.innerHTML = `<p>${t("Enter your email to sign in or create a free account. You choose whether to copy your guest work after signing in.", "Saisis ton e-mail pour te connecter ou créer un compte gratuit. Tu pourras ensuite choisir de copier ton travail d’invité.")}</p>
    <form><label>E-mail<input type="email" autocomplete="email" required placeholder="name@example.com"></label>
+   <button type="button" class="use-code" hidden>${t("I received a code instead", "J’ai reçu un code")}</button>
    <label hidden>${t("Email code", "Code reçu par e-mail")}<input type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" disabled></label>
-   <button class="primary">${t("Send a code", "Envoyer un code")}</button><button type="button" hidden>${t("Change email or resend", "Modifier l’e-mail ou renvoyer")}</button></form>`;
+   <button class="primary">${t("Send sign-in email", "Envoyer l’e-mail")}</button><button type="button" class="resend" hidden>${t("Change email or resend", "Modifier l’e-mail ou renvoyer")}</button></form>`;
     const form = main.querySelector("form")!,
       email = form.querySelector("input")!,
       code = form.querySelectorAll("input")[1]!;
-    const submit = form.querySelector("button")!,
-      reset = form.querySelectorAll("button")[1]!;
+    const submit = form.querySelector<HTMLButtonElement>(".primary")!,
+      reset = form.querySelector<HTMLButtonElement>(".resend")!,
+      useCode = form.querySelector<HTMLButtonElement>(".use-code")!;
+    useCode.onclick = () => {
+      useCode.hidden = true;
+      code.disabled = code.parentElement!.hidden = submit.hidden = false;
+      code.required = true;
+      submit.textContent = t("Verify and sign in", "Valider et se connecter");
+      code.focus();
+    };
     email.focus();
     reset.onclick = () => {
       modal.close();
@@ -107,25 +123,25 @@ function open() {
     };
     form.onsubmit = async (e) => {
       e.preventDefault();
+      if (submit.hidden || submit.disabled) return;
       submit.disabled = reset.disabled = true;
       feedback.textContent = "";
       const address = email.value.trim();
       try {
         if (code.disabled) {
-          const { error } = await api.auth.signInWithOtp({ email: address });
+          const { error } = await api.auth.signInWithOtp({
+            email: address,
+            options: { emailRedirectTo: new URL("./", location.href).href },
+          });
           if (error) throw error;
+          rememberPage();
           email.readOnly = true;
-          code.disabled = code.parentElement!.hidden = reset.hidden = false;
-          code.required = true;
+          reset.hidden = useCode.hidden = false;
+          submit.hidden = true;
           main.querySelector("p")!.textContent = t(
-            "Check your inbox and enter the code here. Check spam if it hasn’t arrived.",
-            "Consulte ta boîte mail puis saisis le code ici. Pense à vérifier les spams.",
+            "Open the latest email and click the confirmation or sign-in link in this browser on this device. Check spam if it hasn’t arrived.",
+            "Ouvre le dernier e-mail et clique sur le lien de confirmation ou de connexion dans ce navigateur, sur cet appareil. Vérifie les spams si besoin.",
           );
-          submit.textContent = t(
-            "Verify and sign in",
-            "Valider et se connecter",
-          );
-          code.focus();
         } else {
           const { error } = await api.auth.verifyOtp({
             email: address,
@@ -137,7 +153,7 @@ function open() {
       } catch {
         feedback.textContent = code.disabled
           ? t(
-              "Couldn’t send a code. Check your email or invitation and wait a minute before retrying.",
+              "Couldn’t send the email. Check your email or invitation and wait a minute before retrying.",
               "Envoi impossible. Vérifie ton adresse ou ton invitation et attends une minute avant de réessayer.",
             )
           : t(
