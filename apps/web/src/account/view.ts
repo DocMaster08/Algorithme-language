@@ -1,4 +1,9 @@
-import { rememberPage } from "./links.js";
+import {
+  rememberPage,
+  startGoogleSignIn,
+  signInRedirect,
+  clearGoogleReturn,
+} from "./links.js";
 import { t } from "../features/learn/journal.js";
 import { listValues } from "../features/challenges/storage.js";
 import { client, configured, user, sync, status } from "./client.js";
@@ -65,13 +70,13 @@ export function mountAccount() {
     (user && sessionStorage.getItem("algo.welcome"))
   ) {
     sessionStorage.removeItem("algo.welcome");
-    const expired = url.searchParams.get("account") === "expired";
+    const result = url.searchParams.get("account");
     url.searchParams.delete("account");
     history.replaceState(null, "", url);
-    open(expired);
+    open(result);
   }
 }
-function open(expired = false) {
+function open(result: string | null = null) {
   const modal = document.createElement("dialog");
   modal.className = "profile";
   modal.setAttribute("aria-labelledby", "profile-title");
@@ -84,7 +89,13 @@ function open(expired = false) {
   const feedback = modal.querySelector("[role=alert]")!;
   labelAccount();
   modal.showModal();
-  if (expired)
+  const googleFailure = () =>
+    t(
+      "Google sign-in didn’t finish. Try again or use your email.",
+      "La connexion avec Google n’a pas abouti. Réessaie ou utilise ton e-mail.",
+    );
+  if (result === "google-failed") feedback.textContent = googleFailure();
+  if (result === "expired")
     feedback.textContent = t(
       "This link is invalid, expired or opened in a different browser. Request a new email and open the latest link in the browser where you requested it.",
       "Ce lien est invalide, expiré ou ouvert dans un autre navigateur. Demande un nouvel e-mail et ouvre le dernier lien dans le navigateur utilisé pour la demande.",
@@ -98,7 +109,15 @@ function open(expired = false) {
     );
   };
   if (!user) {
-    main.innerHTML = `<p>${t("Enter your email to sign in or create a free account. You choose whether to copy your guest work after signing in.", "Saisis ton e-mail pour te connecter ou créer un compte gratuit. Tu pourras ensuite choisir de copier ton travail d’invité.")}</p>
+    main.innerHTML = `<p>${t("Sign in or create a free account. You can choose whether to copy your guest work afterwards.", "Connecte-toi ou crée un compte gratuit. Tu pourras ensuite choisir de copier ton travail d’invité.")}</p>
+   <div class="google-option">
+   <button type="button" class="google-sign-in"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
+   <path fill="#4285F4" d="M17.64 9.2c0-.64-.057-1.253-.164-1.841H9v3.482h4.844a4.14 4.14 0 0 1-1.796 2.716v2.258h2.909c1.702-1.566 2.683-3.875 2.683-6.615Z"/>
+   <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.957-2.185l-2.909-2.258c-.806.54-1.837.859-3.048.859-2.344 0-4.328-1.583-5.036-3.711H.957v2.333A9 9 0 0 0 9 18Z"/>
+   <path fill="#FBBC05" d="M3.964 10.705A5.41 5.41 0 0 1 3.682 9c0-.592.102-1.169.282-1.705V4.962H.957a9.01 9.01 0 0 0 0 8.076l3.007-2.333Z"/>
+   <path fill="#EA4335" d="M9 3.584c1.321 0 2.508.454 3.44 1.346l2.582-2.581C13.463.896 11.426 0 9 0A9 9 0 0 0 .957 4.962l3.007 2.333C4.672 5.167 6.656 3.584 9 3.584Z"/>
+   </svg>${t("Continue with Google", "Continuer avec Google")}</button>
+   <div class="sign-in-divider">${t("or", "ou")}</div></div>
    <form><label>E-mail<input type="email" autocomplete="email" required placeholder="name@example.com"></label>
    <button type="button" class="use-code" hidden>${t("I received a code instead", "J’ai reçu un code")}</button>
    <label hidden>${t("Email code", "Code reçu par e-mail")}<input type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" disabled></label>
@@ -109,6 +128,19 @@ function open(expired = false) {
     const submit = form.querySelector<HTMLButtonElement>(".primary")!,
       reset = form.querySelector<HTMLButtonElement>(".resend")!,
       useCode = form.querySelector<HTMLButtonElement>(".use-code")!;
+    const google = main.querySelector<HTMLButtonElement>(".google-sign-in")!;
+    google.onclick = async () => {
+      google.disabled = submit.disabled = true;
+      feedback.textContent = "";
+      try {
+        await startGoogleSignIn(api.auth);
+      } catch {
+        clearGoogleReturn();
+        feedback.textContent = googleFailure();
+      } finally {
+        google.disabled = submit.disabled = false;
+      }
+    };
     useCode.onclick = () => {
       useCode.hidden = true;
       code.disabled = code.parentElement!.hidden = submit.hidden = false;
@@ -116,7 +148,7 @@ function open(expired = false) {
       submit.textContent = t("Verify and sign in", "Valider et se connecter");
       code.focus();
     };
-    email.focus();
+    google.focus();
     reset.onclick = () => {
       modal.close();
       open();
@@ -124,17 +156,19 @@ function open(expired = false) {
     form.onsubmit = async (e) => {
       e.preventDefault();
       if (submit.hidden || submit.disabled) return;
-      submit.disabled = reset.disabled = true;
+      google.disabled = submit.disabled = reset.disabled = true;
       feedback.textContent = "";
       const address = email.value.trim();
       try {
         if (code.disabled) {
           const { error } = await api.auth.signInWithOtp({
             email: address,
-            options: { emailRedirectTo: new URL("./", location.href).href },
+            options: { emailRedirectTo: signInRedirect() },
           });
           if (error) throw error;
+          clearGoogleReturn();
           rememberPage();
+          main.querySelector<HTMLElement>(".google-option")!.hidden = true;
           email.readOnly = true;
           reset.hidden = useCode.hidden = false;
           submit.hidden = true;
@@ -161,7 +195,7 @@ function open(expired = false) {
               "Code incorrect ou expiré. Demande un nouveau code.",
             );
       } finally {
-        submit.disabled = reset.disabled = false;
+        google.disabled = submit.disabled = reset.disabled = false;
       }
     };
     return;

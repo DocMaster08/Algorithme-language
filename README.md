@@ -106,7 +106,7 @@ To add a catalog problem, use a stable ID and the track’s local chapter number
 
 ### Accounts and cloud synchronization
 
-[Configure Supabase email links and Vercel](docs/SUPABASE.md) to enable optional accounts. On the original device, sign in and select **Account → Copy guest work** to merge saved progress, exercises and attempt history. Guest originals stay on the device. Signed-in learners can use **Sync now** to receive edits from another device. The hosted assistant uses per-account usage limits when Supabase is enabled.
+[Configure Supabase Google sign-in, email links and Vercel](docs/SUPABASE.md) to enable optional accounts. On the original device, sign in and select **Account → Copy guest work** to merge saved progress, exercises and attempt history. Guest originals stay on the device. Signed-in learners can use **Sync now** to receive edits from another device. The hosted assistant uses per-account usage limits when Supabase is enabled.
 
 [Enable Community challenges and assign a moderator](docs/COMMUNITY.md) to accept publication requests. Anyone can solve approved challenges. Signed-in learners can propose a copy of a private exercise or report a problem.
 

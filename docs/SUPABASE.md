@@ -15,6 +15,17 @@ Supabase is optional. With both settings absent, guest mode and the existing hos
 
 For the shared challenge library, also [apply the community migration and grant moderator access](COMMUNITY.md).
 
+## Google sign-in
+
+The app offers Google alongside email when Supabase is configured. Both use the same Supabase project, PKCE callback and account storage.
+
+1. In **Supabase → Authentication → Providers → Google**, enable Google and copy the callback URL shown there. With the standard project domain it is `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`.
+2. In **Google Cloud → Google Auth Platform → Clients**, open the Web application client. Add the exact Supabase callback under **Authorized redirect URIs**. If the external app is in Testing, add testers under **Audience** as needed.
+3. Enter the client ID and secret in the Supabase Google provider and save. Keep the secret in Supabase. No Google credentials are needed in Vite or Vercel.
+4. Check **Supabase → Authentication → URL Configuration** as described above. The app requests a return to the site root. The browser restores the original lesson or challenge after exchanging the code. If you cancel Google sign-in, you can retry or use email.
+
+Use the same verified email address as your existing account to let Supabase link identities automatically. A different address generally creates a different account with separate progress and permissions.
+
 ## Configure the app
 
 In **Vercel → Project → Settings → Environment Variables**, set both variables for Production and redeploy the latest commit. Use an isolated Supabase project if you enable Preview. Vite embeds these settings at build time. Changing them requires a new deployment. The same values must also be available to the Vercel function.
@@ -29,7 +40,7 @@ For development put those lines in `apps/web/.env.local` and run `npm ci --inclu
 ## Move existing work
 
 1. On the **original site, browser and profile**, open **Challenges → My exercises**. For an extra backup use **Export with history** on important collections. Keep site data intact.
-2. Choose **Sign in**. On narrow screens use the person icon. Enter your email and select **Send sign-in email**. Open the newest confirmation or sign-in link in the same browser profile on the same device. The app exchanges the one-time code using Supabase PKCE, removes the sign-in parameters and returns you to your previous page. To sign in on another device, request a separate email there. The account initially shows only its own work.
+2. Choose **Sign in**. On narrow screens use the person icon. Choose **Continue with Google** and select your account, or enter your email and select **Send sign-in email**. For email sign-in, open the newest confirmation or sign-in link in the same browser profile on the same device. The app exchanges the one-time code using Supabase PKCE, removes the sign-in parameters and returns you to your previous page. For email sign-in on another device, request a separate email there. The account initially shows only its own work.
 3. In **Account**, select **Copy guest work** on a device that holds your own work. This copies local data into the signed-in account and preserves the guest originals. Shared computers can contain someone else's guest exercises, so this action is always explicit.
 4. Sign in with the same email in another browser. Open **Learn**, **Practice** and **My exercises**. Check a project draft, a linked question and its attempt history. Use **Sync now** to refresh an already open page.
 5. Sign out to return to the original guest workspace. The browser keeps a separate offline cache for each account. On public computers use a private window and close it after syncing and signing out. Anyone with access to the browser profile could inspect its local storage.
@@ -55,6 +66,7 @@ When configured, hosted assistant calls require a signed-in user. A server-side 
 ## Troubleshooting
 
 - No **Sign in** button usually means one or both environment variables were missing during the build. Check the Vercel environment and redeploy.
+- For `redirect_uri_mismatch`, check that the Google web client has the exact Supabase callback URL. For a disabled provider error, enable Google in the Supabase project used by the deployment.
 - A redirect to `localhost:3000` means the site or allowed redirect URL needs attention. Update both in Supabase, then request a **new** email from your deployed app. Changing these dashboard settings does not require a redeploy.
 - For an invalid or expired link, request a fresh email and open only the newest link once. Use the browser profile where you requested it. Embedded mail browsers, earlier emails, and automatic email link scanners can prevent sign-in. For missing emails check Auth logs, spam, recipient restrictions and rate limits.
 - If you can sign in but see **Sync unavailable**, check the URL, public key and migration in the same project. Verify the public schema is exposed through the Data API. Do not disable row-level security.

@@ -6,7 +6,7 @@ import {
   configured,
   projectHost,
   createAccountClient,
-  finishEmailLink,
+  finishSignIn,
 } from "./links.js";
 export { configured };
 export let client: SupabaseClient | undefined;
@@ -77,7 +77,7 @@ function schedule() {
 
 export async function boot() {
   if (!configured) return;
-  if (await finishEmailLink()) return false;
+  if (await finishSignIn()) return false;
   try {
     const api = (client = await createAccountClient());
     const session = (await api.auth.getSession()).data.session;
