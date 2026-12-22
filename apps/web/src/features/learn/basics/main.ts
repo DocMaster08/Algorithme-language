@@ -1,3 +1,4 @@
+import { lessonFor, stepRoute as url } from "./route.js";
 import { parts } from "./syllabus.js";
 import { mountStrips } from "./bac/charts.js";
 import { getMission, isMission, reviews } from "./chapters.js";
@@ -67,15 +68,6 @@ let progress = third;
 const home = () => "#" + (progress.track ?? "course");
 const count = (ids: StepId[]) =>
   ids.filter((id) => progress.attempts[id]?.completed).length;
-const lessonFor = (id: StepId) => lessons.find((l) => l.steps.includes(id))!;
-const url = (id: StepId) =>
-  "#" +
-  (chapterFor(id).track !== "course" && !isProject(id)
-    ? chapterFor(id).track
-    : lessonFor(id).id) +
-  "/" +
-  id;
-
 const chapterLabel = (c: Chapter) => t("Chapter ", "Chapitre ") + c.part;
 function lessonNumber(lesson: Lesson) {
   const c = chapterFor(lesson.steps[0]!);

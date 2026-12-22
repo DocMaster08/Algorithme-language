@@ -6,7 +6,7 @@ import {
   declarationTables,
 } from "../declarations.js";
 import { examples } from "./library.js";
-import { local, t, journal, setLanguage } from "./journal.js";
+import { local, t, journal } from "./journal.js";
 import { runCase } from "./assessment.js";
 import { describeRunFailure, editorText } from "../../editor/text.js";
 
@@ -17,17 +17,6 @@ export function openGuide(edition?: "school" | "university") {
  <input type="search" autofocus placeholder="${t("Search syntax or keywords", "Chercher une notion ou un mot-clé")}" aria-label="${t("Search syntax", "Rechercher une syntaxe")}">
  <div id="chapters"></div><article></article>`;
   const playground = !!document.querySelector("#playground-workspace");
-  if (playground) {
-    const toggle = document.createElement("button");
-    toggle.className = "plain";
-    toggle.textContent = t("Français", "English");
-    toggle.onclick = () => {
-      controller?.abort();
-      setLanguage(journal.language === "fr" ? "en" : "fr");
-      openGuide();
-    };
-    dialog.querySelector("#close")!.before(toggle);
-  }
   const article = dialog.querySelector("article")!;
   const field = dialog.querySelector("input")!;
   const chapters = dialog.querySelector("#chapters")!;

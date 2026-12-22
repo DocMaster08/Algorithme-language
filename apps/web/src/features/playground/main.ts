@@ -14,7 +14,9 @@ import {
   currentEdition,
   selectEdition,
 } from "../declarations.js";
-import { openGuide } from "../learn/guide.js";
+import { mountNavigation } from "../learn/navigation.js";
+import { journal, t } from "../learn/journal.js";
+import { user } from "../../account/client.js";
 import "./playground.css";
 import { createLab } from "./lab.js";
 import { routineExamples } from "./examples.js";
@@ -116,7 +118,7 @@ const workspace = mountWorkspace(
   document.querySelector<HTMLElement>("#playground-workspace")!,
   document.querySelector<HTMLButtonElement>("#run")!,
   {
-    language: "en",
+    language: journal.language,
     prepareRun: (draft) => (routines ? lab.prepare(draft) : draft),
     onClear: () => lab.clear(),
     onFinish(result) {
@@ -151,19 +153,25 @@ function load(
   rows = split.rows;
   panel.hidden = !school();
   if (!school()) panel.replaceChildren();
+  drawTables(split.source);
+  workspace.load({ ...program, source: split.source });
+  lab.refresh(routines, program.target ?? "");
+  updateControls();
+}
+function drawTables(source: string) {
   tables = school()
     ? declarationTables(
         panel,
         rows,
-        split.source,
+        source,
         changed,
-        false,
+        journal.language === "fr",
         false,
         routines,
       )
     : undefined;
-  workspace.load({ ...program, source: split.source });
-  lab.refresh(routines, program.target ?? "");
+}
+function updateControls() {
   document
     .querySelectorAll<HTMLButtonElement>("[data-edition]")
     .forEach((b) =>
@@ -174,11 +182,23 @@ function load(
     );
   document.querySelector("#edition-note")!.textContent = routines
     ? school()
-      ? "Use TDNT for types and select a routine in TDO for local variables."
-      : "Write functions and procedures here. Put shared types first."
+      ? t(
+          "Use TDNT for types and select a routine in TDO for local variables.",
+          "Déclare tes types dans le TDNT et choisis le module dans le TDO pour ses variables locales.",
+        )
+      : t(
+          "Write functions and procedures here. Put shared types first.",
+          "Écris tes fonctions et procédures après les types communs.",
+        )
     : school()
-      ? "Declare objects in TDO and new types in TDNT. String indices start at 0."
-      : "Declare types and variables in your code. String indices start at 1.";
+      ? t(
+          "Declare objects in TDO and new types in TDNT. String indices start at 0.",
+          "Utilise le TDO pour les objets et le TDNT pour les types. Les chaînes commencent à l’indice 0.",
+        )
+      : t(
+          "Declare types and variables in your code. String indices start at 1.",
+          "Déclare les types et variables dans ton code. Les chaînes commencent à l’indice 1.",
+        );
 }
 for (const button of document.querySelectorAll<HTMLButtonElement>(
   "[data-edition]",
@@ -234,17 +254,7 @@ for (const button of modes) {
   button.onclick = () => {
     const next = button.dataset.mode === "routines";
     if (routines === next) return;
-    const { source, input } = workspace.getDraft();
-    drafts.set(routines, {
-      target: lab.selection(),
-      edition: currentEdition(),
-      source,
-      input,
-      rows,
-      filename,
-      alternate: otherView,
-      example: examplesSelect.value,
-    });
+    rememberDraft();
     revision++;
     routines = next;
     modes.forEach((b) => b.setAttribute("aria-pressed", String(button === b)));
@@ -274,8 +284,7 @@ for (const button of modes) {
         .click();
   };
 }
-document.querySelector<HTMLButtonElement>("#reference")!.onclick = () =>
-  openGuide();
+
 examplesSelect.addEventListener("change", () => {
   const program = routines
     ? routineExamples(school())[Number(examplesSelect.value)]
@@ -300,21 +309,108 @@ fileInput.addEventListener("change", async () => {
     workspace.focusSource();
   } catch {
     if (revision === requestedRevision)
-      workspace.showError("Could not read " + file.name + ".");
+      workspace.showError(
+        t("Could not read ", "Lecture impossible de ") + file.name + ".",
+      );
   }
 });
 
-examplesSelect.value = "hello";
-load(examples.hello);
-
-if (
-  import.meta.env.VITE_SUPABASE_URL &&
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-) {
-  const account = document.createElement("a");
-  account.href = "./challenges.html?account=1";
-  account.textContent = "Account";
-  account.target = "_blank";
-  account.rel = "noopener";
-  document.querySelector(".site-nav")!.append(account);
+function rememberDraft() {
+  const { source, input } = workspace.getDraft();
+  drafts.set(routines, {
+    target: lab.selection(),
+    edition: currentEdition(),
+    source,
+    input,
+    rows,
+    filename,
+    alternate: otherView,
+    example: examplesSelect.value,
+  });
 }
+
+function translate() {
+  const fr = journal.language === "fr";
+  document.querySelector("h1")!.textContent = t("Playground", "Bac à sable");
+  document.title = t("Playground", "Bac à sable") + " · Algorithme";
+  document.querySelector("#open-label")!.textContent = t("Open", "Ouvrir");
+  modes[0]!.textContent = t("Full program", "Programme complet");
+  modes[1]!.textContent = t("Routines only", "Modules seuls");
+  modes[0]!.parentElement!.ariaLabel = t("Editor mode", "Mode de l’éditeur");
+  const labels = fr
+    ? [
+        "Choisis un exemple",
+        "Bonjour, Algo !",
+        "Liste de prix",
+        "Supprimer les espaces",
+        "Fichiers texte",
+        "Liste chaînée",
+        "Tableau dynamique",
+      ]
+    : [
+        "Choose an example",
+        "Hello, Algo!",
+        "Weekly prices",
+        "Remove spaces",
+        "Text files",
+        "Linked list",
+        "Dynamic array",
+      ];
+  fullExamples.forEach((option, i) => (option.textContent = labels[i]!));
+  examplesSelect.ariaLabel = t("Examples", "Exemples");
+  if (routines)
+    routineExamples(school()).forEach(
+      (example, i) =>
+        (examplesSelect.options[i + 1]!.textContent = example.title),
+    );
+  workspace.translate(journal.language);
+  lab.translate();
+  drawTables(workspace.getDraft().source);
+  updateControls();
+}
+
+// Keep both editor modes while navigating in this tab, separate from synced exercises.
+const tabKey = "algo.playground.tab.v1." + (user?.id ?? "guest");
+function restoreEditor() {
+  try {
+    const value = sessionStorage.getItem(tabKey);
+    if (!value) return false;
+    const saved = JSON.parse(value) as {
+      active: boolean;
+      drafts: [boolean, SavedDraft][];
+    };
+    const active = new Map(saved.drafts).get(saved.active);
+    if (
+      !active ||
+      typeof active.source !== "string" ||
+      !Array.isArray(active.rows)
+    )
+      return false;
+    selectEdition(active.edition);
+    if (saved.active) modes[1]!.click();
+    for (const [mode, draft] of saved.drafts) drafts.set(mode, draft);
+    examplesSelect.value = active.example;
+    load(active, active);
+    otherView = active.alternate;
+    return true;
+  } catch {
+    return false;
+  }
+}
+if (!restoreEditor()) {
+  examplesSelect.value = "hello";
+  load(examples.hello);
+}
+window.addEventListener("pagehide", () => {
+  try {
+    rememberDraft();
+    sessionStorage.setItem(
+      tabKey,
+      JSON.stringify({ active: routines, drafts: [...drafts] }),
+    );
+  } catch {
+    /* Storage can be disabled. */
+  }
+});
+mountNavigation("play", translate, currentEdition);
+translate();

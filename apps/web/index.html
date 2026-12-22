@@ -3,26 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f4ef" />
+    <meta name="theme-color" content="#f7f7f0" />
+    <link rel="icon" href="./src/brand.svg" type="image/svg+xml" />
     <title>Playground · Algorithme</title>
   </head>
   <body>
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="brand">
-          <span class="brand-icon" aria-hidden="true">&gt;_</span>
-          <span>Algorithme</span>
+    <header class="top"></header>
+    <main id="app" class="playground">
+      <div class="intro">
+        <div>
+          <h1>Playground</h1>
+          <p id="edition-note"></p>
         </div>
-        <nav class="site-nav" aria-label="Main navigation">
-          <a href="./" aria-current="page">Playground</a>
-          <a href="./learn.html">Learn</a>
-          <a href="./practice.html">Practice</a>
-          <a href="./challenges.html">Challenges</a>
-        </nav>
-        <div class="actions">
+        <div class="play-actions">
           <button type="button" class="button button-open" id="open-file">
             <span class="folder-icon" aria-hidden="true"></span>
-            Open <span class="extension">.algo</span>
+            <span id="open-label">Open</span>
+            <span class="extension">.algo</span>
           </button>
           <input type="file" id="file" accept=".algo,text/plain" hidden />
           <button
@@ -37,45 +34,29 @@
           </button>
         </div>
       </div>
-    </header>
-
-    <main>
-      <div class="intro">
-        <div>
-          <div class="mode-row">
-            <h1>Playground</h1>
-            <div class="edition" role="group" aria-label="Editor mode">
-              <button type="button" data-mode="full" aria-pressed="true">
-                Full program</button
-              ><button type="button" data-mode="routines" aria-pressed="false">
-                Routines only
-              </button>
-            </div>
-          </div>
-          <p id="edition-note"></p>
-        </div>
-        <div class="playground-tools">
-          <div class="edition" role="group" aria-label="Algorithme version">
-            <button type="button" data-edition="school">V1 · Lycée</button>
-            <button type="button" data-edition="university">
-              V2 · Faculté
-            </button>
-          </div>
-          <button type="button" class="button button-open" id="reference">
-            Syntax guide
+      <div class="playground-tools">
+        <div class="edition" role="group" aria-label="Editor mode">
+          <button type="button" data-mode="full" aria-pressed="true">
+            Full program</button
+          ><button type="button" data-mode="routines" aria-pressed="false">
+            Routines only
           </button>
-          <div class="example-picker">
-            <label for="examples">Examples</label>
-            <select id="examples">
-              <option value="" disabled>Choose an example</option>
-              <option value="hello">Hello, Algo!</option>
-              <option value="prices">Weekly prices</option>
-              <option value="spaces">Remove spaces</option>
-              <option value="files">Text files</option>
-              <option value="list">Linked list</option>
-              <option value="array">Dynamic array</option>
-            </select>
-          </div>
+        </div>
+        <div class="edition" role="group" aria-label="Algorithme version">
+          <button type="button" data-edition="school">V1 · Lycée</button>
+          <button type="button" data-edition="university">V2 · Faculté</button>
+        </div>
+        <div class="example-picker">
+          <label for="examples">Examples</label>
+          <select id="examples">
+            <option value="" disabled>Choose an example</option>
+            <option value="hello">Hello, Algo!</option>
+            <option value="prices">Weekly prices</option>
+            <option value="spaces">Remove spaces</option>
+            <option value="files">Text files</option>
+            <option value="list">Linked list</option>
+            <option value="array">Dynamic array</option>
+          </select>
         </div>
       </div>
       <div id="declarations" hidden></div>
@@ -83,8 +64,8 @@
       <div id="playground-workspace"></div>
     </main>
     <script type="module">
-      import { finishSignIn } from "/src/account/links.ts";
-      if (!(await finishSignIn()))
+      import { boot } from "/src/account/client.ts";
+      if ((await boot()) !== false)
         await import("/src/features/playground/main.ts");
     </script>
   </body>

@@ -191,3 +191,24 @@ export async function attemptsFor(exercise: string): Promise<AttemptRecord[]> {
   await finished(tx);
   return rows.result.sort((a, b) => b.time - a.time);
 }
+
+// Read just the timeline fields into memory. Full snapshots stay in IndexedDB.
+export type Activity = Pick<
+  AttemptRecord,
+  "exercise" | "time" | "kind" | "success"
+>;
+export async function activityLog(): Promise<Activity[]> {
+  if (!db) return [];
+  const tx = db.transaction("attempts");
+  const cursor = tx.objectStore("attempts").openCursor();
+  const log: Activity[] = [];
+  cursor.onsuccess = () => {
+    const row = cursor.result;
+    if (!row) return;
+    const { exercise, time, kind, success } = row.value as AttemptRecord;
+    log.push({ exercise, time, kind, success });
+    row.continue();
+  };
+  await finished(tx);
+  return log;
+}

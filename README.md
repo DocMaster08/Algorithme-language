@@ -80,7 +80,9 @@ The 3ème SI course includes 132 steps across ten chapters. Each chapter ends wi
 
 **Practice** (`practice.html`) contains the original algorithm map, guided exercises and challenges. The exercises keep their Faculté indexing. Old Learn links to the map, problems and reviews open the corresponding Practice screen.
 
-**Challenges** (`challenges.html`) opens independent problems grouped by the last required chapter. Choose 3ème SI (`#course`), Bac (`#bac`) or Faculté (`#fac`) in the running app. Filter by chapter, difficulty or progress. Run with your own input or check the full set of cases. A solution must match the expected outputs and pass the listed method checks. Revealing a solution keeps the draft and gives no completion credit.
+**Profile** (`profile.html`) shows Learn progress by study level, Practice progress and scheduled reviews, solved challenges, private exercises and publication requests. The history filter combines recorded Practice attempts with exercise runs and checks. Earlier official results still count toward progress even when there is no dated attempt. Playground code and declarations are kept in the current browser tab, separately per account and mode.
+
+**Challenges → Explore** (`challenges.html`) groups problems by the last required chapter. Official and published community problems share one search and an optional source filter. Choose 3ème SI (`#course`), Bac (`#bac`) or Faculté (`#fac`) in the running app. Filter by chapter, difficulty or progress. Run with your own input or check the full set of cases. A solution must match the expected outputs and pass the listed method checks. Revealing a solution keeps the draft and gives no completion credit.
 
 **Routines only** is available for 35 challenges. Try `challenges.html#fac/positions` for a V2 procedure with two reference parameters or `challenges.html#bac/halve` for a recursive V1 function. Complete the provided signatures and expand the caller to inspect the available types and the input and output code. Use a scoped TDO for local V1 declarations. Both Run and Check use the same caller. Switching to **Full program** keeps a separate draft. Earlier full programs and completion history are preserved.
 
@@ -90,7 +92,7 @@ The Faculté collection adapts TD1–TD4, linked lists and stacks, with an extra
 
 ### Generate challenges from an exercise
 
-Choose **Challenges → Paste exercise**, select a V1 or V2 track and paste the shared instructions and questions. Use the hosted Groq assistant with a free-tier server key, run Ollama locally, or copy the prompt to a free assistant. Each question has its own reference checks and saved progress under **My exercises**. See [assistant setup and privacy](docs/EXERCISE-ASSISTANT.md).
+Choose **Challenges → Paste exercise** or paste text directly on the challenge list with Ctrl+V or ⌘V. Verify the exercise, level and assistant before choosing to generate. Pasting alone does not submit the exercise. Use the hosted Groq assistant with a free-tier server key, run Ollama locally, or copy the prompt to a free assistant. Each question has its own reference checks and saved progress under **My exercises**. See [assistant setup and privacy](docs/EXERCISE-ASSISTANT.md).
 
 ### My exercises
 

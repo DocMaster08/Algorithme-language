@@ -4,7 +4,7 @@
 
 1. Finish [account setup](SUPABASE.md). If you're using Supabase SQL Editor, run [the community migration](../supabase/migrations/202612220001_community.sql) once after the Phase 5 migration. Skip this step if a migration runner already applied both. Existing sync records, attempts and catalog scores stay in place. No new environment variables are needed.
 2. Sign in to the app once using the account that will moderate challenges. In the project's **SQL Editor**, replace the example email and run the query below. Check that it returns the intended account ID. If it returns no rows, check the address, confirmation status and existing moderator membership.
-3. Refresh **Challenges → Community**. Moderators have **Review queue** and **Reports** tabs.
+3. Refresh **Profile**. Moderators have **Review queue** and **Reports** links under **Publication requests**. These links also appear in **Challenges → Explore**.
 
 ```sql
 insert into algo_private.moderators(account)
@@ -31,7 +31,7 @@ Only the challenge definition is submitted. Its ID is replaced. The publication 
 
 **My requests** shows the status and feedback. Withdraw a pending request or unpublish your own contribution at any time. Revising a returned proposal creates a new request. Published copies are independent of the private exercise. Editing or deleting the private copy leaves the public copy in place.
 
-Anyone can browse and solve approved programs and routines under **Community**. Filter by track, difficulty and progress, or search in English or French. Community progress uses separate challenge IDs and the existing guest and account storage. Removal stops new access through the app. It does not erase saved learner work or recall copies already downloaded.
+Anyone can browse and solve approved programs and routines in **Challenges → Explore**. Choose **All**, **Official** or **Community**, then filter by track, chapter, difficulty and progress or search in English or French. Community progress uses separate challenge IDs and the existing guest and account storage. Removal stops new access through the app. It does not erase saved learner work or recall copies already downloaded.
 
 ## Review and reports
 

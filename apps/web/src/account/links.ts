@@ -55,7 +55,7 @@ export function destination(
 ) {
   // Allow only app pages. Never use a redirect URL supplied by the callback.
   const route =
-    page && /^(learn|practice|challenges)\.html(#[^?#]*)?$/.test(page)
+    page && /^(learn|practice|challenges|profile)\.html(#[^?#]*)?$/.test(page)
       ? page
       : "challenges.html";
   const target = new URL("./" + route, base);

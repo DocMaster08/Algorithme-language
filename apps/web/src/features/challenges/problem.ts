@@ -1,3 +1,4 @@
+import { commit, newId, persistent } from "./storage.js";
 import { isPublic } from "./community-api.js";
 import { attachHistory } from "./history.js";
 import { loadLibrary, type Sheet } from "./library.js";
@@ -44,6 +45,7 @@ export function problem(
   badge: string,
   level: string,
   render: () => void,
+  source: "all" | "community" | "official" = "all",
 ) {
   const c = chapters.find((c) => c.track === p.track && c.part === p.part)!;
   const fac = p.track === "fac";
@@ -53,13 +55,24 @@ export function problem(
   const routine = progress.mode === "routine" ? plan : undefined;
   const [input, output] = p.cases[0]!;
   const shared = isPublic(p.id);
-  const back = shared
-    ? t("Community", "Communauté")
-    : p.localExercise
-      ? t("My exercises", "Mes exercices")
-      : t("All challenges", "Tous les défis");
+  const privateExercise = p.localExercise && !shared;
+  const back = privateExercise
+    ? t("My exercises", "Mes exercices")
+    : source === "community"
+      ? t("Community", "Communauté")
+      : source === "official"
+        ? t("Official challenges", "Défis officiels")
+        : t("All challenges", "Tous les défis");
   const backUrl =
-    "#" + p.track + (shared ? "/community" : p.localExercise ? "/library" : "");
+    "#" +
+    p.track +
+    (privateExercise
+      ? "/library"
+      : source === "community"
+        ? "/community"
+        : source === "official"
+          ? "/official"
+          : "");
   document.title = local(p.title) + " · Algorithme";
   root.innerHTML = `<div class="crumb-line"><a href="${backUrl}">← ${back}</a>
  <a href="./learn.html#read/${c.number}">${level} · ${c.part}. ${local(c.title)} →</a></div>
@@ -235,6 +248,26 @@ export function problem(
     : undefined;
   mountExercise(root, {
     ...(links ? { links } : {}),
+    record:
+      links?.record ??
+      ((kind, success, detail, draft) => {
+        if (!persistent()) return;
+        void commit(
+          [],
+          [
+            {
+              key: newId(),
+              exercise: p.id,
+              time: Date.now(),
+              kind,
+              success,
+              detail: detail.slice(0, 2000),
+              draft: structuredClone(draft),
+              dependencies: [],
+            },
+          ],
+        ).catch(() => window.dispatchEvent(new Event("library-write-error")));
+      }),
     kind: "challenge",
     ...(p.localExercise ? { challenge: p.localExercise } : {}),
     ...(routine ? { driver: routine.driver } : {}),

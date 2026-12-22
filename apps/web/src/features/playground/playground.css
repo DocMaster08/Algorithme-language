@@ -1,35 +1,79 @@
-#guide {
-  --paper: var(--surface);
-  --edge: var(--border);
-  --ink: #172033;
-  --teal: var(--accent);
+:root {
+  --surface: var(--paper);
+  --border: var(--edge);
+  --accent: var(--teal);
+  --editor: #142c32;
+}
+.playground .intro {
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.playground h1 {
+  color: var(--ink);
+  font-size: clamp(32px, 4vw, 42px);
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+  margin: 0;
+}
+.playground #edition-note {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.play-actions .button {
+  height: 42px;
+  border-radius: 10px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.play-actions .button-open {
+  background: var(--paper);
+}
+.play-actions .button-run:hover {
+  background: #075352;
 }
 .playground-tools,
 .edition {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
+}
+.playground-tools {
+  padding: 12px 14px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  margin-bottom: 16px;
 }
 .edition {
   padding: 3px;
-  border: 1px solid var(--border);
-  background: #e8e8e1;
-  border-radius: 9px;
+  border: 1px solid var(--edge);
+  background: #edf0e9;
+  border-radius: 10px;
   gap: 2px;
 }
 .edition button {
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   font: 600 13px system-ui;
-  padding: 6px 12px;
+  padding: 7px 12px;
   color: var(--muted);
   background: transparent;
 }
 .edition [aria-pressed="true"] {
-  color: var(--accent);
+  color: var(--teal);
   background: white;
   box-shadow: 0 1px 4px #16284b20;
+}
+.playground-tools .example-picker {
+  margin-left: auto;
+}
+.playground-tools select {
+  background: white;
+  color: var(--ink);
+  border-radius: 9px;
+  font-weight: 500;
 }
 .playground-tools .example-picker label {
   position: absolute;
@@ -38,40 +82,56 @@
   height: 1px;
   overflow: hidden;
 }
-.playground-tools .button {
-  background: var(--surface);
+.playground .panel,
+.playground .editor-panel {
+  border-radius: 14px;
 }
-main:has(#declarations) {
-  padding-top: 32px;
+.playground .panel-bar {
+  background: #f8faf6;
+  color: var(--ink);
 }
-#edition-note {
-  font-size: 14px;
+.playground .panel-bar h2 {
+  color: var(--ink);
 }
-@media (max-width: 1050px) {
-  .intro {
+#guide .guide-head h2 {
+  margin-right: auto;
+}
+@media (max-width: 850px) {
+  .playground .intro {
     align-items: start;
     flex-direction: column;
-    gap: 16px;
   }
-}
-@media (max-width: 540px) {
   .playground-tools {
     gap: 8px;
   }
   .playground-tools .example-picker {
     flex: 1;
-    min-width: 150px;
+    min-width: 152px;
   }
   .playground-tools select {
     width: 100%;
-  }
-  .edition button {
-    padding: 7px 10px;
-  }
-  .intro h1 {
-    font-size: 34px;
+    min-width: 0;
   }
 }
-#guide .guide-head h2 {
-  margin-right: auto;
+@media (max-width: 610px) {
+  .playground .intro {
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .playground-tools {
+    padding: 8px;
+  }
+  .playground-tools .edition,
+  .play-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .edition button {
+    padding: 7px 3px;
+    font-size: 12px;
+  }
+  .play-actions .button {
+    padding: 0 6px;
+  }
 }

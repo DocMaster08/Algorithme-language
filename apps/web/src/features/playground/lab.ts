@@ -1,3 +1,4 @@
+import { t, journal } from "../learn/journal.js";
 import type { InvocationResult, RoutineInfo, Snapshot } from "@algo/core";
 import {
   createFields,
@@ -32,7 +33,7 @@ function showResult(target: HTMLElement, result: InvocationResult) {
           const cell = node("span", e.value || '""');
           const id = snapshot.chain?.[i];
           if (
-            title === "After" &&
+            title === t("After", "Après") &&
             id !== undefined &&
             original.get(id) !== e.value
           )
@@ -42,8 +43,8 @@ function showResult(target: HTMLElement, result: InvocationResult) {
         }
         group.append(line);
       }
-      if (before) chain("Before", before);
-      chain(before ? "After" : "", after);
+      if (before) chain(t("Before", "Avant"), before);
+      chain(before ? t("After", "Après") : "", after);
       target.append(group);
       return;
     }
@@ -70,14 +71,16 @@ function showResult(target: HTMLElement, result: InvocationResult) {
       value.append(node("b", render(entries.get(key))));
       values.append(value);
     }
-    if (!values.childNodes.length) values.append("No initialized cells");
+    if (!values.childNodes.length)
+      values.append(t("No initialized cells", "Aucune case initialisée"));
     group.append(values);
     target.append(group);
   }
-  if (result.returned) display("Return value", result.returned);
+  if (result.returned)
+    display(t("Return value", "Valeur retournée"), result.returned);
   for (const change of result.changes)
     display(
-      change.file ? "File · " + change.name : change.name,
+      change.file ? t("File · ", "Fichier · ") + change.name : change.name,
       change.after,
       change.file &&
         JSON.stringify(change.before) === JSON.stringify(change.after)
@@ -85,7 +88,9 @@ function showResult(target: HTMLElement, result: InvocationResult) {
         : change.before,
     );
   if (!target.childNodes.length)
-    target.append(node("strong", "Procedure completed"));
+    target.append(
+      node("strong", t("Procedure completed", "Procédure terminée")),
+    );
 }
 
 export function createLab(
@@ -206,6 +211,21 @@ export function createLab(
       fail((e as Error).message);
     }
   };
+  function showSignatures() {
+    select.replaceChildren(
+      ...signatures.map(
+        (s) =>
+          new Option(
+            s.name +
+              " · " +
+              (s.returns
+                ? t("Function → ", "Fonction → ") + s.returns
+                : t("Procedure", "Procédure")),
+            s.name,
+          ),
+      ),
+    );
+  }
   function refresh(active: boolean, target?: string) {
     clearTimeout(timer);
     cancel?.();
@@ -238,16 +258,23 @@ export function createLab(
     inputs.replaceChildren();
     if (!workspace.getDraft().source.trim()) {
       pending = false;
-      select.replaceChildren(new Option("Waiting for a routine", ""));
+      select.replaceChildren(
+        new Option(t("Waiting for a routine", "En attente d’un module"), ""),
+      );
       inputs.append(
         node(
           "small",
-          "Write or paste a Fonction or Procédure in the editor. Its test inputs will appear here.",
+          t(
+            "Write or paste a Fonction or Procédure in the editor. Its test inputs will appear here.",
+            "Écris ou colle une fonction ou une procédure. Ses entrées apparaîtront ici.",
+          ),
         ),
       );
       return;
     }
-    select.replaceChildren(new Option("Checking routines…", ""));
+    select.replaceChildren(
+      new Option(t("Checking routines…", "Vérification des modules…"), ""),
+    );
     timer = window.setTimeout(
       () => {
         function finish(result: RunResult) {
@@ -256,17 +283,7 @@ export function createLab(
             signatures = result.signatures;
             select.disabled = false;
             quick.hidden = false;
-            select.replaceChildren(
-              ...signatures.map(
-                (s) =>
-                  new Option(
-                    s.name +
-                      " · " +
-                      (s.returns ? "Function → " + s.returns : "Procedure"),
-                    s.name,
-                  ),
-              ),
-            );
+            showSignatures();
             choose(
               signatures.find((s) => s.name === preferred) ?? signatures[0]!,
             );
@@ -275,11 +292,16 @@ export function createLab(
               result.kind === "done"
                 ? {
                     kind: "error",
-                    message: "Write a function or procedure to start testing.",
+                    message: t(
+                      "Write a function or procedure to start testing.",
+                      "Écris une fonction ou une procédure pour commencer.",
+                    ),
                   }
                 : result;
-            select.replaceChildren(new Option("No routine ready", ""));
-            fail(describeRunFailure(failure, "en"));
+            select.replaceChildren(
+              new Option(t("No routine ready", "Aucun module disponible"), ""),
+            );
+            fail(describeRunFailure(failure, journal.language));
           }
           if (runWhenReady) {
             runWhenReady = false;
@@ -294,7 +316,10 @@ export function createLab(
         } catch {
           finish({
             kind: "error",
-            message: "Unable to start the interpreter.",
+            message: t(
+              "Unable to start the interpreter.",
+              "Impossible de démarrer l’interpréteur.",
+            ),
           });
         }
       },
@@ -310,7 +335,7 @@ export function createLab(
       const row = failure.kind === "diagnostic" ? failure.row : undefined;
       if (row !== undefined) markRow(row);
       workspace.showError(
-        describeRunFailure(failure, "en"),
+        describeRunFailure(failure, journal.language),
         failure.kind === "diagnostic" && row === undefined
           ? failure.diagnostic.span
           : undefined,
@@ -319,7 +344,11 @@ export function createLab(
     }
     if (!selected || selected.unsupported) {
       workspace.showError(
-        selected?.unsupported ?? "Write a function or procedure first.",
+        selected?.unsupported ??
+          t(
+            "Write a function or procedure first.",
+            "Écris d’abord une fonction ou une procédure.",
+          ),
       );
       return;
     }
@@ -329,7 +358,12 @@ export function createLab(
         (fields[f.link.source]!.nil || !fields[f.link.source]!.cells.length)
       ) {
         workspace.showError(
-          "Add values before choosing an item for " + f.parameter.name + ".",
+          t(
+            "Add values before choosing an item for ",
+            "Ajoute des valeurs avant de choisir un élément pour ",
+          ) +
+            f.parameter.name +
+            ".",
         );
         return;
       }
@@ -345,6 +379,28 @@ export function createLab(
     };
   }
   return {
+    translate() {
+      heading.textContent = t("Test routine", "Tester un module");
+      generateAll.textContent = t("Generate all", "Tout générer");
+      select.ariaLabel = t("Routine to test", "Module à tester");
+      call.ariaLabel = t("Quick call", "Appel rapide");
+      quick.querySelector("summary")!.textContent = call.ariaLabel;
+      quick.querySelector("small")!.textContent = t(
+        'Use [12, 5, 8] for a list or array, {nom: "Nour", note: 15} for a record, and nil for an empty pointer.',
+        'Utilise [12, 5, 8] pour une liste ou un tableau, {nom: "Nour", note: 15} pour un enregistrement et nil pour un pointeur vide.',
+      );
+      extra.querySelector("summary")!.textContent = t(
+        "Extra input for Lire",
+        "Entrées pour Lire",
+      );
+      submit.textContent = t("Run call", "Exécuter");
+      fixtures.translate();
+      if (selected) {
+        showSignatures();
+        select.value = selected.name;
+        paint();
+      }
+    },
     refresh,
     prepare,
     selection: () => preferred,

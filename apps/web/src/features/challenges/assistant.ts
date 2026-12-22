@@ -141,13 +141,14 @@ export function openAssistant(
   root: HTMLElement,
   track: RequestData["track"],
   recovery?: Recovery,
+  initialText = "",
 ) {
   const dialog = document.createElement("dialog");
   dialog.className = "local-import assistant";
   dialog.setAttribute("aria-labelledby", "assistant-title");
   dialog.innerHTML = `<header><h2 id="assistant-title">${t("Paste an exercise", "Coller un exercice")}</h2><button aria-label="${t("Close", "Fermer")}" class="close">×</button></header>
  <fieldset>
- <p>${t("Include the shared definitions and all questions. Put each question number on a new line. We’ll check each answer with Algorithme.", "Colle les définitions communes et toutes les questions. Commence chaque question numérotée sur une nouvelle ligne. Algorithme vérifiera chaque réponse.")}</p>
+ <p>${t("Paste the full exercise, including shared definitions. Start each numbered question on a new line.", "Colle l’énoncé complet, définitions comprises. Mets chaque question numérotée sur une nouvelle ligne.")}</p>
  <div class="ai-options">
  <label>${t("Study level", "Cursus")}<select id="ai-track"><option value="course">V1 · 3ème SI</option><option value="bac">V1 · Bac SI</option><option value="fac">V2 · Faculté</option></select></label>
  <label>Assistant<select id="ai-provider"><option value="groq">Groq · GPT-OSS 120B</option><option value="ollama">Ollama · ${t("on this device", "sur cet appareil")}</option><option value="manual">${t("Copy to another AI", "Copier vers une autre IA")}</option></select></label>
@@ -158,7 +159,7 @@ export function openAssistant(
  <div class="ai-previous" hidden><span></span><a></a></div>
  <p class="ai-privacy"></p>
  <label class="ai-auto" hidden><input type="checkbox" checked> ${t("Automatically send failed AI drafts and validation feedback to this assistant for repair", "Renvoyer automatiquement les brouillons IA refusés et le diagnostic à cet assistant pour correction")} (${PER_QUESTION} ${t("tries per question", "essais par question")}, ${PER_SHEET} ${t("per sheet", "par feuille")}).</label>
- ${persistent() ? `<p class="ai-note">${t("If generation stops or needs review, this browser keeps the paste and reply in My exercises until you finish or discard them.", "Si la génération s’arrête ou nécessite une vérification, ce navigateur conserve l’énoncé et la réponse dans Mes exercices jusqu’à validation ou suppression.")}</p>` : ""}
+ ${persistent() ? `<p class="ai-note">${t("You can resume unfinished work in My exercises on this device.", "Retrouve tes brouillons dans Mes exercices sur cet appareil.")}</p>` : ""}
  <section class="ai-manual" hidden>
  <button class="plain copy">${t("Copy prompt", "Copier la consigne")}</button>
  <details><summary>${t("Read the prompt", "Lire la consigne")}</summary><textarea readonly rows="4" aria-label="Prompt"></textarea></details>
@@ -178,7 +179,7 @@ export function openAssistant(
  <select hidden class="ai-history" aria-label="${t("Request history", "Historique des requêtes")}"></select>
  <textarea readonly rows="8" aria-label="${t("AI exchange", "Échange IA")}"></textarea>
  </details>
- <p class="ai-note">${t("Checked challenges are saved under My exercises. AI can make mistakes. Compare each prompt with the original before solving.", "Les défis vérifiés sont enregistrés dans Mes exercices. L’IA peut se tromper. Compare chaque défi à l’énoncé avant de le résoudre.")}</p>
+ <p class="ai-note">${t("Saved in My exercises after checks. Compare AI results with your original.", "Défis enregistrés dans Mes exercices après vérification. Compare les résultats avec l’énoncé.")}</p>
  <footer><button hidden class="plain edit">${t("Edit exercise", "Modifier l’énoncé")}</button><span role="status"></span><span class="elapsed" aria-hidden="true"></span><button class="primary submit"></button><button class="plain stop" hidden>${t("Stop", "Arrêter")}</button></footer>
  <div class="ai-results"></div>`;
   root.append(dialog);
@@ -186,6 +187,8 @@ export function openAssistant(
     dialog.querySelector<T>(selector)!;
   const btn = (name: string) => find<HTMLButtonElement>("." + name);
   const source = find<HTMLTextAreaElement>("#ai-text");
+  const oversized = initialText.length > MAX_TEXT;
+  if (!oversized) source.value = initialText;
   const level = find<HTMLSelectElement>("#ai-track");
   const provider = find<HTMLSelectElement>("#ai-provider");
   const reply = find<HTMLTextAreaElement>("#ai-reply");
@@ -216,7 +219,7 @@ export function openAssistant(
   let ready = false;
   let hosted = false;
   let needsLogin = false;
-  let clipped = false;
+  let clipped = oversized;
   function request(): RequestData {
     return requestSchema.parse({ track: level.value, text: source.value });
   }
