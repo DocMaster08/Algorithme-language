@@ -27,8 +27,8 @@
     <dialog id="guide" aria-labelledby="guide-title"></dialog>
     <script type="module">
       import { boot } from "/src/account/client.ts";
-      await boot();
-      await import("/src/features/learn/basics/main.ts");
+      if ((await boot()) !== false)
+        await import("/src/features/learn/basics/main.ts");
     </script>
   </body>
 </html>

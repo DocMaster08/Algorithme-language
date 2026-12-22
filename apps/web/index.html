@@ -82,6 +82,10 @@
       <dialog id="guide" aria-labelledby="guide-title"></dialog>
       <div id="playground-workspace"></div>
     </main>
-    <script type="module" src="/src/features/playground/main.ts"></script>
+    <script type="module">
+      import { finishEmailLink } from "/src/account/links.ts";
+      if (!(await finishEmailLink()))
+        await import("/src/features/playground/main.ts");
+    </script>
   </body>
 </html>
