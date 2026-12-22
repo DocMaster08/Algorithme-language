@@ -98,7 +98,7 @@ export function entry(p: Challenge) {
 
 export function save(p: Challenge) {
   try {
-    if (p.localExercise)
+    if (p.id.startsWith("local."))
       saveValue(progressPrefix + p.id, JSON.stringify(entry(p)));
     else progressStore.setItem(progressPrefix + p.id, JSON.stringify(entry(p)));
     return true;

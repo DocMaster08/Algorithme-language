@@ -1,4 +1,6 @@
-import { user } from "../../account/client.js";
+import { communityLink } from "./community-view.js";
+import { action, requestPublication } from "./publication.js";
+import { configured, user } from "../../account/client.js";
 import { collectionTools } from "./collections-view.js";
 import { chapters, type Track } from "../learn/basics/course.js";
 import { t, local, journal } from "../learn/journal.js";
@@ -89,6 +91,11 @@ export function showLibrary(
   <div class="results-bar"><span id="count" role="status"></span><button id="clear" hidden>${t("Clear filters", "Effacer les filtres")}</button></div>
   <div id="results"></div></section>`;
   const find = (s: string) => root.querySelector<HTMLElement>(s)!;
+  if (configured) {
+    const tools = find(".library-tools");
+    tools.append(communityLink(track));
+    if (user) tools.append(communityLink(track, "requests"));
+  }
   find("#import-local").onclick = () => openImport(root);
   const tools = collectionTools(
     root,
@@ -143,6 +150,18 @@ export function showLibrary(
       '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>';
     save.onclick = () => download(item);
     row.append(link, save);
+    if (user) {
+      const share = action(
+        t("Propose", "Proposer"),
+        () =>
+          requestPublication(root, d, () => {
+            location.hash = track + "/requests";
+          }),
+        "community-tool propose",
+      );
+      share.ariaLabel = share.textContent + " · " + local(d.title);
+      row.append(share);
+    }
     if (item.match) {
       row.append(matchLink(item.match));
     }
