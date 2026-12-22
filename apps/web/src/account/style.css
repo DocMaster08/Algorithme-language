@@ -52,7 +52,7 @@
   gap: 16px;
 }
 .profile header button,
-.profile button:not(.primary, .plain) {
+.profile button:not(.primary, .plain, .google-sign-in) {
   background: none;
   border: none;
   color: var(--teal);
@@ -103,6 +103,45 @@
   width: 100%;
   justify-content: center;
   padding: 12px;
+}
+.profile .google-sign-in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: #1f1f1f;
+  background: white;
+  border: 1px solid #747775;
+  border-radius: 9px;
+  font:
+    500 14px/1.4 Roboto,
+    Arial,
+    sans-serif;
+}
+.profile .google-sign-in:hover {
+  background: #f2f6fc;
+}
+.profile .google-sign-in:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.profile .sign-in-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  margin: 14px 0;
+}
+.profile .sign-in-divider::before,
+.profile .sign-in-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--edge);
 }
 .profile .copy,
 .profile .notice {
