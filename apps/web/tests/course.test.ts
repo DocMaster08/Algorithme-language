@@ -22,7 +22,7 @@ import {
   type Challenge,
 } from "../src/features/learn/basics/decision-program.js";
 import { journal } from "../src/features/learn/journal.js";
-import { scoreRequest, rollRequest } from "../src/features/learn/basics/lab.js";
+
 import { expect, it } from "vitest";
 import {
   compile,
@@ -150,21 +150,6 @@ it.each(examples)(
     ).not.toBe("");
   },
 );
-
-it("runs the assembled score program and the die in Lycée mode", async () => {
-  for (const input of ["-4", "0", "20"]) {
-    const request = scoreRequest(input);
-    const assembled = assembleDeclarations(
-      request.source,
-      request.declarations!,
-    );
-    expect(assembled.issue).toBeUndefined();
-    expect(await execute(assembled.source, input, "school")).toBe(
-      String(Number(input) + 1),
-    );
-  }
-  expect(await execute(rollRequest.source, "", "school")).toMatch(/^[1-6]$/);
-});
 
 it("matches the results shown in the data type and function activities", async () => {
   const program = `Algorithme Verification

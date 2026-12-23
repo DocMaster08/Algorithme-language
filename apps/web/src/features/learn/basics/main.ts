@@ -23,7 +23,9 @@ import cycle from "./cycle.svg?url";
 import { isChallenge, mountChallenge } from "./decision-program.js";
 import fork from "./fork.svg?url";
 import { runCase } from "../assessment.js";
-import { scoreRequest, rollRequest } from "./lab.js";
+import { isPage } from "./reader/curriculum.js";
+import { renderPage, overviewChapter, recapLesson } from "./reader/view.js";
+import "./reader/reader.css";
 import { mountNavigation } from "../navigation.js";
 import { t, local } from "../journal.js";
 import { problems } from "../course.js";
@@ -37,10 +39,8 @@ import {
   type Lesson,
   type Chapter,
 } from "./course.js";
-import { activity, feedback, recapVisual } from "./activities.js";
+import { activity, feedback } from "./activities.js";
 import {
-  checkDeclaration,
-  checkInput,
   finished,
   fresh,
   loadProgress,
@@ -48,6 +48,7 @@ import {
   resume,
   saveProgress,
 } from "./progress.js";
+import tickets from "./reader/tickets.svg?url";
 import compass from "./compass.svg?url";
 import "./basics.css";
 import "./conditions.css";
@@ -75,7 +76,7 @@ function lessonNumber(lesson: Lesson) {
     ? t("Project", "Projet")
     : c.part + "." + (c.lessons.indexOf(lesson) + 1);
 }
-let replay = false;
+
 let running: AbortController | undefined;
 const overviewLink = () =>
   `<a class="overview-link" href="${home()}">← ${t("Course overview", "Sommaire du cours")}</a>`;
@@ -125,18 +126,18 @@ function overview() {
  <div class="welcome-text">
  <div class="caps">${chapter.level} &nbsp; / &nbsp; ${chapterLabel(chapter)} &nbsp; · &nbsp; ${local(chapter.title)}</div>
  <h1 tabindex="-1">${title}</h1>
- <p>${showRecap ? t("Revisit a chapter or try a project again.", "Revois un chapitre ou refais un projet.") : started ? local(lesson.goal) : fac ? t("Declare your data in the program, trace recursive calls and build a printer queue with linked cells.", "Déclare tes données dans le programme, suis les appels récursifs et construis une file d’impression avec des cellules chaînées.") : bac ? t("Build on 3ème SI with seven chapters, from matrix diagonals to numerical approximation.", "Prolonge les acquis de 3ème SI en sept chapitres, des diagonales aux approximations numériques.") : t("Draw a disk step by step. Use the same drawing to discover constants and variables.", "Dessine un disque étape par étape. Utilise ce même dessin pour découvrir les constantes et les variables.")}</p>
+ <p>${showRecap ? t("Revisit a chapter or try a project again.", "Revois un chapitre ou refais un projet.") : started ? local(lesson.goal) : fac ? t("Declare your data in the program, trace recursive calls and build a printer queue with linked cells.", "Déclare tes données dans le programme, suis les appels récursifs et construis une file d’impression avec des cellules chaînées.") : bac ? t("Build on 3ème SI with seven chapters, from matrix diagonals to numerical approximation.", "Prolonge les acquis de 3ème SI en sept chapitres, des diagonales aux approximations numériques.") : t("Start with a ticket price. Learn how to store values, read input and write a program of your own.", "Pars du prix d’un billet. Apprends à mémoriser des valeurs, à lire une saisie et à écrire ton propre programme.")}</p>
  <div class="welcome-action"><a class="begin" href="${showRecap ? chapter.recap : url(next)}">${action} <span>→</span></a>
  ${showRecap ? "" : `<span>${lessonNumber(lesson)} · ${local(lesson.title)}</span>`}</div>
  </div>
- <img src="${[compass, fork, cycle, grid, modulesArt, sortArt, searchArt, mathArt, recordArt, fileArt, grid, fileArt, sortArt, modulesArt, cycle, mathArt, searchArt, grid, modulesArt, compass, recordArt, cycle, searchArt, fileArt][chapter.number - 1]}" alt="">
+ <img src="${[tickets, fork, cycle, grid, modulesArt, sortArt, searchArt, mathArt, recordArt, fileArt, grid, fileArt, sortArt, modulesArt, cycle, mathArt, searchArt, grid, modulesArt, compass, recordArt, cycle, searchArt, fileArt][chapter.number - 1]}" alt="">
  </div>
  <div class="contents-title"><h2>${t("Course overview", "Sommaire du cours")}</h2><span>${count(path)} / ${path.length} ${t("steps", "étapes")}<progress max="${path.length}" value="${count(path)}" aria-label="${t("Course progress", "Progression du cours")}"></progress></span></div>
  ${courseChapters
-   .map(
-     (
-       c,
-     ) => `<section class="chapter-block"><div class="chapter-title"><h3>${chapterLabel(c)} · ${local(c.title)}</h3><span>${count(c.steps)} / ${c.steps.length}</span>${readLink(c)}${count(c.steps) === c.steps.length ? `<a href="${c.recap}">${t("Recap", "Bilan")} →</a>` : ""}</div>
+   .map((c) =>
+     c.number === 1
+       ? overviewChapter(progress)
+       : `<section class="chapter-block"><div class="chapter-title"><h3>${chapterLabel(c)} · ${local(c.title)}</h3><span>${count(c.steps)} / ${c.steps.length}</span>${readLink(c)}${count(c.steps) === c.steps.length ? `<a href="${c.recap}">${t("Recap", "Bilan")} →</a>` : ""}</div>
  <div class="lesson-list">${c.lessons
    .map((l, index) => {
      const finished = count(l.steps);
@@ -152,15 +153,7 @@ function overview() {
          ? "&lt;/&gt;"
          : bac || fac
            ? parts[c.number - 11]!.icons[index]
-           : (chapterIcons[c.number]?.[index] ??
-             [
-               '<svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="2"><circle cx="25" cy="25" r="18" stroke-dasharray="3 3"/><path d="M25 25h18a18 18 0 1 1-18-18" fill="#bfe8b4"/><circle cx="25" cy="25" r="3" fill="#f4b76c"/></svg>',
-               "π",
-               '<svg viewBox="0 0 50 50" stroke="currentColor" stroke-width="2" fill="none"><rect x="8" y="11" width="34" height="28" rx="6"/><path d="M9 20h32M16 15.5h3M23 15.5h3M16 29h18M29 24l5 5-5 5"/></svg>',
-               "01",
-               "⇄",
-               "ƒ",
-             ][index]);
+           : chapterIcons[c.number]?.[index];
      return `<a class="lesson-row${l.id === "project" ? " final-project" : ""}" href="${url(resume(progress, l.steps))}">
  <span class="lesson-icon" aria-hidden="true">${icon}</span>
  <span class="row-title"><strong><small>${lessonNumber(l)}</small> ${local(l.title)}</strong><span>${local(l.goal)}</span></span>
@@ -199,15 +192,6 @@ function outline(current: StepId) {
 
 function lessonView(id: StepId) {
   running?.abort();
-  const read = progress.attempts.read;
-  const initial = Number(read?.input);
-  const seed =
-    read?.position === 1 &&
-    Number.isInteger(initial) &&
-    initial >= 1 &&
-    initial <= 20
-      ? initial
-      : 8;
   const lesson = lessonFor(id),
     index = path.indexOf(id);
   const current = (progress.attempts[id] ??= fresh());
@@ -219,6 +203,11 @@ function lessonView(id: StepId) {
     index > 0 && chapterFor(path[index - 1]!).track === chapter.track
       ? path[index - 1]
       : undefined;
+  if (isPage(id)) {
+    running = new AbortController();
+    renderPage(root, id, progress, running.signal);
+    return;
+  }
   if (isProject(id)) {
     running = new AbortController();
     projectView(
@@ -229,6 +218,7 @@ function lessonView(id: StepId) {
       () => saveProgress(progress),
       overviewLink() + readLink(chapter),
       url(previous!),
+      render,
     );
     return;
   }
@@ -240,7 +230,7 @@ function lessonView(id: StepId) {
       : local(lessonFor(next).title);
   const step = steps[id];
   document.title = local(step.title) + " · Algorithme";
-  const response = feedback(id, current, replay);
+  const response = feedback(id, current);
   root.innerHTML = `<div class="crumb-line">${overviewLink()} ${readLink(chapter)} <span>${chapter.level} · ${chapterLabel(chapter)}</span></div>
  <div class="lesson-layout">
  <div class="lesson-area"><article class="student">
@@ -257,11 +247,11 @@ function lessonView(id: StepId) {
 </span></div>
  <h1 tabindex="-1">${local(step.title)}</h1>
  ${inlineReading(root, lesson, id)}
- <p class="lede"><strong class="caps task-label">${done && !replay ? t("Task", "Consigne") : t("Your turn", "À toi")}</strong>${local(step.prompt)}</p>
- <div class="stage">${activity(id, current, replay, seed)}</div></div>
+ <p class="lede"><strong class="caps task-label">${done ? t("Task", "Consigne") : t("Your turn", "À toi")}</strong>${local(step.prompt)}</p>
+ <div class="stage">${activity(id, current)}</div></div>
  <div class="footer ${done ? "done" : current.mistake !== undefined ? "wrong" : ""}">
- <p id="response" role="status">${done && !replay ? "✓ &nbsp;" : ""}${response}</p>
- ${done ? `<a id="next-step" class="primary" href="${next ? url(next) : chapter.recap}">${nextText} →</a>` : id === "radius" ? "" : `<button class="light" id="hint">${current.hint ? t("Hide hint", "Masquer l’indice") : t("Hint", "Indice")}</button>`}</div></article>
+ <p id="response" role="status">${done ? "✓ &nbsp;" : ""}${response}</p>
+ ${done ? `<a id="next-step" class="primary" href="${next ? url(next) : chapter.recap}">${nextText} →</a>` : `<button class="light" id="hint">${current.hint ? t("Hide hint", "Masquer l’indice") : t("Hint", "Indice")}</button>`}</div></article>
  <div class="step-actions">${previous ? `<a href="${url(previous)}">← ${t("Previous step", "Étape précédente")}</a>` : ""}
  ${done ? `<button id="retry">↻ ${t("Try again", "Réessayer")}</button>` : ""}</div></div>
  ${outline(id)}</div>`;
@@ -321,12 +311,9 @@ function lessonView(id: StepId) {
     button.onclick = () => {
       const index = Number(button.dataset.pick);
       const before = current.position;
-      if (id === "radius" && done) replay = !replay;
-      else pick(id, current, index);
+      pick(id, current, index);
       update(
-        current.mistake !== undefined || replay
-          ? `[data-pick="${index}"]`
-          : undefined,
+        current.mistake !== undefined ? `[data-pick="${index}"]` : undefined,
       );
       if (isMission(id) && before !== current.position) {
         animateMove(root, id, current.position);
@@ -357,7 +344,7 @@ function lessonView(id: StepId) {
     if (current.mistake === undefined) return;
     delete current.mistake;
     root.querySelector(".footer")!.classList.remove("wrong");
-    root.querySelector("#response")!.textContent = feedback(id, current, false);
+    root.querySelector("#response")!.textContent = feedback(id, current);
   }
   if (isChallenge(id) || isPriceProgram(id)) {
     running = new AbortController();
@@ -415,92 +402,6 @@ function lessonView(id: StepId) {
     };
     void runDemo();
   }
-  const amount = root.querySelector<HTMLInputElement>("#amount");
-  if (amount && !done) {
-    amount.oninput = () => {
-      current.tenth = amount.valueAsNumber;
-      const label = (3 + current.tenth / 10).toFixed(1) + " L";
-      amount.setAttribute("aria-valuetext", label);
-      root.querySelector("#litres")!.textContent = label;
-      clearMistake();
-      saveProgress(progress);
-    };
-    root.querySelector<HTMLButtonElement>("#check-amount")!.onclick = () => {
-      pick(id, current, amount.valueAsNumber);
-      update(current.mistake === undefined ? undefined : "#amount");
-    };
-  }
-  const input = root.querySelector<HTMLInputElement>("#typed");
-  const result = root.querySelector<HTMLOutputElement>("#result");
-  async function execute() {
-    if (!result) return;
-    running?.abort();
-    if (input && !/^[+-]?\d+$/.test(input.value.trim())) {
-      result.textContent = t("Enter an integer", "Saisis un entier");
-      input.setAttribute("aria-invalid", "true");
-      return;
-    }
-    running = new AbortController();
-    result.textContent = "…";
-    const request = input ? scoreRequest(input.value.trim()) : rollRequest;
-    const output = await runCase(request, running.signal);
-    if (output)
-      result.textContent =
-        output.result.kind === "done"
-          ? output.output.trim()
-          : t("Run failed", "Échec de l’exécution");
-  }
-  if (input) {
-    input.value = current.input ?? (id === "program" ? String(seed) : "");
-    if (current.mistake !== undefined)
-      input.setAttribute("aria-invalid", "true");
-    input.oninput = () => {
-      current.input = input.value;
-      input.removeAttribute("aria-invalid");
-      if (result) {
-        running?.abort();
-        result.textContent = "—";
-      }
-      clearMistake();
-      saveProgress(progress);
-    };
-    input.form!.onsubmit = (e) => {
-      e.preventDefault();
-      if (id === "read") {
-        current.input = input.value;
-        checkInput(current);
-        update(current.mistake === undefined ? undefined : "input#typed");
-      } else void execute();
-    };
-  }
-  const roll = root.querySelector<HTMLButtonElement>("#roll");
-  if (roll) roll.onclick = execute;
-  if (result) void execute();
-  const form = root.querySelector<HTMLFormElement>(".declaration");
-  if (form) {
-    for (const [j, field] of form.querySelectorAll("input").entries()) {
-      field.value = progress.fields[j] ?? "";
-      field.setAttribute("aria-describedby", "response");
-      if (current.mistake === j) field.setAttribute("aria-invalid", "true");
-      field.oninput = () => {
-        progress.fields[j] = field.value;
-        form.querySelector("[aria-invalid]")?.removeAttribute("aria-invalid");
-        clearMistake();
-        saveProgress(progress);
-      };
-    }
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      checkDeclaration(current, progress.fields);
-      update(
-        current.mistake === undefined
-          ? undefined
-          : current.mistake === 0
-            ? "input#object"
-            : "input#value",
-      );
-    };
-  }
   const hint = root.querySelector<HTMLButtonElement>("#hint");
   if (hint)
     hint.onclick = () => {
@@ -517,17 +418,7 @@ function lessonView(id: StepId) {
         update(".predicate");
         return;
       }
-      if (id === "declare") progress.fields = ["", ""];
-      replay = false;
-      update(
-        id === "declare"
-          ? "input#object"
-          : id === "read"
-            ? "input#typed"
-            : id === "real"
-              ? "#amount"
-              : undefined,
-      );
+      update();
     };
 }
 
@@ -562,11 +453,7 @@ function recap(chapter: Chapter) {
          )
          .join("")}</div>`
      : chapter.number === 1
-       ? `
- <h1 tabindex="-1">${t("From a name to a result", "Du nom au résultat")}</h1><p class="lede">${t("An algorithm has a name, ordered instructions and an end. The TDO describes the objects it uses.", "Un algorithme a un nom, des instructions ordonnées et une fin. Le TDO décrit les objets utilisés.")}</p>
- <div class="stage">${recapVisual()}<p>${t("Pi stayed at 3.14. The radius r held 2, then 5. Its type stayed entier.", "Pi est restée à 3.14. Le rayon r a contenu 2 puis 5. Son type est resté entier.")}</p>
- <div class="summary-code"><code>Lire(n) → n ← n + 1 → Écrire(n)</code><p>${t("Read a value, update the variable, then display it. Entering 8 gives 9.", "Lis une valeur, modifie la variable puis affiche-la. Si tu saisis 8, tu obtiens 9.")}</p>
- <code>Sous_chaine("banane", 2, 5) → "nan"</code><p>${t("The slice includes position 2 and stops before position 5.", "L’extrait commence à la position 2 et s’arrête avant la position 5.")}</p></div></div>`
+       ? recapLesson()
        : reviews[chapter.number]
          ? review(chapter.number)
          : chapter.number === 4
@@ -641,7 +528,6 @@ mountNavigation("learn", render, () =>
   progress.track === "fac" ? "university" : "school",
 );
 window.addEventListener("hashchange", () => {
-  replay = false;
   render();
   window.scrollTo(0, 0);
   root.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });

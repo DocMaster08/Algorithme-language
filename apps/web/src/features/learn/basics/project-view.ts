@@ -1,3 +1,4 @@
+import { durationHelp, durationRetryCases } from "./reader/duration.js";
 import { criteria } from "../../../grading/rubrics.js";
 import { assessMethods, requirements, type Summary } from "@algo/grading";
 import {
@@ -33,23 +34,47 @@ export function projectView(
   save: () => void,
   back: string,
   previous: string,
+  redraw: () => void,
 ) {
   const chapter = chapterFor(id);
   const fac = chapter.track === "fac";
   const task = projectSteps[id];
-  const tests = projectCases[id];
+  const retry = id === "duration" && !!attempt.retryDraft;
+  const tests = retry ? durationRetryCases : projectCases[id];
   const [sample, expected] = tests[0]!;
-  const draft = (attempt.draft ??= restoreDraft(null));
-  document.title = local(task.title) + " · Algorithme";
+  const draft = retry
+    ? attempt.retryDraft!
+    : (attempt.draft ??= restoreDraft(null));
+  const title = retry
+    ? t("From hours to days", "Des heures aux jours")
+    : local(task.title);
+  document.title = title + " · Algorithme";
   root.innerHTML = `<div class="crumb-line">${back}<span>${chapter.level} · ${t("Chapter", "Chapitre")} ${chapter.part}</span></div>
  <article class="project">
  <div class="project-intro"><div><div class="caps">${t("Chapter project · Write it yourself", "Projet de fin de chapitre · À toi d’écrire")}</div>
- <h1 tabindex="-1">${local(task.title)}</h1><p>${local(task.prompt)}</p>
+ <h1 tabindex="-1">${title}</h1><p>${retry ? t("Now read a nonnegative whole number of hours. Print the number of full days (24 hours each), then the remaining hours on a new line, without labels.", "Lis maintenant un nombre entier d’heures positif ou nul. Affiche le nombre de jours complets de 24 heures puis les heures restantes sur la ligne suivante, sans texte.") : local(task.prompt)}</p>
+ ${
+   id === "duration"
+     ? '<div id="duration-help">' +
+       durationHelp(retry, attempt.completed) +
+       "</div>"
+     : `
  <p>${fac ? t("Write the complete V2 program. Put Const, Types and Var sections as needed before Début. Use Run with your input, then Check all cases.", "Écris le programme V2 complet. Place les sections Const, Types et Var nécessaires avant Début. Essaie tes entrées avec « Exécuter », puis vérifie tous les cas.") : t("Declare your variables in the TDO and any new types in the TDNT. Write the full program, from Algorithme and its name through Début and Fin. Use Run with your own input, then Check all cases to test your solution.", "Déclare tes variables dans le TDO et tes nouveaux types dans le TDNT. Écris le programme complet avec Algorithme, son nom, Début et Fin. Utilise « Exécuter » avec tes entrées, puis « Vérifier tous les cas » pour tester ta solution.")}</p>
- <details><summary>${t("Hint", "Indice")}</summary><p>${local(task.hint)}</p></details></div>
+ <details><summary>${t("Hint", "Indice")}</summary><p>${local(task.hint)}</p></details>`
+ }</div>
  <div class="example-io"><div><small>${t("Example input", "Exemple d’entrée")}</small><pre>${sample}</pre></div><div><small>${t("Expected output", "Sortie attendue")}</small><pre>${expected}</pre></div></div></div>
  ${editorMarkup(fac, tests, chapter.recap, t("Chapter recap", "Bilan du chapitre"))}</article>
  <div class="step-actions"><a href="${previous}">← ${t("Previous step", "Étape précédente")}</a></div>`;
+  const reveal = root.querySelector<HTMLButtonElement>("#timer-solution");
+  if (reveal)
+    reveal.onclick = () => {
+      attempt.retryDraft = restoreDraft(null);
+      attempt.position = 0;
+      attempt.methodChecked = false;
+      save();
+      redraw();
+      root.querySelector("h1")?.focus();
+    };
   mountExercise(root, {
     kind: "project",
     id,
@@ -391,6 +416,9 @@ export function mountExercise(
       passed = true;
       attempt.methodChecked = true;
       attempt.completed = true;
+      const timerHelp = root.querySelector("#duration-help");
+      if (timerHelp)
+        timerHelp.innerHTML = durationHelp(!!attempt.retryDraft, true);
       attempt.position = 1;
       save();
       status();

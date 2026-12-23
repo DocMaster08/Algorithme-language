@@ -1,3 +1,4 @@
+import { isPage, pages } from "./reader/curriculum.js";
 import { progressStore } from "../../challenges/storage.js";
 import { hasExample } from "./course-examples.js";
 import { isPriceProgram, isArrayStep } from "./array-steps.js";
@@ -20,31 +21,37 @@ export interface Attempt {
   hint?: boolean;
   input?: string;
   draft?: Draft;
+  retryDraft?: Draft;
   conditions?: string[];
   lab?: string[];
   example?: string[];
   prices?: string[];
   expressions?: string[];
-  tenth?: number;
+  study?: {
+    values: string[];
+    variant: 0 | 1;
+    hints: number;
+    revealed?: boolean;
+    tested?: boolean;
+  };
 }
-interface Progress {
+export interface Progress {
   track?: Track;
   last?: StepId;
   attempts: Partial<Record<StepId, Attempt>>;
-  fields: [string, string];
 }
 export function fresh(): Attempt {
   return { position: 0, completed: false };
 }
 export function lengthOf(id: StepId) {
-  return steps[id].answer.length || 1;
+  return isPage(id) ? pages[id].concepts.length : steps[id].answer.length || 1;
 }
 export function finished(id: StepId, attempt: Attempt) {
   return attempt.position === lengthOf(id);
 }
 
 export function loadProgress(track: Track = "course"): Progress {
-  const result: Progress = { track, attempts: {}, fields: ["", ""] };
+  const result: Progress = { track, attempts: {} };
   try {
     const saved = JSON.parse(
       progressStore.getItem(storageKey(track)) ?? "null",
@@ -73,26 +80,30 @@ export function loadProgress(track: Track = "course"): Progress {
             ? 63
             : isArrayStep(id) || track !== "course"
               ? 34
-              : id === "real"
-                ? 10
-                : 6)
+              : 6)
       )
         attempt.mistake = entry.mistake;
       if (
-        (id === "read" ||
-          id === "program" ||
-          id === "parityCode" ||
-          id === "signCode") &&
+        (id === "parityCode" || id === "signCode") &&
         typeof entry.input === "string"
       )
         attempt.input = entry.input.slice(0, 8);
-      if (
-        id === "real" &&
-        Number.isInteger(entry.tenth) &&
-        entry.tenth >= 0 &&
-        entry.tenth <= 10
-      )
-        attempt.tenth = entry.tenth;
+      if (isPage(id) && entry.study) {
+        const study = entry.study;
+        attempt.study = {
+          values: Array.isArray(study.values)
+            ? study.values
+                .slice(0, 6)
+                .map((v: unknown) =>
+                  typeof v === "string" ? v.slice(0, 600) : "",
+                )
+            : [],
+          hints: study.hints === 2 ? 2 : study.hints === 1 ? 1 : 0,
+          variant: study.variant === 1 ? 1 : 0,
+          revealed: study.revealed === true,
+          tested: study.tested === true,
+        };
+      }
       if (id === "parityCode" || id === "signCode") {
         attempt.conditions = [0, 1].map((i) =>
           typeof entry.conditions?.[i] === "string"
@@ -137,14 +148,13 @@ export function loadProgress(track: Track = "course"): Progress {
       }
       if (isProject(id)) {
         attempt.draft = restoreDraft(entry.draft);
+        if (id === "duration" && entry.retryDraft)
+          attempt.retryDraft = restoreDraft(entry.retryDraft);
         if (entry.methodChecked === true) attempt.methodChecked = true;
       }
       attempt.hint = entry.hint === true;
       result.attempts[id] = attempt;
     }
-    for (const j of [0, 1] as const)
-      if (typeof saved.fields?.[j] === "string")
-        result.fields[j] = saved.fields[j].slice(0, 40);
   } catch {
     /* Use a fresh in-memory course if storage is unavailable. */
   }
@@ -184,30 +194,4 @@ export function pick(id: StepId, attempt: Attempt, index: number) {
   delete attempt.mistake;
   attempt.position++;
   if (finished(id, attempt)) attempt.completed = true;
-}
-export function checkDeclaration(
-  attempt: Attempt,
-  [name, value]: [string, string],
-) {
-  delete attempt.hint;
-  if (name.trim().toLowerCase() !== "pi") attempt.mistake = 0;
-  else if (!/^3[.,]140*$/.test(value.trim())) attempt.mistake = 1;
-  else {
-    delete attempt.mistake;
-    attempt.position = 1;
-    attempt.completed = true;
-  }
-}
-
-export function checkInput(attempt: Attempt) {
-  delete attempt.hint;
-  const text = attempt.input?.trim() ?? "";
-  if (!/^\d+$/.test(text) || Number(text) < 1 || Number(text) > 20) {
-    attempt.mistake = 0;
-    return;
-  }
-  delete attempt.mistake;
-  attempt.input = String(Number(text));
-  attempt.completed = true;
-  attempt.position = 1;
 }

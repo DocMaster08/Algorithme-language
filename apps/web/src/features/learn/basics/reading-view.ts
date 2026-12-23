@@ -1,3 +1,5 @@
+import { isPage } from "./reader/curriculum.js";
+import { readPage } from "./reader/blocks.js";
 import { local, t } from "../journal.js";
 import type { Chapter, Lesson } from "./course.js";
 import { escapeText } from "./mission-view.js";
@@ -32,6 +34,7 @@ export function chapterReading(
       const title = escapeText(local(lesson.title));
       if (lesson.id === "project")
         return `<a class="primary" href="${link(lesson)}">${t("Project", "Projet")} · ${title} →</a>`;
+      if (isPage(lesson.id)) return readPage(lesson.id, link(lesson));
       return `<section class="reading">
  <div class="caps">${chapter.part}.${i + 1} · ${title}</div>
  <h2>${escapeText(local(readings[lesson.id].question))}</h2>
