@@ -393,7 +393,16 @@ export function paste(
   text: string,
   consume = budget(),
 ): ArgumentSample {
-  const s = text.trim();
+  // Worksheets frequently print list values as {6 2 4}. Keep named
+  // record literals intact, including a list with a single record payload.
+  let s = text.trim();
+  if (
+    p.list &&
+    s.startsWith("{") &&
+    s.endsWith("}") &&
+    !/^\{\s*(?:"[^"]*"|[\p{L}\w]+)\s*:/u.test(s)
+  )
+    s = "[" + s.slice(1, -1) + "]";
   if ((p.pointer || p.list) && /^(nil|null)$/i.test(s)) {
     if (p.list)
       return { shape: [0], cells: [], ...(p.item ? { children: [] } : {}) };
@@ -404,7 +413,14 @@ export function paste(
     return { shape: [], cells: [], children: [paste(p.target, s, consume)] };
   if (p.members) {
     if (!s.startsWith("{") || !s.endsWith("}"))
-      throw Error("Enter a record with named fields in braces.");
+      throw Error(
+        "Expected a record with named fields {" +
+          p.members.map((m) => m.name + ": …").join(", ") +
+          "}." +
+          (p.pointer && p.members.filter((m) => m.nilOnly).length === 2
+            ? " For a doubly linked list, name the links prec and suiv or prev and next."
+            : ""),
+      );
     const entries = new Map<string, string>();
     for (const pair of parts(s.slice(1, -1), /,/)) {
       const split = parts(pair, /:/);

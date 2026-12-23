@@ -37,7 +37,9 @@ For a routine, put a Playground quick call on the first line. Use quoted strings
 }
 ```
 
-Write scalar results as strings, including numbers and booleans. Composite results map snapshot paths to strings. Array keys use the declared indices, matrix keys look like `"1,2"`, and record keys look like `".note"`. The checker compares all observable results together. Omit fields that do not apply.
+A list node has one self-pointer, or two directional self-pointers such as `prec` and `suiv`, `précédent` and `suivant`, or `prev` and `next`. Their declaration order is immaterial. Supply the payloads in forward order. The runner builds both links and checks backward pointers by node identity. A changed head must point back to `nil`. Worksheet notation `{6 2 4}` is accepted in a list position. Other recursive records, such as trees with `left` and `right`, keep their named fields. Vector inputs describe linear chains only. They cannot express cycles or arbitrary shared nodes across arguments.
+
+Write scalar results as strings, including numbers and booleans. For a complete composite value, supply a literal string just as in a routine call. The engine decodes this expectation against the declared type independently of the reference program. For example, `"changes": {"L": "[1,5]"}` checks a two-node list if L is a list head. Scalars of type string stay literal. Sparse outputs can still map snapshot paths to strings. Array keys use the declared indices, matrix keys look like `"1,2"`, and record keys look like `".note"`. The checker compares all observable results together. Omit fields that do not apply.
 
 | Field     | Meaning                                                                                                                                   |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |

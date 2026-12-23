@@ -378,6 +378,9 @@ body:has(.testing) #declarations tr {
   right: 2px;
   top: 6px;
 }
+.double-list td:not(:last-child)::after {
+  content: "↔";
+}
 .list-scroll td:last-child {
   position: relative;
   padding-right: 46px;

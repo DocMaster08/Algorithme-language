@@ -30,7 +30,20 @@ export function explicit(
   );
   const handles = new Map(Object.entries(test.handles ?? {}));
   const args = contract.parameters.map((p, i) => {
-    const sample = canonical(paste(p, values[i]!));
+    let sample: ArgumentSample;
+    try {
+      sample = canonical(paste(p, values[i]!));
+    } catch (error) {
+      throw Error(
+        contract.name +
+          " · " +
+          p.name +
+          " (" +
+          p.type +
+          ") · " +
+          (error instanceof Error ? error.message : String(error)),
+      );
+    }
     if (p.file) {
       sample.file = handles.get(p.name) ?? {
         path: p.name + (p.file === "text" ? ".txt" : ".dat"),

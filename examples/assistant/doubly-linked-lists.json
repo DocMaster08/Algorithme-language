@@ -1,0 +1,230 @@
+{
+  "questions": [
+    {
+      "block": 1,
+      "question": "Suppression d'un élément x d'une liste doublement chaînée L triée par ordre croissant",
+      "title": {
+        "en": "Delete from a sorted list",
+        "fr": "Suppression dans une liste triée"
+      },
+      "prompt": {
+        "en": "L is the head of a doubly linked list of integers in nondecreasing order. Remove the first node equal to x, if any. Update the head and both links in place. Supprimer([1,3,5], 3) leaves [1,5].",
+        "fr": "L est la tête d’une liste doublement chaînée d’entiers triée par ordre croissant. Supprimer la première occurrence de x si elle existe. Mettre à jour la tête et les deux liens sur place. Supprimer([1,3,5], 3) laisse [1,5]."
+      },
+      "explanation": {
+        "en": "Stop at the first value at least x. On equality, reconnect the neighbours, update the head if needed and release the removed node.",
+        "fr": "S’arrêter à la première valeur supérieure ou égale à x. En cas d’égalité, relier les voisins, mettre à jour la tête si nécessaire et libérer le maillon retiré."
+      },
+      "mode": "procedure",
+      "part": 6,
+      "difficulty": 2,
+      "routine": "Supprimer",
+      "methods": ["linkedTraversal", "byReference"],
+      "solution": "Type\n Liste = ^Noeud\n Noeud = Enregistrement\n  valeur: Entier\n  prec, suiv: Liste\n Fin\nProcédure Supprimer(Var L: Liste, x: Entier)\nVar p: Liste\nDébut\n p ← L\n TantQue p <> Nil Et p^.valeur < x Faire\n  p ← p^.suiv\n Fin TantQue\n Si p <> Nil Et p^.valeur = x Alors\n  Si p^.prec = Nil Alors\n   L ← p^.suiv\n  Sinon\n   p^.prec^.suiv ← p^.suiv\n  Fin Si\n  Si p^.suiv <> Nil Alors\n   p^.suiv^.prec ← p^.prec\n  Fin Si\n  Libérer(p)\n Fin Si\nFin",
+      "cases": [
+        {
+          "input": "Supprimer([1,3,5], 3)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[1,5]"
+            }
+          ]
+        },
+        {
+          "input": "Supprimer([], 4)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "input": "Supprimer([4], 4)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "nil"
+            }
+          ]
+        },
+        {
+          "input": "Supprimer([2,4,6], 2)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[4,6]"
+            }
+          ]
+        },
+        {
+          "input": "Supprimer([2,4,6], 6)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[2,4]"
+            }
+          ]
+        },
+        {
+          "input": "Supprimer([2,4,4,5], 4)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[2,4,5]"
+            }
+          ]
+        },
+        {
+          "input": "Supprimer([2,4,6], 3)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[2,4,6]"
+            }
+          ]
+        },
+        {
+          "input": "Supprimer([1,2], 4)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[1,2]"
+            }
+          ]
+        }
+      ],
+      "ranges": []
+    },
+    {
+      "block": 2,
+      "question": "Supprimer chaque élément qui précède une occurrence de x",
+      "title": {
+        "en": "Remove each predecessor of x",
+        "fr": "Supprimer chaque prédécesseur de x"
+      },
+      "prompt": {
+        "en": "In an unsorted doubly linked list of integers, remove every node immediately followed by x in the original list. Maintain the head L and both links. SupprimerAvant([1,4,4,2], 4) leaves [4,2].",
+        "fr": "Dans une liste doublement chaînée d’entiers non triée, supprimer tout maillon immédiatement suivi de x dans la liste initiale. Maintenir la tête L et les deux liens. SupprimerAvant([1,4,4,2], 4) laisse [4,2]."
+      },
+      "explanation": {
+        "en": "Save the successor before unlinking a node. Continue from that successor even after a deletion, so consecutive occurrences are handled exactly once.",
+        "fr": "Mémoriser le suivant avant de détacher un maillon. Repartir de ce suivant même après une suppression pour traiter chaque occurrence consécutive une seule fois."
+      },
+      "mode": "procedure",
+      "part": 6,
+      "difficulty": 3,
+      "routine": "SupprimerAvant",
+      "methods": ["linkedTraversal", "byReference"],
+      "solution": "Type\n Liste = ^Noeud\n Noeud = Enregistrement\n  valeur: Entier\n  prec, suiv: Liste\n Fin\nProcédure SupprimerAvant(Var L: Liste, x: Entier)\nVar p, q: Liste\nDébut\n p ← L\n TantQue p <> Nil Faire\n  q ← p^.suiv\n  Si q <> Nil Et q^.valeur = x Alors\n   q^.prec ← p^.prec\n   Si p^.prec = Nil Alors\n    L ← q\n   Sinon\n    p^.prec^.suiv ← q\n   Fin Si\n   Libérer(p)\n  Fin Si\n  p ← q\n Fin TantQue\nFin",
+      "cases": [
+        {
+          "input": "SupprimerAvant([6,2,4,8,6,7,0,4,5,2], 4)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[6,4,8,6,7,4,5,2]"
+            }
+          ]
+        },
+        {
+          "input": "SupprimerAvant(nil, 4)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "input": "SupprimerAvant([4], 4)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[4]"
+            }
+          ]
+        },
+        {
+          "input": "SupprimerAvant([1,4,4,2], 4)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[4,2]"
+            }
+          ]
+        },
+        {
+          "input": "SupprimerAvant([4,2,3,4], 4)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[4,2,4]"
+            }
+          ]
+        },
+        {
+          "input": "SupprimerAvant([4,4,4], 4)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[4]"
+            }
+          ]
+        },
+        {
+          "input": "SupprimerAvant([2,3,5], 4)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[2,3,5]"
+            }
+          ]
+        },
+        {
+          "input": "SupprimerAvant([2,4,3,4], 4)",
+          "answer": "",
+          "changes": [
+            {
+              "name": "L",
+              "path": "",
+              "value": "[4,4]"
+            }
+          ]
+        }
+      ],
+      "ranges": []
+    }
+  ]
+}

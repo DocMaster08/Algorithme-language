@@ -30,6 +30,10 @@ export interface ArgumentSample {
   nil?: boolean;
   file?: { path: string; mode: "read" | "write" | "append" | "closed" };
 }
+export interface SampleOutput {
+  parameter: ParameterInfo;
+  snapshot(sample: ArgumentSample): Promise<Snapshot>;
+}
 export interface Invocation {
   name: string;
   args: ArgumentSample[];
@@ -39,6 +43,7 @@ export interface Snapshot {
   entries: { index: string; value: string }[];
   /** Stable node identities, in traversal order, for a simple linked list. */
   chain?: number[];
+  doublyLinked?: true;
 }
 export interface InvocationResult {
   returned?: Snapshot;
@@ -155,6 +160,7 @@ function decode(
           element.kind !== "primitive",
         );
         let head: Value = null;
+        let successor: Map<string, Value> | undefined;
         for (let i = count - 1; i >= 0; i--) {
           const item = decodeItem(s, i, element, label + "[" + (i + 1) + "]");
           const entries = new Map<string, Value>();
@@ -170,6 +176,11 @@ function decode(
               entries,
             }),
           };
+          if (list.previous) {
+            entries.set(list.previous.normalizedName, null);
+            successor?.set(list.previous.normalizedName, head);
+            successor = entries;
+          }
         }
         return head;
       }
@@ -258,18 +269,15 @@ export function prepareRoutines(
       byReference: a.byReference,
       ...describe(a.type),
     }));
+    const resultType = fn
+      ? symbols.lookup(scope, sub.name.normalizedName)!.type
+      : undefined;
     const info: RoutineInfo = {
       name: sub.name.name,
       parameters,
-      ...(fn
-        ? {
-            returns: typeName(
-              symbols.lookup(scope, sub.name.normalizedName)!.type,
-            ),
-          }
-        : {}),
+      ...(resultType ? { returns: typeName(resultType) } : {}),
     };
-    return { info, args, sub };
+    return { info, args, sub, resultType };
   });
   async function invoke(
     request: Invocation,
@@ -345,15 +353,33 @@ export function prepareRoutines(
       ...(result === undefined
         ? {}
         : {
-            returned: await capture.value(
-              result,
-              symbols.lookup(
-                "function:" + sub.name.normalizedName,
-                sub.name.normalizedName,
-              )!.type,
-            ),
+            returned: await capture.value(result, routine.resultType!, true),
           }),
     };
   }
-  return { signatures: routines.map((r) => r.info), invoke };
+  // Encode an independently supplied expectation with the same types and
+  // bounds as an invocation. Never run the solution to infer its contents.
+  function sampleOutput(name: string, parameter?: string): SampleOutput {
+    const routine = routines.find((r) => r.info.name === name);
+    const type =
+      parameter === undefined
+        ? routine?.resultType
+        : routine?.args.find((a) => a.name.name === parameter)?.type;
+    if (!routine || !type)
+      throw Error("Unknown routine output " + (parameter ?? name) + ".");
+    const span = routine.sub.name.span;
+    const label = parameter ?? name;
+    return {
+      parameter: { name: label, byReference: false, ...describe(type) },
+      async snapshot(sample) {
+        const capture = snapshotter(span);
+        const files = new Files();
+        const value = decode(type, sample, label, span, files);
+        if (type.kind === "file")
+          return (await capture.files(files)).values().next().value!;
+        return capture.value(value, type);
+      },
+    };
+  }
+  return { signatures: routines.map((r) => r.info), invoke, sampleOutput };
 }

@@ -14,6 +14,25 @@ export function describeOutcome(result: Expectation, french: boolean) {
       return;
     }
     const entries = Object.entries(value);
+    if (
+      entries.length > 1 &&
+      entries.at(-1)?.[0] === "end" &&
+      value.end === "nil" &&
+      entries.slice(0, -1).every(([k], i) => k === "#" + (i + 1))
+    ) {
+      lines.push(
+        name +
+          " = [" +
+          entries
+            .slice(0, -1)
+            .map(([, v]) =>
+              /[,\[\]"\s]/.test(v) || !v ? JSON.stringify(v) : v,
+            )
+            .join(", ") +
+          "]",
+      );
+      return;
+    }
     if (!entries.length) lines.push(name + " = []");
     for (const [path, item] of entries) {
       const key =

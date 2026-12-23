@@ -221,6 +221,7 @@ import {
   type Invocation,
   type InvocationResult,
   type RoutineInfo,
+  type SampleOutput,
 } from "./runtime/routines.js";
 export {
   MAX_SAMPLE_CELLS,
@@ -233,6 +234,7 @@ export {
 } from "./runtime/routines.js";
 export interface RoutineLibrary {
   signatures: RoutineInfo[];
+  sampleOutput(name: string, parameter?: string): SampleOutput;
   starter(name: string): string;
   invoke(
     request: Invocation,
@@ -256,6 +258,7 @@ export function compileRoutines(
     const library = prepareRoutines(program, symbols, school);
     return {
       signatures: library.signatures,
+      sampleOutput: library.sampleOutput,
       starter(name: string) {
         const sub = own.subprograms.find((s) => s.name.name === name);
         if (!sub) throw Error("Unknown routine " + name);

@@ -306,7 +306,9 @@ export function paintFields(
     const scroll = node(
       "div",
       "",
-      "sample-scroll" + (p.list ? " list-scroll" : ""),
+      "sample-scroll" +
+        (p.list ? " list-scroll" : "") +
+        (p.list?.previous ? " double-list" : ""),
     );
     const table = node("table");
     table.ariaLabel = p.name + " values";
@@ -528,7 +530,11 @@ function structuredControls(
           label +
           (n === 1 ? "" : "s") +
           (p.list
-            ? " · " + (p.list.value ?? "data") + " → " + p.list.next
+            ? " · " +
+              (p.list.previous ? p.list.previous + " ← " : "") +
+              (p.list.value ?? "data") +
+              " → " +
+              p.list.next
             : p.dynamic
               ? t(" · starts at 1", " · commence à 1")
               : ""),

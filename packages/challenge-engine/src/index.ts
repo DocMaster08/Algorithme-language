@@ -9,6 +9,7 @@ import {
   type InvocationResult,
   type Result,
   type RoutineInfo,
+  type RoutineLibrary,
   type Snapshot,
 } from "@algo/core";
 import {
@@ -18,6 +19,7 @@ import {
   requirements,
   type Summary,
 } from "@algo/grading";
+import { paste } from "@algo/testing";
 import { explicit, generated, type TestInput } from "./inputs.js";
 import {
   challengeSchema,
@@ -53,6 +55,77 @@ function snapshot(s: Snapshot) {
     return s.entries[0]!.value;
   return Object.fromEntries(s.entries.map((e) => [e.index, e.value]));
 }
+// Keep path maps for sparse outputs. For complete structured literals use
+// the declared type, even if the solution produced a different shape.
+async function expectedValues(
+  library: RoutineLibrary,
+  contract: RoutineInfo,
+  expected: Expectation,
+  input: TestInput,
+): Promise<Expectation> {
+  type Value = NonNullable<Expectation["returns"]>;
+  async function expand(value: Value, name?: string): Promise<Value> {
+    const output = library.sampleOutput(contract.name, name);
+    const p = output.parameter;
+    if (typeof value !== "string") {
+      // Earlier prompts requested one path per cell. Accept those paths
+      // for lists too, keeping node numbering one-based and unambiguous.
+      if (p.list) {
+        if (!Object.keys(value).length) return "nil";
+        const nodes = new Map<string, string>();
+        for (const [key, item] of Object.entries(value)) {
+          const path = key.replace(
+            /^(?:#?([1-9]\d*)|\[([1-9]\d*)\])(?=\.|$)/,
+            "#$1$2",
+          );
+          if (nodes.has(path)) throw Error("Duplicate list path " + path + ".");
+          nodes.set(path, item);
+        }
+        if (!nodes.has("end")) nodes.set("end", "nil");
+        return Object.fromEntries(nodes);
+      }
+      return value;
+    }
+    if (!p.pointer && !p.members && !p.bounds.length) return value;
+    try {
+      return snapshot(await output.snapshot(paste(p, value)));
+    } catch (error) {
+      throw Error(
+        "Expected " +
+          (name ?? "return value") +
+          " (" +
+          p.type +
+          ") · " +
+          (error instanceof Error ? error.message : String(error)),
+      );
+    }
+  }
+  const result = { ...expected };
+  if (expected.returns !== undefined)
+    result.returns = await expand(expected.returns);
+  if (expected.changes) {
+    const changes = [];
+    for (const [name, value] of Object.entries(expected.changes))
+      changes.push([name, await expand(value, name)]);
+    result.changes = Object.fromEntries(changes);
+  }
+  if (expected.files) {
+    const files = [];
+    for (const [path, value] of Object.entries(expected.files)) {
+      const index = input.invocation!.args.findIndex(
+        (a) => a.file?.path === path,
+      );
+      const parameter = contract.parameters[index];
+      files.push([
+        path,
+        parameter ? await expand(value, parameter.name) : value,
+      ]);
+    }
+    result.files = Object.fromEntries(files);
+  }
+  return result;
+}
+
 function outcome(
   output: string,
   result?: InvocationResult,
@@ -208,10 +281,11 @@ export async function prepareChallenge(
     if (assembled.issue) throw Error(assembled.issue.message);
     source = assembled.source;
   }
-  let contract: RoutineInfo | undefined,
+  let lib: RoutineLibrary | undefined,
+    contract: RoutineInfo | undefined,
     starter = "";
   if (routine) {
-    const lib = requireResult(compileRoutines(source, edition));
+    lib = requireResult(compileRoutines(source, edition));
     contract = lib.signatures.find((s) => s.name === routine);
     if (!contract) throw Error("Missing reference routine " + routine + ".");
     starter = lib.starter(routine);
@@ -252,7 +326,24 @@ export async function prepareChallenge(
     tests.push(checked);
     runs.push(summary);
   }
-  for (const c of cases) await verify(explicit(c, contract), c.expect);
+  for (const c of cases) {
+    let test: TestInput, expected: Expectation;
+    try {
+      test = explicit(c, contract);
+      expected =
+        lib && contract
+          ? await expectedValues(lib, contract, c.expect, test)
+          : c.expect;
+    } catch (error) {
+      throw Error(
+        "Case " +
+          (tests.length + 1) +
+          " · " +
+          (error instanceof Error ? error.message : String(error)),
+      );
+    }
+    await verify(test, expected);
+  }
   if (generation)
     for (const test of generated(generation, contract)) await verify(test);
   if (distinct.size < 3)
