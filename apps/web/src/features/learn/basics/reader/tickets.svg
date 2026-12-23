@@ -1,0 +1,26 @@
+<svg viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#d8f5cf" opacity=".2"/></pattern>
+  <g id="ticket" stroke="#102f33" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M9 0H174Q183 0 183 9V28a12 12 0 0 0 0 24V71Q183 80 174 80H9Q0 80 0 71V52a12 12 0 0 0 0-24V9Q0 0 9 0Z" fill="currentColor"/>
+   <path d="M132 5V76" stroke-dasharray="3 6"/>
+   <path d="M148 18V62M154 18V62M165 18V62M159 18V62" stroke-width="3"/>
+   <circle cx="43" cy="40" r="20" fill="#fff4d4"/>
+   <path d="M43 28L46 36L55 37L48 43L50 52L43 47L36 52L38 43L31 37L40 36Z" fill="#ffb76f" stroke-width="1.5"/>
+   <text x="74" y="47" font-family="monospace" font-size="18" font-weight="bold" fill="#102f33" stroke="none">3 DT</text>
+  </g>
+ </defs>
+ <path fill="url(#dots)" d="M0 0H420V260H0Z"/>
+ <g stroke="#9bccb8"><circle cx="204" cy="127" r="105" stroke-dasharray="3 6"/><path d="M49 91h14m-7-7v14m270-38h18m-9-9v18M92 207h12m-6-6v12"/></g>
+ <g transform="translate(101 84) rotate(-23 100 50)">
+  <use href="#ticket" color="#53afa2" transform="translate(13 -30) rotate(5 92 40)"/>
+  <use href="#ticket" color="#96dfbc" transform="translate(8 -13) rotate(10 92 40)"/>
+  <use href="#ticket" color="#d7f09d" transform="translate(1 5) rotate(15 92 40)"/>
+  <use href="#ticket" color="#fff3ce" transform="translate(-4 23) rotate(20 92 40)"/>
+ </g>
+ <path d="M307 118q46 1 45 40m-8-9 8 10 7-11" stroke="#ffc77c" stroke-width="2" stroke-linecap="round"/>
+ <g transform="translate(225 182) rotate(-5)">
+  <rect width="162" height="43" rx="9" fill="#d5efab" stroke="#102f33" stroke-width="2.4"/>
+  <text x="17" y="28" fill="#102f33" font-family="monospace" font-size="18" font-weight="bold">4 × 3 = 12 DT</text>
+ </g>
+</svg>

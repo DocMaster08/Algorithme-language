@@ -1,0 +1,313 @@
+import { compile, parseSource, type Statement } from "@algo/core";
+import type { Text } from "../../course.js";
+import type { Question } from "./model.js";
+
+export interface Issue {
+  message: Text;
+  field?: number;
+  line?: number;
+}
+const fold = (s: string) =>
+  s
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/\s+/g, " ");
+const error = (en: string, fr: string, line?: number): Issue => ({
+  message: [en, fr],
+  ...(line ? { line } : {}),
+});
+export function checkAnswer(q: Question, values: string[]): Issue | undefined {
+  if (q.code) return checkCode(q, values[0] ?? "");
+  for (const [field, expected] of q.answer.entries()) {
+    const value = values[field]?.trim() ?? "";
+    if (!value)
+      return {
+        field,
+        message: [
+          "Complete this answer before checking.",
+          "Complète cette réponse avant de vérifier.",
+        ],
+      };
+    if (q.choices) {
+      if (value !== expected)
+        return {
+          field,
+          message: q.choices[Number(value)]?.feedback ?? [
+            "Choose one answer.",
+            "Choisis une réponse.",
+          ],
+        };
+    } else if (
+      q.caseSensitive ? value !== expected : fold(value) !== fold(expected)
+    ) {
+      const label = q.labels?.[field];
+      if (q.trace && field > 0)
+        return {
+          field,
+          message: [
+            "At this row, start from " +
+              q.answer[field - 1] +
+              ". Apply only the operation on this line.",
+            "À cette ligne, pars de " +
+              q.answer[field - 1] +
+              ". Applique uniquement l’opération de cette ligne.",
+          ],
+        };
+      if (q.tdo && field === 0)
+        return {
+          field,
+          message: [
+            "Use the object name from the task, without a value or punctuation.",
+            "Écris le nom de l’objet demandé, sans valeur ni ponctuation.",
+          ],
+        };
+      if (q.tdo && expected.startsWith("Constante"))
+        return {
+          field,
+          message: [
+            "Use the full phrase Constante de valeur followed by the fixed number.",
+            "Écris la mention complète Constante de valeur suivie du nombre fixé.",
+          ],
+        };
+      if (
+        ["Entier", "Réel", "Caractère", "Chaîne", "Booléen"].includes(expected)
+      )
+        return {
+          field,
+          message: [
+            "Check the type for “" +
+              label?.[0] +
+              "”. Consider every possible value, then enter its French type name.",
+            "Vérifie le type de « " +
+              label?.[1] +
+              " ». Considère toutes les valeurs possibles et écris le nom du type en français.",
+          ],
+        };
+      if (expected === "Vrai" || expected === "Faux")
+        return {
+          field,
+          message: [
+            "Recheck " +
+              label?.[0] +
+              ". Evaluate each condition and enter Vrai or Faux.",
+            "Revois " +
+              label?.[1] +
+              ". Évalue chaque condition et écris Vrai ou Faux.",
+          ],
+        };
+      return {
+        field,
+        message: [
+          "Recheck “" +
+            label?.[0] +
+            "”. " +
+            (q.caseSensitive
+              ? "Use the exact characters without quotes."
+              : "Work it out one operation at a time."),
+          "Revois « " +
+            label?.[1] +
+            " ». " +
+            (q.caseSensitive
+              ? "Respecte les caractères exacts, sans guillemets."
+              : "Refais le calcul opération par opération."),
+        ],
+      };
+    }
+  }
+}
+export function snippet(q: Question, text: string) {
+  const kind = q.code;
+  if (kind === "skeleton") return { source: text, offset: 0 };
+  const variable = q.variable;
+  const vars = kind === "body" ? "quantite, total" : variable;
+  const header = "Algorithme Exercice\nVar " + vars + ": Entier\nDébut\n";
+  return { source: header + text + "\nFin", offset: 3 };
+}
+type Expression = Extract<Statement, { kind: "AssignmentStatement" }>["value"];
+// Match the operation taught, allowing redundant parentheses and either order
+// of commutative operands. No student code runs on the UI thread.
+function expression(e: Expression): string {
+  switch (e.kind) {
+    case "GroupingExpression":
+      return expression(e.expression);
+    case "Identifier":
+      return "var:" + e.normalizedName;
+    case "IntegerLiteral":
+      return "int:" + e.value;
+    case "StringLiteral":
+      return JSON.stringify(e.value);
+    case "BinaryExpression": {
+      const args = [expression(e.left), expression(e.right)];
+      if (e.operator === "PLUS" || e.operator === "STAR") args.sort();
+      return e.operator + "(" + args.join(",") + ")";
+    }
+    default:
+      return "unsupported";
+  }
+}
+function matches(a: Statement, b: Statement) {
+  if (a.kind === "AssignmentStatement" && b.kind === a.kind)
+    return (
+      expression(a.target) === expression(b.target) &&
+      expression(a.value) === expression(b.value)
+    );
+  if (a.kind === "ReadStatement" && b.kind === a.kind)
+    return (
+      a.targets.length === 1 &&
+      expression(a.targets[0]!) === expression(b.targets[0]!)
+    );
+  if (a.kind === "WriteStatement" && b.kind === a.kind)
+    return (
+      a.arguments.length === b.arguments.length &&
+      a.arguments.every(
+        (arg, i) => expression(arg) === expression(b.arguments[i]!),
+      )
+    );
+  return false;
+}
+function checkCode(q: Question, raw: string): Issue | undefined {
+  const text = raw.trimEnd();
+  if (!text.trim())
+    return error(
+      "Write your instructions in the editor first.",
+      "Écris d’abord tes instructions dans l’éditeur.",
+    );
+  if (text.length > 600)
+    return error(
+      "Keep this short exercise under 600 characters.",
+      "Limite cet exercice à 600 caractères.",
+    );
+  if (
+    q.code !== "skeleton" &&
+    /^\s*(algorithme|debut|début|var)\b/im.test(text)
+  )
+    return error(
+      "The program frame is provided. Write only the requested instructions.",
+      "La structure est fournie. Écris uniquement les instructions demandées.",
+    );
+  if (/^(?:set|updates|body)$/.test(q.code!)) {
+    const lines = text.split("\n");
+    const reversed = lines.findIndex((s) => /^\s*\d+\s*(?:←|<-)/.test(s));
+    if (reversed >= 0)
+      return error(
+        "The arrow must point to a variable. Put its name on the left.",
+        "La flèche doit pointer vers une variable. Écris son nom à gauche.",
+        reversed + 1,
+      );
+    const equals = lines.findIndex((s) => /^\s*\w+\s*=/.test(s));
+    if (equals >= 0)
+      return error(
+        "= compares values. Assign with ← or <- instead.",
+        "Le signe = compare des valeurs. Utilise ← ou <- pour affecter.",
+        equals + 1,
+      );
+  }
+  const { source, offset } = snippet(q, text);
+  const parsed = parseSource(source, "school");
+  const checked = parsed.ok ? compile(source, "school") : parsed;
+  if (!checked.ok) {
+    const d = checked.diagnostic;
+    const line = Math.min(
+      text.split("\n").length,
+      Math.max(1, d.span.start.line - offset),
+    );
+    return error(
+      d.guidance?.en ?? d.message,
+      d.guidance?.fr ?? d.message,
+      line,
+    );
+  }
+  if (!parsed.ok) throw Error("Invalid source");
+  const reference = parseSource(snippet(q, q.answer[0]!).source, "school");
+  if (!reference.ok) throw Error("Invalid exercise reference");
+  const { main, subprograms } = parsed.value;
+  if (
+    subprograms.length ||
+    main.types.length ||
+    main.constants.length ||
+    main.variables.length !== reference.value.main.variables.length
+  )
+    return error(
+      "Leave out additional declarations and routines.",
+      "N’ajoute aucune déclaration ni aucun module.",
+    );
+  if (
+    q.code === "skeleton" &&
+    main.name.normalizedName !== reference.value.main.name.normalizedName
+  )
+    return error(
+      "Check the algorithm name in the task.",
+      "Vérifie le nom demandé pour l’algorithme.",
+      1,
+    );
+  const expected = reference.value.main.body;
+  if (main.body.length !== expected.length)
+    return error(
+      "Expected " +
+        expected.length +
+        " instructions. Keep one operation per line.",
+      "Nombre d’instructions attendu : " +
+        expected.length +
+        ". Mets une opération par ligne.",
+    );
+  for (const [i, b] of expected.entries()) {
+    const a = main.body[i]!;
+    const line = a.span.start.line - offset;
+    if (matches(a, b)) continue;
+    if (b.kind === "ReadStatement")
+      return error(
+        "Read into the variable named in the question. Leave out the quotes.",
+        "Lis la valeur dans la variable demandée, sans guillemets.",
+        line,
+      );
+    if (q.code === "updates" && i > 0)
+      return i === 1
+        ? error(
+            "Add the gain to the previous score. Use score on both sides of the arrow.",
+            "Ajoute le gain au score précédent. Écris score des deux côtés de la flèche.",
+            line,
+          )
+        : error(
+            "Subtract the loss from the previous score. Keep the variable in the calculation.",
+            "Retire la perte du score précédent. Garde la variable dans le calcul.",
+            line,
+          );
+    if (b.kind === "AssignmentStatement")
+      return q.code === "body"
+        ? error(
+            "Store the quantity times the price plus one fee in total.",
+            "Affecte à total la quantité multipliée par le prix puis ajoute les frais une seule fois.",
+            line,
+          )
+        : error(
+            "Check the variable name and the starting number.",
+            "Vérifie le nom de la variable et la valeur initiale.",
+            line,
+          );
+    if (q.code === "split")
+      return i === 1
+        ? error(
+            "Print the whole groups using DIV.",
+            "Affiche le nombre de groupes avec DIV.",
+            line,
+          )
+        : error(
+            "Print the leftover players using MOD.",
+            "Affiche les joueurs restants avec MOD.",
+            line,
+          );
+    return q.code === "body"
+      ? error(
+          "Display the variable total by itself.",
+          "Affiche seulement la variable total.",
+          line,
+        )
+      : error(
+          "Check the exact label in quotes and the variable after the comma.",
+          "Vérifie le texte exact entre guillemets et la variable après la virgule.",
+          line,
+        );
+  }
+}

@@ -1,3 +1,4 @@
+import { pageReadings } from "./reader/curriculum.js";
 import { unitReadings } from "./syllabus.js";
 import type { Text } from "../course.js";
 
@@ -9,81 +10,7 @@ function reading(question: Text, explanation: Text, example: Text) {
 
 export const readings = {
   ...unitReadings,
-  introduction: reading(
-    [
-      "What makes a set of instructions an algorithm?",
-      "Qu’est-ce qu’un algorithme ?",
-    ],
-    [
-      "An algorithm is a finite sequence of precise instructions that achieves a goal. Each instruction must be possible when its turn comes. In Algorithme, the instructions go between Début and Fin.",
-      "Un algorithme est une suite finie d’instructions précises qui permet d’atteindre un objectif. Chaque instruction doit être réalisable au moment où elle arrive. On place les instructions entre Début et Fin.",
-    ],
-    [
-      "To draw a line segment, mark two points, join them and stop. Joining them first would leave the tool guessing where to draw.",
-      "Pour tracer un segment, marque deux points, relie-les puis arrête-toi. Si tu commences par les relier, l’outil ignore où tracer le segment.",
-    ],
-  ),
-  constants: reading(
-    ["Why give a fixed value a name?", "Pourquoi nommer une valeur fixe ?"],
-    [
-      "A constant gives a value a name you can reuse. Its value stays fixed throughout a run. The object declaration table (TDO) lists each name and what it represents.",
-      "Une constante donne à une valeur un nom réutilisable. Sa valeur reste fixe pendant toute l’exécution. Le tableau de déclaration des objets (TDO) précise chaque nom et ce qu’il désigne.",
-    ],
-    [
-      "In a clock program, the TDO row MinutesParHeure · Constante de valeur 60 lets every calculation use the same conversion.",
-      "Dans un programme d’horloge, la ligne MinutesParHeure · Constante de valeur 60 du TDO permet à tous les calculs d’utiliser la même conversion.",
-    ],
-  ),
-  variables: reading(
-    [
-      "What changes when you update a variable?",
-      "Que change une affectation ?",
-    ],
-    [
-      "A variable is a named place in memory. Its type determines which values fit. Declaring it reserves the name and type. An assignment puts a value there.",
-      "Une variable est une case mémoire nommée. Son type détermine les valeurs possibles. La déclaration fixe son nom et son type. Une affectation y place une valeur.",
-    ],
-    [
-      "If places is an entier, places ← 12 followed by places ← 9 leaves 9 in the same integer cell.",
-      "Si places est de type entier, après places ← 12 puis places ← 9, la même case contient l’entier 9.",
-    ],
-  ),
-  types: reading(
-    ["How do you choose a type?", "Comment choisir un type ?"],
-    [
-      "Think about what the value represents. An entier counts whole things. A réel can include a fraction. A booléen answers a yes-or-no question. A caractère holds one symbol and a chaîne holds text.",
-      "Demande-toi ce que la valeur représente. Un entier compte des unités entières. Un réel peut avoir une partie décimale. Un booléen répond par vrai ou faux. Un caractère contient un symbole et une chaîne contient du texte.",
-    ],
-    [
-      "A bus can have 12 passengers, travel 4.5 km and display “B12”. The test 12 > 0 gives Vrai.",
-      "Un bus peut transporter 12 passagers, parcourir 4.5 km et afficher « B12 ». Le test 12 > 0 donne Vrai.",
-    ],
-  ),
-  io: reading(
-    [
-      "How does a value get to the screen?",
-      "Comment une valeur arrive-t-elle à l’écran ?",
-    ],
-    [
-      "Lire waits for input and stores it. The arrow ← means evaluate the expression on the right, then store its result on the left. Écrire displays a value without changing it.",
-      "Lire attend une saisie et la mémorise. La flèche ← demande de calculer l’expression à droite puis de ranger le résultat à gauche. Écrire affiche une valeur sans la modifier.",
-    ],
-    [
-      'If Lire(n) receives 6, then n ← n * 2 stores 12. Écrire(n) displays 12. Écrire("n") displays the letter n.',
-      'Si Lire(n) reçoit 6, n ← n * 2 enregistre 12. Écrire(n) affiche 12. Écrire("n") affiche la lettre n.',
-    ],
-  ),
-  functions: reading(
-    ["How do you read a function call?", "Comment lire un appel de fonction ?"],
-    [
-      "A built-in function takes inputs between parentheses and returns a value. Read nested calls from the inside out. Check whether you need a number, text or a boolean result.",
-      "Une fonction prédéfinie reçoit des arguments entre parenthèses et renvoie une valeur. Lis les appels imbriqués de l’intérieur vers l’extérieur. Vérifie si tu attends un nombre, du texte ou un booléen.",
-    ],
-    [
-      "In Long(ConvCh(502)), ConvCh first produces the text “502”. Long counts its three characters and returns 3.",
-      "Dans Long(ConvCh(502)), ConvCh produit d’abord la chaîne « 502 ». Long compte ses trois caractères et renvoie 3.",
-    ],
-  ),
+  ...pageReadings,
   conditions: reading(
     [
       "How does a program choose a path?",

@@ -7,9 +7,8 @@ import {
   steps,
 } from "../src/features/learn/basics/course.js";
 import {
-  checkDeclaration,
-  checkInput,
   finished,
+  lengthOf,
   fresh,
   loadProgress,
   pick,
@@ -35,12 +34,20 @@ it("offers every step exactly once, in course order, with both translations", ()
       .filter((l) => chapterFor(l.steps[0]!).track === "course")
       .map((l) => l.id),
   ).toEqual([
-    "introduction",
-    "constants",
-    "variables",
-    "types",
-    "io",
-    "functions",
+    "algorithm",
+    "structure",
+    "constant",
+    "variable",
+    "dataTypes",
+    "expressions",
+    "keyboard",
+    "assignment",
+    "display",
+    "numericCalls",
+    "characterCalls",
+    "stringCalls",
+    "ticketTotal",
+    "skillsReview",
     "project",
     "conditions",
     "parity",
@@ -102,186 +109,44 @@ it("offers every step exactly once, in course order, with both translations", ()
   }
 });
 
-it("keeps the center in place after a mistake and resumes the drawing after reload", () => {
-  const progress = loadProgress();
-  const draw = fresh();
-  progress.attempts.draw = draw;
-  progress.last = "draw";
-  pick("draw", draw, 1);
-  pick("draw", draw, 0);
-  saveProgress(progress);
-  const restored = loadProgress();
-  expect(resume(restored)).toBe("draw");
-  const attempt = restored.attempts.draw!;
-  expect(attempt).toMatchObject({ position: 1, mistake: 0, completed: false });
-  pick("draw", attempt, 2);
-  expect(attempt.mistake).toBeUndefined();
-  pick("draw", attempt, 0);
-  expect(resume(restored)).toBe("stop");
-});
-
-it("resumes a partial TDO independently of earlier skipped lessons and existing Practice records", async () => {
-  const key = "algo.learn.course.v1",
-    binary = "algo.learn.two-cell-search.v1";
-  const journal = JSON.stringify({
-    language: "fr",
-    entries: { swap: { draft: "x <- y", reviews: 1, due: 123 } },
-  });
-  const puzzle = JSON.stringify({
-    choice: "both",
-    stage: "edit",
-    line: "lo <- milieu + 1",
-  });
-  store.set(key, journal);
-  store.set(binary, puzzle);
-  vi.resetModules();
-  const practice = await import("../src/features/learn/journal.js");
-  expect(practice.journal.language).toBe("fr");
-  practice.setLanguage("en");
-  const progress = loadProgress();
-  progress.last = "declare";
-  progress.fields = ["Pi", "3,"];
-  progress.attempts.declare = { ...fresh(), hint: true };
-  saveProgress(progress);
-  const restored = loadProgress();
-  expect(resume(restored)).toBe("declare");
-  expect(resume(restored, lessons[0]!.steps)).toBe("draw");
-  expect(restored.fields).toEqual(["Pi", "3,"]);
-  expect(restored.attempts.declare?.hint).toBe(true);
-  expect(store.get(key)).toBe(journal);
-  expect(store.get(binary)).toBe(puzzle);
-  vi.resetModules();
-  const reloaded = await import("../src/features/learn/journal.js");
-  expect(reloaded.journal.language).toBe("en");
-  expect(reloaded.journal.entries.swap).toMatchObject({
-    draft: "x <- y",
-    reviews: 1,
-    due: 123,
-  });
-});
-
-it.each(["3.14", "3,14"])(
-  "checks both fields before accepting Pi = %s",
-  (value) => {
-    const attempt = fresh();
-    checkDeclaration(attempt, ["r", value]);
-    expect(attempt.mistake).toBe(0);
-    checkDeclaration(attempt, ["Pi", "3.15"]);
-    expect(attempt.mistake).toBe(1);
-    expect(attempt.completed).toBe(false);
-    checkDeclaration(attempt, [" pi ", value]);
-    expect(attempt).toEqual({ completed: true, position: 1 });
-  },
-);
-
-it("keeps credit when a student starts a retry, and ignores corrupt positions", () => {
+it("resumes the pilot without confusing retired activities with new skills", () => {
   store.set(
     "algo.learn.3si.v1",
     JSON.stringify({
-      last: "removed",
+      last: "draw",
       attempts: {
-        draw: { completed: true, position: 0 },
-        stop: { completed: true, position: 8 },
-        name: { position: -1 },
+        draw: { position: 3, completed: true },
+        assignment: { position: 8 },
+        duration: { position: 0, draft: { source: "Algorithme Test" } },
       },
     }),
   );
-  const progress = loadProgress();
-  expect(progress.last).toBeUndefined();
-  expect(progress.attempts.draw?.completed).toBe(true);
-  expect(finished("draw", progress.attempts.draw!)).toBe(false);
-  expect(progress.attempts.stop).toBeUndefined();
-  expect(progress.attempts.name).toBeUndefined();
-  expect(resume(progress)).toBe("stop");
-});
-
-it("still lets students learn when storage is unavailable", () => {
-  vi.stubGlobal("localStorage", undefined);
-  const progress = loadProgress();
-  progress.attempts.stop = fresh();
-  pick("stop", progress.attempts.stop, 1);
-  saveProgress(progress);
-  expect(progress.attempts.stop.completed).toBe(true);
-});
-
-it("opens lesson 1.4 after upgrading a completed three-lesson course", () => {
-  const old = path.slice(0, 12);
-  const attempts = Object.fromEntries(
-    old.map((id) => [
-      id,
-      { position: steps[id].answer.length || 1, completed: true },
-    ]),
+  expect(resume(loadProgress())).toBe("algorithm");
+  expect(loadProgress().attempts.assignment).toBeUndefined();
+  expect(loadProgress().attempts.duration?.draft?.source).toBe(
+    "Algorithme Test",
   );
-  store.set(
-    "algo.learn.3si.v1",
-    JSON.stringify({ last: "score", fields: ["Pi", "3,14"], attempts }),
-  );
-  const progress = loadProgress();
-  expect(resume(progress)).toBe("groups");
-  expect(progress.fields).toEqual(["Pi", "3,14"]);
-  expect(old.every((id) => progress.attempts[id]?.completed)).toBe(true);
-  expect(chapters[0]!.steps).toHaveLength(31);
 });
-
-it("validates the Lire activity and keeps its input separate from a program experiment", () => {
-  const progress = loadProgress();
-  const read = fresh();
-  for (const input of ["", "2a", "0", "21", "4.2"]) {
-    Object.assign(read, { input });
-    checkInput(read);
-    expect(read.completed).toBe(false);
-    expect(read.mistake).toBe(0);
-  }
-  progress.attempts.read = { ...read, input: " 13 " };
-  checkInput(progress.attempts.read);
-  progress.attempts.program = { ...fresh(), input: "-4" };
-  saveProgress(progress);
-  const restored = loadProgress();
-  expect(restored.attempts.read).toMatchObject({
-    input: "13",
-    completed: true,
-  });
-  expect(restored.attempts.program?.input).toBe("-4");
-});
-
-it("resumes a half-selected slice and excludes the end position", () => {
-  const progress = loadProgress();
-  const slice = (progress.attempts.slice = fresh());
-  pick("slice", slice, 2);
-  pick("slice", slice, 4);
-  saveProgress(progress);
-  const restored = loadProgress().attempts.slice!;
-  expect(restored).toMatchObject({ position: 1, mistake: 4, completed: false });
-  pick("slice", restored, 5);
-  expect(restored.completed).toBe(true);
-});
-
-it("can pick Faux twice on separate turns of the logic activity", () => {
-  const attempt = fresh();
-  for (const index of [1, 0, 1]) pick("logic", attempt, index);
-  expect(attempt.completed).toBe(true);
-});
-
-it("continues after the old 30-step course, with distinct chapter recaps and stable URLs", () => {
+it("continues after the new chapter, with distinct chapter recaps and stable URLs", () => {
   const [first, second] = chapters;
   expect(first!.recap).toBe("#recap");
   expect(second!.recap).toBe("#recap/2");
   expect(second!.steps).toHaveLength(13);
   expect(
     new Set(path.filter((k) => chapterFor(k).track === "course")).size,
-  ).toBe(132);
+  ).toBe(116);
   expect(new Set(path.filter((k) => chapterFor(k).track !== "fac")).size).toBe(
-    174,
+    158,
   );
-  expect(chapterFor("upper")).toBe(first);
+  expect(chapterFor("skillsReview")).toBe(first);
   expect(chapterFor("compareScore")).toBe(second);
   const progress = loadProgress();
-  for (const id of first!.steps.slice(0, 30))
+  for (const id of first!.steps.slice(0, -1))
     progress.attempts[id] = {
-      position: steps[id].answer.length || 1,
+      position: lengthOf(id),
       completed: true,
     };
-  progress.last = "upper";
+  progress.last = "skillsReview";
   saveProgress(progress);
   expect(resume(loadProgress())).toBe("duration");
   progress.attempts.duration = { position: 1, completed: true };
@@ -382,9 +247,9 @@ it("restores independent projects without overwriting course exercises", () => {
 
 it("resumes at arrays after the first three chapters and restores matrix work", () => {
   const progress = loadProgress();
-  for (const id of path.slice(0, 57))
+  for (const id of chapters.slice(0, 3).flatMap((c) => c.steps))
     progress.attempts[id] = {
-      position: steps[id].answer.length || 1,
+      position: lengthOf(id),
       completed: true,
     };
   progress.last = "tally";
@@ -413,10 +278,10 @@ it("resumes at arrays after the first three chapters and restores matrix work", 
 
 it("continues a complete four-chapter journal and saves a half-finished search", () => {
   const progress = loadProgress();
-  for (const id of path.slice(0, 73))
+  for (const id of chapters.slice(0, 4).flatMap((c) => c.steps))
     progress.attempts[id] = {
       completed: true,
-      position: steps[id].answer.length || 1,
+      position: lengthOf(id),
     };
   progress.last = "reverseWeek";
   saveProgress(progress);
@@ -446,9 +311,9 @@ it("continues a complete four-chapter journal and saves a half-finished search",
 
 it("continues at arithmetic after chapter 7 and preserves editable file examples and the final draft", () => {
   const progress = loadProgress();
-  for (const id of path.slice(0, 100))
+  for (const id of chapters.slice(0, 7).flatMap((c) => c.steps))
     progress.attempts[id] = {
-      position: steps[id].answer.length || 1,
+      position: lengthOf(id),
       completed: true,
     };
   progress.last = "firstMatch";
@@ -498,8 +363,8 @@ it("keeps Bac order and progress independent from the 3ème SI journal", () => {
     bac.flatMap((c) => c.lessons.filter((l) => l.id === "project")),
   ).toHaveLength(7);
   const third = loadProgress();
-  third.last = "score";
-  third.attempts.score = fresh();
+  third.last = "assignment";
+  third.attempts.assignment = fresh();
   saveProgress(third);
   const fourth = loadProgress("bac");
   expect(resume(fourth)).toBe("cubes");
@@ -517,9 +382,9 @@ it("keeps Bac order and progress independent from the 3ème SI journal", () => {
     input: "12",
   });
   expect(restored.attempts.areaEstimate?.draft?.input).toBe("4");
-  expect(restored.attempts.score).toBeUndefined();
+  expect(restored.attempts.assignment).toBeUndefined();
   expect(loadProgress().attempts.diagonals).toBeUndefined();
-  expect(resume(loadProgress())).toBe("score");
+  expect(resume(loadProgress())).toBe("assignment");
 });
 
 it("isolates Faculté's seven chapters, partial answers and projects from both school journals", () => {
