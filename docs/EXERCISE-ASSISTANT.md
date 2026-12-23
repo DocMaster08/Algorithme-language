@@ -61,6 +61,14 @@ Install [Ollama](https://ollama.com/download) and run `ollama pull qwen2.5-coder
 
 With no configured server key, the dialog defaults to **Copy to another AI**. Select **Copy prompt**, send the prompt in a free chat you choose and paste the entire JSON response into the reply box. Choose **Check reply**. If the assistant truncates the reply, use fewer questions. The same interpreter checks apply. Use **Edit exercise** to paste a corrected response.
 
+### Try a doubly linked list without an AI call
+
+In **Paste exercise**, choose **V2 · Faculté** and **Copy to another AI**, then **Try an example** and **Check reply**. This loads a [tested two-question reply](../examples/assistant/doubly-linked-lists.json). Each exercise has eight checks. The first removes the first matching value from a sorted list. The second removes each original predecessor of a match, so deleting the predecessors of 4 in `[1,4,4,2]` leaves `[4,2]`.
+
+For your own exercise, copy a fresh prompt after entering the questions. A list argument is a head pointer. Write `Supprimer([1,3,5], 3)` as the call. Give its final value as `{"name":"L","path":"","value":"[1,5]"}` in `changes`. The runner creates the links from the values and checks that each previous pointer is correct after the call. Empty lists can be written as `nil` or `[]`. For multi-field nodes, supply records such as `[{id:1,prix:4},{id:2,prix:0}]` without the links.
+
+The same complete literal format works for structured function answers and changes to arrays, matrices, records and pointer targets. For a file parameter, set the change path to `file:read`, `file:write`, `file:append` or `file:closed` for its starting mode. The parameter name is its virtual path. Pass initial contents in the call and put all final contents in the change value, including unchanged inputs. Text files use text and typed files use vectors.
+
 ## Automatic repair
 
 Groq and Gemini try to repair failed drafts by default. Uncheck **Automatically send failed AI drafts and validation feedback** before generating to use one request. Ollama and pasted replies keep their existing behavior.
@@ -100,6 +108,6 @@ The Vercel and static preview handlers do not enable Gemini. [Google's terms](ht
 
 - Each request accepts up to 6,000 characters and eight questions. The model also handles unnumbered tasks and subquestions. Explicit numbering lets the app flag missing blocks. Verify completeness for dense or ambiguous statements.
 - The selected track controls the edition, available chapters, indexing guidance and editor. The model supplies bilingual prompts and explanations, reference Algorithme code, difficulty, method requirements, and at least three worked examples. A challenge can be a whole program, a function or a procedure. Include all required types and data so each question can stand alone.
-- The app owns all IDs and uses the [versioned challenge engine](CHALLENGE-ENGINE.md). Independent integer ranges can add five seeded cases. The assistant format directly supports printed lines, scalar function results and reference-parameter changes. Complex virtual file fixtures still require a hand-authored JSON challenge.
+- The app owns all IDs and uses the [versioned challenge engine](CHALLENGE-ENGINE.md). Independent integer ranges can add five seeded cases. The assistant can specify printed lines, scalar and structured returns, reference-parameter changes and file contents. Extra named files outside the signature still require a hand-authored JSON challenge.
 - A worker compiles each reference in the chosen edition and runs its tests and method checks before saving. A missing, ambiguous or invalid question remains unsaved. Retries requested with **Retry question** focus on the failed question and its shared context. If a program example includes local variable changes, the assistant regenerates only the examples and the app checks them against the original code and method requirements. Other checked work remains intact.
 - The supplied solution and tests can agree on the wrong interpretation. AI results are provisional. Checked challenges are grouped by generation in browser storage, separate from the catalog, with their own drafts, solution views and completions. Incomplete sets keep the paste and latest reply locally for recovery. Clearing site data removes these local sets. No automatic publication occurs.

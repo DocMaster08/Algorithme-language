@@ -109,12 +109,31 @@ function expectation(c: Candidate, example: Candidate["cases"][number]) {
   const { answer, changes } = example;
   const expect: Expectation =
     c.mode === "function" ? { returns: answer } : { output: answer };
+  const handles = new Map<
+    string,
+    { path: string; mode: "read" | "write" | "append" | "closed" }
+  >();
+  const files = new Map<string, string>();
   if (changes.length) {
     const grouped = new Map<string, Map<string, string>>();
     for (const { name, path, value } of changes) {
+      if (!name || handles.has(name)) throw Error("changes");
+      if (path.startsWith("file:")) {
+        const mode = path.slice(5);
+        if (
+          grouped.has(name) ||
+          (mode !== "read" &&
+            mode !== "append" &&
+            mode !== "write" &&
+            mode !== "closed")
+        )
+          throw Error("changes");
+        handles.set(name, { path: name, mode });
+        files.set(name, value);
+        continue;
+      }
       const fields = grouped.get(name) ?? new Map<string, string>();
       if (
-        !name ||
         fields.has(path) ||
         (path === "[]" && value !== "") ||
         (fields.size > 0 && (path === "[]" || fields.has("[]"))) ||
@@ -124,14 +143,21 @@ function expectation(c: Candidate, example: Candidate["cases"][number]) {
       fields.set(path, value);
       grouped.set(name, fields);
     }
-    expect.changes = Object.fromEntries(
-      [...grouped].map(([name, fields]) => [
-        name,
-        fields.has("[]") ? {} : (fields.get("") ?? Object.fromEntries(fields)),
-      ]),
-    );
+    if (grouped.size)
+      expect.changes = Object.fromEntries(
+        [...grouped].map(([name, fields]) => [
+          name,
+          fields.has("[]")
+            ? {}
+            : (fields.get("") ?? Object.fromEntries(fields)),
+        ]),
+      );
   }
-  return expect;
+  if (files.size) expect.files = Object.fromEntries(files);
+  return {
+    expect,
+    ...(handles.size ? { handles: Object.fromEntries(handles) } : {}),
+  };
 }
 
 // Track-local chapter numbers follow the Learn syllabus. A later chapter
@@ -232,7 +258,7 @@ export function toDefinition(
     solution: c.solution,
     cases: c.cases.map((example) => ({
       input: example.input,
-      expect: expectation(c, example),
+      ...expectation(c, example),
     })),
     ...(c.ranges.length
       ? { generation: { version: 1, seed: 137, count: 5, fields: c.ranges } }

@@ -1,3 +1,4 @@
+import listExample from "../../../../../examples/assistant/doubly-linked-lists.json?raw";
 import { user } from "../../account/client.js";
 import { checkpoint, recoveryPrefix, type Recovery } from "./recovery.js";
 import { inferredItems, saveCollection, collectionFor } from "./collections.js";
@@ -395,12 +396,22 @@ export function openAssistant(
   reply.oninput = update;
   level.onchange = provider.onchange = resetReply;
   btn("ai-sample").onclick = () => {
-    source.value = t(
-      "Given an integer n between 0 and 30.\n1. Write a function Double(n) that returns twice n.\n2. Write an algorithm that reads n and prints the sum from 1 to n using a loop.",
-      "Soit un entier n compris entre 0 et 30.\n1. Écrire une fonction Double(n) qui retourne le double de n.\n2. Écrire un algorithme qui lit n et affiche la somme de 1 à n avec une boucle.",
-    );
+    const lists = level.value === "fac";
+    source.value = lists
+      ? t(
+          "1. Write a procedure to remove the first occurrence of x from a sorted doubly linked list L.\n2. Write a procedure to remove each original predecessor of x from a doubly linked list L.\nFor L = {6 2 4 8 6 7 0 4 5 2} and x = 4, the result is {6 4 8 6 7 4 5 2}.",
+          "1. Écrire une procédure qui supprime la première occurrence de x dans une liste doublement chaînée L triée par ordre croissant.\n2. Écrire une procédure qui supprime chaque prédécesseur initial de x dans une liste doublement chaînée L.\nPour L = {6 2 4 8 6 7 0 4 5 2} et x = 4, on obtient {6 4 8 6 7 4 5 2}.",
+        )
+      : t(
+          "Given an integer n between 0 and 30.\n1. Write a function Double(n) that returns twice n.\n2. Write an algorithm that reads n and prints the sum from 1 to n using a loop.",
+          "Soit un entier n compris entre 0 et 30.\n1. Écrire une fonction Double(n) qui retourne le double de n.\n2. Écrire un algorithme qui lit n et affiche la somme de 1 à n avec une boucle.",
+        );
     clipped = false;
     resetReply();
+    if (lists && provider.value === "manual") {
+      reply.value = listExample;
+      update();
+    }
     source.focus();
   };
   btn("copy").onclick = async () => {

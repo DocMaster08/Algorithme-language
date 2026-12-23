@@ -17,13 +17,32 @@ export interface ParameterInfo {
   nilOnly?: boolean;
   target?: ParameterInfo;
   dynamic?: boolean;
-  list?: { next: string; value?: string };
+  list?: { next: string; previous?: string; value?: string };
   file?: "text" | "data";
   unsigned?: boolean;
   maxLength?: number;
   bounds: { lower: string; upper: string }[];
 }
-// A list is identified by its type, independent of the French or English field names.
+// A single self-link is unambiguous. With two, require directional names
+// so trees and other recursive records keep their named-field layout.
+function direction(name: string) {
+  const key = name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\p{M}_]/gu, "");
+  if (
+    /^(suiv|suivt|suivant|suivante|svt|succ|successeur|next|nxt|forward|s)$/.test(
+      key,
+    )
+  )
+    return "next";
+  if (
+    /^(prec|preced|precedent|precedente|pred|predecesseur|prev|previous|back|backward|p)$/.test(
+      key,
+    )
+  )
+    return "previous";
+}
 export function listLayout(pointer: PointerAlgoType) {
   const node = pointer.target;
   if (node.kind !== "record") return;
@@ -34,9 +53,18 @@ export function listLayout(pointer: PointerAlgoType) {
       f.type.target.kind === "record" &&
       f.type.target.declarationId === node.declarationId,
   );
-  if (links.length !== 1 || fields.length < 2) return;
-  const link = links[0]!;
-  const payload = fields.filter((f) => f !== link);
+  if (links.length < 1 || links.length > 2 || fields.length === links.length)
+    return;
+  const link =
+    links.length === 1
+      ? links[0]
+      : links.find((f) => direction(f.name) === "next");
+  const previous =
+    links.length === 2
+      ? links.find((f) => direction(f.name) === "previous")
+      : undefined;
+  if (!link || (links.length === 2 && !previous)) return;
+  const payload = fields.filter((f) => f !== link && f !== previous);
   const record: RecordAlgoType = {
     ...node,
     fields: new Map(payload.map((f) => [f.normalizedName, f])),
@@ -44,6 +72,7 @@ export function listLayout(pointer: PointerAlgoType) {
   return {
     node,
     link,
+    previous,
     record,
     single: payload.length === 1 ? payload[0] : undefined,
   };
@@ -93,6 +122,7 @@ export function describe(type: AlgoType, ancestors: AlgoType[] = []): Layout {
           ...collection(list.single?.type ?? list.record, variableBounds),
           list: {
             next: list.link.name,
+            ...(list.previous ? { previous: list.previous.name } : {}),
             ...(list.single ? { value: list.single.name } : {}),
           },
         };

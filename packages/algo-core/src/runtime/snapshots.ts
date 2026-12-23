@@ -17,7 +17,10 @@ export function snapshotter(span: SourceSpan) {
   const tooLarge = () => {
     throw new RuntimeError("Routine results exceed the display limit.", span);
   };
-  function start() {
+  // A search function can return a cursor inside an argument. Remember
+  // verified links so this does not relax the nil check on Var heads.
+  const predecessors = new Map<PointerValue, PointerValue>();
+  function start(returned = false) {
     const chain: number[] = [];
     const entries: Snapshot["entries"] = [];
     const visited = new Map<PointerValue, string>();
@@ -61,6 +64,7 @@ export function snapshotter(span: SourceSpan) {
       if (v.kind === "pointer" && t.kind === "pointer") {
         const list = listLayout(t);
         let current: Value | undefined = v;
+        let predecessor: PointerValue | null = null;
         let i = 0;
         while (
           current &&
@@ -84,6 +88,34 @@ export function snapshotter(span: SourceSpan) {
             await visit(item, t.target, path + "^", depth + 1);
             return;
           }
+          // The forward values alone cannot distinguish a valid deletion
+          // from a dangling back link, especially with repeated payloads.
+          if (list.previous) {
+            const back = item.entries.get(list.previous.normalizedName) ?? null;
+            const cursor =
+              returned && i === 1 && predecessors.get(current) === back;
+            if (!cursor && back !== predecessor) {
+              const field = path + "." + list.previous.name;
+              const expected = predecessor ? key + "#" + (i - 1) : "nil";
+              const message =
+                "Broken previous link at " +
+                field +
+                ". Expected " +
+                expected +
+                ".";
+              throw new RuntimeError(message, span, {
+                en: message,
+                fr:
+                  "Lien précédent incorrect en " +
+                  field +
+                  ". Valeur attendue : " +
+                  expected +
+                  ".",
+              });
+            }
+            if (predecessor) predecessors.set(current, predecessor);
+          }
+          predecessor = current;
           if (depth === 0 && list.single?.type.kind === "primitive") {
             if (!ids.has(current)) ids.set(current, ids.size + 1);
             chain.push(ids.get(current)!);
@@ -123,12 +155,20 @@ export function snapshotter(span: SourceSpan) {
     }
     return { entries, add, visit, chain };
   }
-  async function value(v: Value, t: AlgoType): Promise<Snapshot> {
-    const view = start();
+  async function value(
+    v: Value,
+    t: AlgoType,
+    returned = false,
+  ): Promise<Snapshot> {
+    const view = start(returned);
     await view.visit(v, t);
     const list = t.kind === "pointer" && listLayout(t);
     if (list && list.single?.type.kind === "primitive")
-      return { entries: view.entries, chain: view.chain };
+      return {
+        entries: view.entries,
+        chain: view.chain,
+        ...(list.previous ? { doublyLinked: true as const } : {}),
+      };
     return { entries: view.entries };
   }
   async function files(fs: Files) {

@@ -29,7 +29,10 @@ function showResult(target: HTMLElement, result: InvocationResult) {
         const line = node("div", "", "result-values result-chain");
         if (title) line.append(node("small", title));
         for (const [i, e] of snapshot.entries.entries()) {
-          if (i) line.append("→");
+          if (i)
+            line.append(
+              snapshot.doublyLinked && i < snapshot.chain!.length ? "↔" : "→",
+            );
           const cell = node("span", e.value || '""');
           const id = snapshot.chain?.[i];
           if (
