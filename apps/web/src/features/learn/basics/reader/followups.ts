@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  facPay:
+    "Algorithme Personnel\nTypes\n    Employe = Structure\n        nom : Chaine\n        sal : Entier\n    Fin Structure\n    Tab = Tableau[1..50] de Employe\nVar equipe : Tab\n    n,i : Entier\nFonction Compter(T : Tab, taille : Entier) : Entier\nVar j : Entier\nDébut\n    Compter ← 0\n    Pour j de 1 à taille Faire\n        Si (T[j].sal >= 500) et (T[j].sal < 700) Alors\n            Compter ← Compter+1\n        FinSi\n    FinPour\nFin\nDébut\n    Lire(n)\n    Pour i de 1 à n Faire\n        Lire(equipe[i].nom)\n        Lire(equipe[i].sal)\n    FinPour\n    Écrire(Compter(equipe,n))\nFin",
   facMirror:
     "Algorithme Miroir\nVar ch : Chaine\n    i,n,ecarts : Entier\nDébut\n    Lire(ch)\n    n ← Long(ch)\n    ecarts ← 0\n    Pour i de 1 à n DIV 2 Faire\n        Si ch[i] # ch[n+1-i] Alors\n            ecarts ← ecarts+1\n        FinSi\n    FinPour\n    Si ecarts = 0 Alors\n        Écrire(1)\n    Sinon\n        Écrire(0)\n    FinSi\nFin",
   facPpcm:
@@ -91,6 +93,38 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  facPay: {
+    title: ["Beyond the salary band", "Hors de la tranche"],
+    prompt: [
+      "Read n (1–50), then each name and integer salary on separate lines into an array of records. Use Compter to count salaries below 500 or at least 700. Print the count.",
+      "Lis n (1–50) puis chaque nom et salaire entier sur des lignes séparées dans un tableau de structures. Avec Compter, compte les salaires inférieurs à 500 ou supérieurs ou égaux à 700. Affiche le nombre obtenu.",
+    ],
+    tests: [
+      ["3\nLina\n500\nHedi\n699\nAya\n700", "1"],
+      ["2\nRim\n499\nAli\n700", "2"],
+      ["1\nSana\n550", "0"],
+      ["4\nAli\n0\nRim\n501\nAmal\n800\nSana\n905", "3"],
+    ],
+    help: assisted("facPay", {
+      source: solutions.facPay,
+      declarations: [
+        "Declare Employe before the array type Tab.",
+        "Déclare Employe avant le type tableau Tab.",
+      ],
+      explanation: [
+        "Read each field separately. Compter scans only the n occupied rows and returns one count.",
+        "Lis les champs séparément. Compter parcourt uniquement les n lignes remplies et renvoie un seul effectif.",
+      ],
+      hint: ["Test 499, 500, 699 and 700.", "Teste 499, 500, 699 et 700."],
+      retryHints: [
+        [
+          "Separate the two excluded ranges.",
+          "Distingue les deux zones exclues.",
+        ],
+        ["Either condition suffices.", "Une seule condition suffit."],
+      ],
+    }),
+  },
   facMirror: {
     title: ["Count mismatched pairs", "Compter les paires différentes"],
     prompt: [

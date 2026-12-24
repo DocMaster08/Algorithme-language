@@ -406,12 +406,12 @@ it("isolates Faculté's seven chapters, partial answers and projects from both s
     "facDeclare",
     "facDecompose",
     "facAscii",
-    "facCopy",
+    "facProduct",
     "facFrames",
     "facAlias",
     "facLifo",
   ]);
-  expect(track.flatMap((c) => c.steps)).toHaveLength(44);
+  expect(track.flatMap((c) => c.steps)).toHaveLength(47);
   expect(new Set(path).size).toBe(path.length);
   const university = loadProgress("fac");
   expect(resume(university)).toBe("facDeclare");
