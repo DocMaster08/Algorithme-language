@@ -19,8 +19,7 @@ interface Worked {
   retryHints: [Text, Text];
 }
 export const assisted =
-  (id: ProjectId, example: Worked) =>
-  (retry: boolean, passed: boolean) => {
+  (id: ProjectId, example: Worked) => (retry: boolean, passed: boolean) => {
     const [first, second] = retry
       ? example.retryHints
       : [projectSteps[id].hint, example.hint];
@@ -30,7 +29,17 @@ export const assisted =
  ${!passed && !retry ? `<p>${t("Your draft will be saved. After viewing this solution you must solve a different problem for credit.", "Ton brouillon sera conservé. Après la correction, résous un autre problème pour valider le projet.")}</p><button class="plain" type="button" id="project-solution">${t("Show solution and try another", "Voir la solution et réessayer")}</button>` : ""}</details></details>
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
-export const solutions = { lastEntry: "Algorithme Dernier\nDébut\n    Ouvrir(\"valeurs.FCH\", f, \"wb\")\n    Lire(v)\n    Tant que v >= 0 Faire\n        Écrire(f,v)\n        Lire(v)\n    Fin Tant que\n    Fermer(f)\n    Ouvrir(\"valeurs.FCH\", f, \"rb\")\n    n ← Taille_fichier(f)\n    Écrire(n)\n    Si n > 0 Alors\n        Pointer(f,n-1)\n        Lire(f,v)\n        Écrire(v)\n    Sinon\n        Écrire(-1)\n    Fin Si\n    Fermer(f)\nFin", weightedMark: "Algorithme NotePonderee\nDébut\n    Lire(resultat.matiere)\n    Lire(resultat.valeur,resultat.coefficient)\n    Écrire(resultat.matiere)\n    Écrire(resultat.valeur * resultat.coefficient)\nFin", reduceFraction: "Algorithme Fraction\nDébut\n    Lire(a,b)\n    x ← a\n    y ← b\n    Tant que y <> 0 Faire\n        r ← x MOD y\n        x ← y\n        y ← r\n    Fin Tant que\n    Écrire(a DIV x)\n    Écrire(b DIV x)\nFin", firstMatch: "Algorithme Premiere\nDébut\n    Pour i de 0 à 4 Faire\n        Lire(T[i])\n    Fin Pour\n    Lire(x)\n    pos ← -1\n    Pour i de 0 à 4 Faire\n        Si (T[i] = x) ET (pos = -1) Alors\n            pos ← i\n        Fin Si\n    Fin Pour\n    Écrire(pos)\nFin", orderFive: "Algorithme Scores\nDébut\n    Pour i de 0 à 4 Faire\n        Lire(T[i])\n    Fin Pour\n    Pour p de 1 à 4 Faire\n        Pour i de 0 à 3 Faire\n            Si T[i] > T[i+1] Alors\n                x ← T[i]\n                T[i] ← T[i+1]\n                T[i+1] ← x\n            Fin Si\n        Fin Pour\n    Fin Pour\n    Pour i de 0 à 4 Faire\n        Écrire(T[i])\n    Fin Pour\nFin",
+export const solutions = {
+  lastEntry:
+    'Algorithme Dernier\nDébut\n    Ouvrir("valeurs.FCH", f, "wb")\n    Lire(v)\n    Tant que v >= 0 Faire\n        Écrire(f,v)\n        Lire(v)\n    Fin Tant que\n    Fermer(f)\n    Ouvrir("valeurs.FCH", f, "rb")\n    n ← Taille_fichier(f)\n    Écrire(n)\n    Si n > 0 Alors\n        Pointer(f,n-1)\n        Lire(f,v)\n        Écrire(v)\n    Sinon\n        Écrire(-1)\n    Fin Si\n    Fermer(f)\nFin',
+  weightedMark:
+    "Algorithme NotePonderee\nDébut\n    Lire(resultat.matiere)\n    Lire(resultat.valeur,resultat.coefficient)\n    Écrire(resultat.matiere)\n    Écrire(resultat.valeur * resultat.coefficient)\nFin",
+  reduceFraction:
+    "Algorithme Fraction\nDébut\n    Lire(a,b)\n    x ← a\n    y ← b\n    Tant que y <> 0 Faire\n        r ← x MOD y\n        x ← y\n        y ← r\n    Fin Tant que\n    Écrire(a DIV x)\n    Écrire(b DIV x)\nFin",
+  firstMatch:
+    "Algorithme Premiere\nDébut\n    Pour i de 0 à 4 Faire\n        Lire(T[i])\n    Fin Pour\n    Lire(x)\n    pos ← -1\n    Pour i de 0 à 4 Faire\n        Si (T[i] = x) ET (pos = -1) Alors\n            pos ← i\n        Fin Si\n    Fin Pour\n    Écrire(pos)\nFin",
+  orderFive:
+    "Algorithme Scores\nDébut\n    Pour i de 0 à 4 Faire\n        Lire(T[i])\n    Fin Pour\n    Pour p de 1 à 4 Faire\n        Pour i de 0 à 3 Faire\n            Si T[i] > T[i+1] Alors\n                x ← T[i]\n                T[i] ← T[i+1]\n                T[i+1] ← x\n            Fin Si\n        Fin Pour\n    Fin Pour\n    Pour i de 0 à 4 Faire\n        Écrire(T[i])\n    Fin Pour\nFin",
   tally: `Algorithme Mesures
 Début
     Lire(n)
@@ -61,7 +70,190 @@ Début
     Écrire(Fact(a) + Fact(b))
 Fin`,
 };
-const followups: Partial<Record<ProjectId, FollowUp>> = { lastEntry: {title:["Read the penultimate number","Lire l’avant-dernier nombre"],prompt:["Store nonnegative integers in a data file until the first negative, one input per line. Reopen the file. Print the count, then on another line the penultimate stored number or −1 if fewer than two numbers were saved.","Stocke dans un fichier de données les entiers positifs ou nuls jusqu’au premier négatif, une saisie par ligne. Rouvre le fichier. Affiche la taille puis sur une autre ligne l’avant-dernier nombre enregistré ou −1 si moins de deux nombres ont été stockés."], tests:[["8\n0\n13\n-1","3\n0"],["-4","0\n-1"],["0\n-1","1\n-1"],["21\n10\n-2\n5","2\n21"],["9\n5\n2\n0\n-1","4\n2"]],help:assisted("lastEntry",{source:solutions.lastEntry,declarations:["In the TDO declare f as Fichier de entier and v, n as Entier.","Dans le TDO déclare f de type Fichier de entier et v, n de type Entier."],explanation:["Write only accepted numbers, then reopen for reading. The file size is also the first position past its contents. Guard the seek so an empty file never receives index −1.","Écris uniquement les nombres acceptés puis rouvre le fichier en lecture. La taille indique la première position après le contenu. Protège le déplacement pour ne jamais viser l’indice −1 dans un fichier vide."],hint:["Close and reopen in rb before using the file size.","Ferme puis rouvre en rb avant d’utiliser la taille du fichier."],retryHints:[["How many elements do you need before seeking?","Combien d’éléments faut-il avant le déplacement ?"],["Move back two positions from the end.","Recule de deux positions depuis la fin."]]})}, weightedMark: {title:["Add two weighted marks","Additionne deux notes pondérées"],prompt:["Read two Note records, each with subject, integer mark and integer coefficient, one field per line. Print the sum of their weighted marks on one line.","Lis deux fiches de type Note contenant chacune matière, note entière et coefficient entier, un champ par ligne. Affiche la somme des deux notes pondérées sur une ligne."], tests:[["Algo\n14\n3\nSport\n10\n2","62"],["Maths\n0\n4\nInfo\n20\n3","60"],["Anglais\n16\n1\nSVT\n0\n5","16"],["Algo\n5\n4\nMaths\n7\n2","34"]],help:assisted("weightedMark",{source:solutions.weightedMark,declarations:["In the TDNT define Note as Enregistrement with matiere of type Chaîne and valeur and coefficient of type Entier. In the TDO declare resultat of type Note.","Dans le TDNT définis Note comme Enregistrement avec matiere de type Chaîne et valeur et coefficient de type Entier. Dans le TDO déclare resultat de type Note."],explanation:["Read the text separately. Use the same record for the two factors. Each Écrire produces one line.","Lis le texte séparément. Utilise la même fiche pour les deux facteurs. Chaque Écrire produit une ligne."],hint:["Select each field with resultat followed by a dot.","Sélectionne chaque champ avec resultat suivi d’un point."],retryHints:[["Declare two variables of type Note.","Déclare deux variables du type Note."],["Multiply each mark by its own coefficient before adding.","Multiplie chaque note par son propre coefficient avant l’addition."]]})}, reduceFraction: {title:["Reduce the reciprocal","Simplifier la fraction inverse"],prompt:["Read two positive integers a then b, one per line. Reduce b/a using the PGCD. Print its numerator then denominator on separate lines.","Lis deux entiers strictement positifs a puis b, un par ligne. Simplifie b/a avec le PGCD. Affiche son numérateur puis son dénominateur sur deux lignes."], tests:[["12\n18","3\n2"],["5\n7","7\n5"],["16\n4","1\n4"],["9\n9","1\n1"],["21\n35","5\n3"]],help:assisted("reduceFraction",{source:solutions.reduceFraction,declarations:["TDO · Declare a, b, x, y and r as integers.","TDO · Déclare a, b, x, y et r entiers."],explanation:["Euclid changes x and y. Keeping a and b intact lets us divide both by the same final x.","Euclide modifie x et y. En gardant a et b, on peut les diviser par le même x final."],hint:["Save x MOD y before changing x.","Conserve x MOD y avant de modifier x."],retryHints:[["The reciprocal has the same common divisor.","L’inverse garde le même diviseur commun."],["Divide b first, then a.","Divise d’abord b puis a."]]})}, firstMatch: {title:["Last occurrence","Dernière occurrence"],prompt:["Read five integers into an array and then the target, one per line. Print its last zero-based index, or -1 if absent.","Lis cinq entiers dans un tableau puis la cible, un par ligne. Affiche son dernier indice à partir de zéro, ou -1 en cas d’absence."], tests:[["2\n5\n2\n9\n2\n2","4"],["1\n3\n4\n5\n6\n7","-1"],["9\n3\n3\n3\n4\n9","0"],["3\n2\n1\n1\n2\n1","3"]],help:assisted("firstMatch",{source:solutions.firstMatch,declarations:["TDO · T holds five integers. Declare i, x and pos as integers.","TDO · T est un tableau de 5 entiers. Déclare i, x et pos entiers."],explanation:["Only the first match can replace −1. A target at index 0 is a success.","Seule la première occurrence remplace −1. Une cible à l’indice 0 est un succès."],hint:["Require both equality and pos = -1 before assigning i.","Exige l’égalité et pos = -1 avant d’affecter i."],retryHints:[["Visit all five cells.","Visite les cinq cases."],["On every match replace the saved position.","À chaque égalité remplace la position mémorisée."]]})}, orderFive: {title:["Highest first","Du plus grand au plus petit"],prompt:["Read five integers, one per line. Sort by bubbles or selection in descending order and print every score on its own line, including ties.","Lis cinq entiers, un par ligne. Trie par bulles ou sélection dans l’ordre décroissant et affiche chaque note sur sa ligne, doublons compris."], tests:[["3\n8\n3\n6\n2","8\n6\n3\n3\n2"],["1\n2\n3\n4\n5","5\n4\n3\n2\n1"],["0\n0\n0\n0\n0","0\n0\n0\n0\n0"],["9\n7\n6\n3\n1","9\n7\n6\n3\n1"]],help:assisted("orderFive",{source:solutions.orderFive,declarations:["TDO · T holds five integers. Declare i, p and x as integers.","TDO · T est un tableau de 5 entiers. Déclare i, p et x entiers."],explanation:["Four passes suffice for five values. Print after sorting so the first score can move all the way to the end.","Quatre passages suffisent pour cinq valeurs. Affiche après le tri pour laisser la première note atteindre la fin."],hint:["Keep a temporary copy before swapping.","Garde une copie temporaire avant de permuter."],retryHints:[["Try the pair 2, 7.","Essaie la paire 2, 7."],["Swap when the left value is smaller, or select a maximum.","Permute si la valeur gauche est plus petite ou sélectionne un maximum."]]})},
+const followups: Partial<Record<ProjectId, FollowUp>> = {
+  lastEntry: {
+    title: ["Read the penultimate number", "Lire l’avant-dernier nombre"],
+    prompt: [
+      "Store nonnegative integers in a data file until the first negative, one input per line. Reopen the file. Print the count, then on another line the penultimate stored number or −1 if fewer than two numbers were saved.",
+      "Stocke dans un fichier de données les entiers positifs ou nuls jusqu’au premier négatif, une saisie par ligne. Rouvre le fichier. Affiche la taille puis sur une autre ligne l’avant-dernier nombre enregistré ou −1 si moins de deux nombres ont été stockés.",
+    ],
+    tests: [
+      ["8\n0\n13\n-1", "3\n0"],
+      ["-4", "0\n-1"],
+      ["0\n-1", "1\n-1"],
+      ["21\n10\n-2\n5", "2\n21"],
+      ["9\n5\n2\n0\n-1", "4\n2"],
+    ],
+    help: assisted("lastEntry", {
+      source: solutions.lastEntry,
+      declarations: [
+        "In the TDO declare f as Fichier de entier and v, n as Entier.",
+        "Dans le TDO déclare f de type Fichier de entier et v, n de type Entier.",
+      ],
+      explanation: [
+        "Write only accepted numbers, then reopen for reading. The file size is also the first position past its contents. Guard the seek so an empty file never receives index −1.",
+        "Écris uniquement les nombres acceptés puis rouvre le fichier en lecture. La taille indique la première position après le contenu. Protège le déplacement pour ne jamais viser l’indice −1 dans un fichier vide.",
+      ],
+      hint: [
+        "Close and reopen in rb before using the file size.",
+        "Ferme puis rouvre en rb avant d’utiliser la taille du fichier.",
+      ],
+      retryHints: [
+        [
+          "How many elements do you need before seeking?",
+          "Combien d’éléments faut-il avant le déplacement ?",
+        ],
+        [
+          "Move back two positions from the end.",
+          "Recule de deux positions depuis la fin.",
+        ],
+      ],
+    }),
+  },
+  weightedMark: {
+    title: ["Add two weighted marks", "Additionne deux notes pondérées"],
+    prompt: [
+      "Read two Note records, each with subject, integer mark and integer coefficient, one field per line. Print the sum of their weighted marks on one line.",
+      "Lis deux fiches de type Note contenant chacune matière, note entière et coefficient entier, un champ par ligne. Affiche la somme des deux notes pondérées sur une ligne.",
+    ],
+    tests: [
+      ["Algo\n14\n3\nSport\n10\n2", "62"],
+      ["Maths\n0\n4\nInfo\n20\n3", "60"],
+      ["Anglais\n16\n1\nSVT\n0\n5", "16"],
+      ["Algo\n5\n4\nMaths\n7\n2", "34"],
+    ],
+    help: assisted("weightedMark", {
+      source: solutions.weightedMark,
+      declarations: [
+        "In the TDNT define Note as Enregistrement with matiere of type Chaîne and valeur and coefficient of type Entier. In the TDO declare resultat of type Note.",
+        "Dans le TDNT définis Note comme Enregistrement avec matiere de type Chaîne et valeur et coefficient de type Entier. Dans le TDO déclare resultat de type Note.",
+      ],
+      explanation: [
+        "Read the text separately. Use the same record for the two factors. Each Écrire produces one line.",
+        "Lis le texte séparément. Utilise la même fiche pour les deux facteurs. Chaque Écrire produit une ligne.",
+      ],
+      hint: [
+        "Select each field with resultat followed by a dot.",
+        "Sélectionne chaque champ avec resultat suivi d’un point.",
+      ],
+      retryHints: [
+        [
+          "Declare two variables of type Note.",
+          "Déclare deux variables du type Note.",
+        ],
+        [
+          "Multiply each mark by its own coefficient before adding.",
+          "Multiplie chaque note par son propre coefficient avant l’addition.",
+        ],
+      ],
+    }),
+  },
+  reduceFraction: {
+    title: ["Reduce the reciprocal", "Simplifier la fraction inverse"],
+    prompt: [
+      "Read two positive integers a then b, one per line. Reduce b/a using the PGCD. Print its numerator then denominator on separate lines.",
+      "Lis deux entiers strictement positifs a puis b, un par ligne. Simplifie b/a avec le PGCD. Affiche son numérateur puis son dénominateur sur deux lignes.",
+    ],
+    tests: [
+      ["12\n18", "3\n2"],
+      ["5\n7", "7\n5"],
+      ["16\n4", "1\n4"],
+      ["9\n9", "1\n1"],
+      ["21\n35", "5\n3"],
+    ],
+    help: assisted("reduceFraction", {
+      source: solutions.reduceFraction,
+      declarations: [
+        "TDO · Declare a, b, x, y and r as integers.",
+        "TDO · Déclare a, b, x, y et r entiers.",
+      ],
+      explanation: [
+        "Euclid changes x and y. Keeping a and b intact lets us divide both by the same final x.",
+        "Euclide modifie x et y. En gardant a et b, on peut les diviser par le même x final.",
+      ],
+      hint: [
+        "Save x MOD y before changing x.",
+        "Conserve x MOD y avant de modifier x.",
+      ],
+      retryHints: [
+        [
+          "The reciprocal has the same common divisor.",
+          "L’inverse garde le même diviseur commun.",
+        ],
+        ["Divide b first, then a.", "Divise d’abord b puis a."],
+      ],
+    }),
+  },
+  firstMatch: {
+    title: ["Last occurrence", "Dernière occurrence"],
+    prompt: [
+      "Read five integers into an array and then the target, one per line. Print its last zero-based index, or -1 if absent.",
+      "Lis cinq entiers dans un tableau puis la cible, un par ligne. Affiche son dernier indice à partir de zéro, ou -1 en cas d’absence.",
+    ],
+    tests: [
+      ["2\n5\n2\n9\n2\n2", "4"],
+      ["1\n3\n4\n5\n6\n7", "-1"],
+      ["9\n3\n3\n3\n4\n9", "0"],
+      ["3\n2\n1\n1\n2\n1", "3"],
+    ],
+    help: assisted("firstMatch", {
+      source: solutions.firstMatch,
+      declarations: [
+        "TDO · T holds five integers. Declare i, x and pos as integers.",
+        "TDO · T est un tableau de 5 entiers. Déclare i, x et pos entiers.",
+      ],
+      explanation: [
+        "Only the first match can replace −1. A target at index 0 is a success.",
+        "Seule la première occurrence remplace −1. Une cible à l’indice 0 est un succès.",
+      ],
+      hint: [
+        "Require both equality and pos = -1 before assigning i.",
+        "Exige l’égalité et pos = -1 avant d’affecter i.",
+      ],
+      retryHints: [
+        ["Visit all five cells.", "Visite les cinq cases."],
+        [
+          "On every match replace the saved position.",
+          "À chaque égalité remplace la position mémorisée.",
+        ],
+      ],
+    }),
+  },
+  orderFive: {
+    title: ["Highest first", "Du plus grand au plus petit"],
+    prompt: [
+      "Read five integers, one per line. Sort by bubbles or selection in descending order and print every score on its own line, including ties.",
+      "Lis cinq entiers, un par ligne. Trie par bulles ou sélection dans l’ordre décroissant et affiche chaque note sur sa ligne, doublons compris.",
+    ],
+    tests: [
+      ["3\n8\n3\n6\n2", "8\n6\n3\n3\n2"],
+      ["1\n2\n3\n4\n5", "5\n4\n3\n2\n1"],
+      ["0\n0\n0\n0\n0", "0\n0\n0\n0\n0"],
+      ["9\n7\n6\n3\n1", "9\n7\n6\n3\n1"],
+    ],
+    help: assisted("orderFive", {
+      source: solutions.orderFive,
+      declarations: [
+        "TDO · T holds five integers. Declare i, p and x as integers.",
+        "TDO · T est un tableau de 5 entiers. Déclare i, p et x entiers.",
+      ],
+      explanation: [
+        "Four passes suffice for five values. Print after sorting so the first score can move all the way to the end.",
+        "Quatre passages suffisent pour cinq valeurs. Affiche après le tri pour laisser la première note atteindre la fin.",
+      ],
+      hint: [
+        "Keep a temporary copy before swapping.",
+        "Garde une copie temporaire avant de permuter.",
+      ],
+      retryHints: [
+        ["Try the pair 2, 7.", "Essaie la paire 2, 7."],
+        [
+          "Swap when the left value is smaller, or select a maximum.",
+          "Permute si la valeur gauche est plus petite ou sélectionne un maximum.",
+        ],
+      ],
+    }),
+  },
   duration: {
     title: ["From hours to days", "Des heures aux jours"],
     prompt: [

@@ -78,15 +78,40 @@ it("offers every step exactly once, in course order, with both translations", ()
     "teams",
     "moduleReview",
     "project",
-    "orderRule", "exchange", "bubblePass", "cleanPass", "sortRace", "sortReview",
+    "orderRule",
+    "exchange",
+    "bubblePass",
+    "cleanPass",
+    "sortRace",
+    "sortReview",
     "project",
-    "linearScan", "firstIndex", "sortedInput", "narrowRange", "searchRace", "searchReview",
+    "linearScan",
+    "firstIndex",
+    "sortedInput",
+    "narrowRange",
+    "searchRace",
+    "searchReview",
     "project",
-    "euclidCode", "multiples", "primeStop", "product", "factorTree", "arithmeticReview",
+    "euclidCode",
+    "multiples",
+    "primeStop",
+    "product",
+    "factorTree",
+    "arithmeticReview",
     "project",
-    "markFields", "studentCardData", "studentDate", "staffChecks", "gradeCount", "recordReview",
+    "markFields",
+    "studentCardData",
+    "studentDate",
+    "staffChecks",
+    "gradeCount",
+    "recordReview",
     "project",
-    "fileAccess", "readWhole", "averageFile", "countBoys", "seekFile", "fileReview",
+    "fileAccess",
+    "readWhole",
+    "averageFile",
+    "countBoys",
+    "seekFile",
+    "fileReview",
     "project",
   ]);
   expect(path).toEqual(Object.keys(steps));
@@ -250,8 +275,12 @@ it("continues a complete four-chapter journal and saves a half-finished search",
   progress.last = "reverseWeek";
   saveProgress(progress);
   expect(resume(loadProgress())).toBe("decompose");
-  progress.attempts.narrowRange={...fresh(),position:1,study:{values:["d ← mil"],variant:0,hints:1}};
-progress.last="narrowRange";
+  progress.attempts.narrowRange = {
+    ...fresh(),
+    position: 1,
+    study: { values: ["d ← mil"], variant: 0, hints: 1 },
+  };
+  progress.last = "narrowRange";
   progress.attempts.sortRace = {
     position: 2,
     completed: true,
@@ -259,9 +288,34 @@ progress.last="narrowRange";
   };
   saveProgress(progress);
   const restored = loadProgress();
-  expect(resume(restored)).toBe("narrowRange");expect(restored.attempts.narrowRange).toMatchObject(progress.attempts.narrowRange);
+  expect(resume(restored)).toBe("narrowRange");
+  expect(restored.attempts.narrowRange).toMatchObject(
+    progress.attempts.narrowRange,
+  );
   expect(restored.attempts.sortRace?.lab).toEqual(["8 2 6 1 4", ""]);
   expect(restored.attempts.reverseWeek?.completed).toBe(true);
+});
+
+it("keeps legacy example data without counting clicks as solved reader questions", () => {
+  store.set(
+    "algo.learn.3si.v1",
+    JSON.stringify({
+      attempts: {
+        sortRace: { position: 2, completed: true },
+        averageFile: { position: 8, completed: true, example: ["10"] },
+        positiveFile: { position: 2, completed: true, example: ["8 0 -1"] },
+        lastEntry: { position: 1, completed: true },
+      },
+    }),
+  );
+  const p = loadProgress();
+  expect(p.attempts.sortRace).toMatchObject(fresh());
+  expect(p.attempts.averageFile).toMatchObject({ ...fresh(), example: ["10"] });
+  expect(p.attempts.seekFile?.input).toBe("8 0 -1");
+  expect(p.attempts.lastEntry?.completed).toBe(true);
+  p.attempts.sortRace = { position: 2, completed: true };
+  saveProgress(p);
+  expect(loadProgress().attempts.sortRace?.completed).toBe(true);
 });
 
 it("continues at arithmetic after chapter 7 and preserves editable file examples and the final draft", () => {

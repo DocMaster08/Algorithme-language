@@ -177,8 +177,7 @@ export function missionView(id: MissionId, a: Attempt) {
     : choices
       ? `<div class="lab-options decision-options trace-options ${choices.some((c) => label(c).length > 14) ? "stacked" : ""}">${choices.map((c, i) => `<button data-pick="${i}" class="token ${a.mistake === i ? "miss" : ""}">${label(c)}</button>`).join("")}</div>`
       : "";
-  const lab =
-    !move && hasExample(id);
+  const lab = !move && hasExample(id);
   return (
     (row ||
     slots ||

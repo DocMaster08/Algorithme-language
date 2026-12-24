@@ -280,7 +280,12 @@ function checkCode(q: Question, raw: string): Issue | undefined {
       for (const s of body) {
         if (s.span.start.line > offset && s.span.start.line <= last)
           result.push(s);
-        else if (s.kind === "ForStatement"||s.kind==="WhileStatement"||s.kind==="RepeatStatement") result.push(...inserted(s.body));
+        else if (
+          s.kind === "ForStatement" ||
+          s.kind === "WhileStatement" ||
+          s.kind === "RepeatStatement"
+        )
+          result.push(...inserted(s.body));
       }
       return result;
     }
@@ -313,7 +318,9 @@ function checkCode(q: Question, raw: string): Issue | undefined {
       s.kind !==
       (
         {
-          Si:"IfStatement",Écrire:"WriteStatement",Pour: "ForStatement",
+          Si: "IfStatement",
+          Écrire: "WriteStatement",
+          Pour: "ForStatement",
           "Tant que": "WhileStatement",
           Répéter: "RepeatStatement",
           Retourner: "ReturnStatement",

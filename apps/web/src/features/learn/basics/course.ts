@@ -1,15 +1,18 @@
 import { parts, units } from "./syllabus.js";
 import type { ReadingId } from "./readings.js";
-import {
-  unitSteps,
-} from "./chapters.js";
+import { unitSteps } from "./chapters.js";
 import { projectSteps, type ProjectId } from "./projects.js";
 import {
   foundationIds,
   decisionIds,
   loopIds,
   arrayIds,
-  moduleIds, fileIds, recordIds, arithmeticIds, searchIds, sortIds,
+  moduleIds,
+  fileIds,
+  recordIds,
+  arithmeticIds,
+  searchIds,
+  sortIds,
   pageSteps,
   pages,
 } from "./reader/curriculum.js";
@@ -131,28 +134,24 @@ export const chapters = [
   chapter(
     6,
     ["Sorting algorithms", "Les algorithmes de tri"],
-    readerLessons(sortIds,"orderFive"),
+    readerLessons(sortIds, "orderFive"),
   ),
   chapter(
     7,
     ["Search algorithms", "Les algorithmes de recherche"],
-    readerLessons(searchIds,"firstMatch"),
+    readerLessons(searchIds, "firstMatch"),
   ),
   chapter(
     8,
     ["Arithmetic", "Calcul arithmétique"],
-    readerLessons(arithmeticIds,"reduceFraction"),
+    readerLessons(arithmeticIds, "reduceFraction"),
   ),
   chapter(
     9,
     ["Records", "Les enregistrements"],
-    readerLessons(recordIds,"weightedMark"),
+    readerLessons(recordIds, "weightedMark"),
   ),
-  chapter(
-    10,
-    ["Files", "Les fichiers"],
-    readerLessons(fileIds,"lastEntry"),
-  ),
+  chapter(10, ["Files", "Les fichiers"], readerLessons(fileIds, "lastEntry")),
   ...parts.map((p, i) =>
     chapter(
       11 + i,

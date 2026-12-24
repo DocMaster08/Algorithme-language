@@ -26,7 +26,15 @@ export interface Question {
     | "practice";
   practice?: {
     method:
-      "Pour" | "Répéter" | "Tant que" | "Partager" | "Retourner" | "Fact" | "Si" | "Écrire" | "←";
+      | "Pour"
+      | "Répéter"
+      | "Tant que"
+      | "Partager"
+      | "Retourner"
+      | "Fact"
+      | "Si"
+      | "Écrire"
+      | "←";
     frame: string;
     tests: [string, string][];
   };

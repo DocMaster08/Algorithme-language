@@ -144,7 +144,12 @@ export const pages = {
   ...decisions,
   ...loopPages,
   ...arrayPages,
-  ...modulePages,...filePages,...recordPages,...arithmeticPages,...searchPages,...sortPages,
+  ...modulePages,
+  ...sortPages,
+  ...searchPages,
+  ...arithmeticPages,
+  ...recordPages,
+  ...filePages,
 } satisfies Record<string, Page>;
 export type PageId = keyof typeof pages;
 export const pageIds = Object.keys(pages) as PageId[];
@@ -160,11 +165,17 @@ export const arrayIds = Object.keys(arrayPages) as (keyof typeof arrayPages)[];
 export const moduleIds = Object.keys(
   modulePages,
 ) as (keyof typeof modulePages)[];
-export const sortIds=Object.keys(sortPages) as (keyof typeof sortPages)[];
-export const searchIds=Object.keys(searchPages) as (keyof typeof searchPages)[];
-export const arithmeticIds=Object.keys(arithmeticPages) as (keyof typeof arithmeticPages)[];
-export const recordIds=Object.keys(recordPages) as (keyof typeof recordPages)[];
-export const fileIds=Object.keys(filePages) as (keyof typeof filePages)[];
+export const sortIds = Object.keys(sortPages) as (keyof typeof sortPages)[];
+export const searchIds = Object.keys(
+  searchPages,
+) as (keyof typeof searchPages)[];
+export const arithmeticIds = Object.keys(
+  arithmeticPages,
+) as (keyof typeof arithmeticPages)[];
+export const recordIds = Object.keys(
+  recordPages,
+) as (keyof typeof recordPages)[];
+export const fileIds = Object.keys(filePages) as (keyof typeof filePages)[];
 export function isReview(id: string) {
   return isPage(id) && id.endsWith("Review");
 }
