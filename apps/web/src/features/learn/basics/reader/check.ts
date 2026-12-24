@@ -18,6 +18,15 @@ const error = (en: string, fr: string, line?: number): Issue => ({
   message: [en, fr],
   ...(line ? { line } : {}),
 });
+// Accept a French decimal comma in numeric fields only. Bit strings and digit
+// groups must retain all their zeros.
+function decimal(s: string) {
+  return s
+    .replace("−", "-")
+    .replace(",", ".")
+    .replace(/(\.\d*?)0+$/, "$1")
+    .replace(/\.$/, "");
+}
 export function checkAnswer(q: Question, values: string[]): Issue | undefined {
   if (q.code) return checkCode(q, values[0] ?? "");
   for (const [field, expected] of q.answer.entries()) {
@@ -40,7 +49,11 @@ export function checkAnswer(q: Question, values: string[]): Issue | undefined {
           ],
         };
     } else if (
-      q.caseSensitive ? value !== expected : fold(value) !== fold(expected)
+      q.numericFields?.[field]
+        ? decimal(value) !== expected
+        : q.caseSensitive
+          ? value !== expected
+          : fold(value) !== fold(expected)
     ) {
       const label = q.labels?.[field];
       if (q.trace && field > 0)

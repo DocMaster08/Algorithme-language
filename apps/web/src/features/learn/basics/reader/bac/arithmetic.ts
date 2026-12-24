@@ -1,15 +1,6 @@
-import { topic, bool, range, trace } from "./topic.js";
-import {
-  skill,
-  unit,
-  assessment,
-  predict,
-  practice,
-  body,
-  ints,
-  seq,
-} from "../practice.js";
-import { code, flow, note, same, table, tdo } from "../model.js";
+import { topic, trace } from "./topic.js";
+import { skill, assessment, practice, body } from "../practice.js";
+import { code, flow, note, same, table } from "../model.js";
 import { numberMethods as a } from "../../bac/arithmetic.js";
 const differences = topic(
   a.differences,

@@ -305,6 +305,7 @@ it("grades the diagonalSums worked solution and retry", async () => {
       "school",
     ),
   ).toEqual([]);
+  await expectDifferentTask(base, followUp("diagonalSums")!.tests);
 });
 
 it("grades the honours worked solution and retry", async () => {
@@ -325,6 +326,7 @@ it("grades the honours worked solution and retry", async () => {
       "school",
     ),
   ).toEqual([]);
+  await expectDifferentTask(base, followUp("honours")!.tests);
 });
 
 it("grades the insertMark worked solution and retry", async () => {
@@ -355,6 +357,7 @@ it("grades the insertMark worked solution and retry", async () => {
       "school",
     ),
   ).toEqual([]);
+  await expectDifferentTask(base, followUp("insertMark")!.tests);
 });
 
 it("grades the recursiveSum worked solution and retry", async () => {
@@ -381,6 +384,7 @@ it("grades the recursiveSum worked solution and retry", async () => {
       "school",
     ),
   ).toEqual([]);
+  await expectDifferentTask(base, followUp("recursiveSum")!.tests);
 });
 
 it("requires a recursive factorial step inside the supplied Sinon branch", () => {
@@ -413,6 +417,7 @@ it("grades the fiboTerm worked solution and retry", async () => {
       "school",
     ),
   ).toEqual([]);
+  await expectDifferentTask(base, followUp("fiboTerm")!.tests);
 });
 
 it("grades the toBinary worked solution and retry", async () => {
@@ -433,6 +438,7 @@ it("grades the toBinary worked solution and retry", async () => {
       "school",
     ),
   ).toEqual([]);
+  await expectDifferentTask(base, followUp("toBinary")!.tests);
 });
 
 it("grades the areaEstimate worked solution and retry", async () => {
@@ -459,4 +465,30 @@ it("grades the areaEstimate worked solution and retry", async () => {
       "school",
     ),
   ).toEqual([]);
+  await expectDifferentTask(base, followUp("areaEstimate")!.tests);
 });
+
+it("accepts equivalent French decimals while preserving binary word length", () => {
+  const numeric = pages.optimize.concepts[0]!.questions[1];
+  expect(checkAnswer(numeric, ["0,300", "Vrai"])).toBeUndefined();
+  expect(checkAnswer(numeric, ["0.29", "Vrai"])).toBeDefined();
+  const bits = pages.decodeBase.concepts[1]!.questions[0];
+  expect(checkAnswer(bits, ["11010", "32"])).toBeDefined();
+  expect(checkAnswer(bits, ["00011010", "32"])).toBeUndefined();
+});
+
+async function expectDifferentTask(source: string, tests: [string, string][]) {
+  const compiled = compile(source, "school");
+  if (!compiled.ok) throw Error(compiled.diagnostic.message);
+  for (const [input, expected] of tests) {
+    const lines = input.split("\n"),
+      out: string[] = [];
+    const trial = await run(compiled.value.program, {
+      readLine: async () => lines.shift(),
+      writeLine: (s) => out.push(s),
+    });
+    expect(trial.ok).toBe(true);
+    if (out.join("\n") !== expected) return;
+  }
+  throw Error("The worked solution also passes the follow-up.");
+}

@@ -29,10 +29,8 @@ export interface Step {
   // Button indices in the expected order. The free-text declaration has a separate check.
   answer: readonly number[];
 }
-function book(project: ProjectId) {
-  return Object.hasOwn(bacBooks, project)
-    ? (Object.keys(bacBooks[project as keyof typeof bacBooks]) as BacId[])
-    : undefined;
+function book(project: keyof typeof bacBooks) {
+  return Object.keys(bacBooks[project]) as BacId[];
 }
 export const steps = {
   ...pageSteps(foundationIds),
@@ -56,12 +54,10 @@ export const steps = {
   ...pageSteps(fileIds),
   lastEntry: projectSteps.lastEntry,
   ...(Object.fromEntries(
-    parts.flatMap((p) => [
-      ...Object.entries(
-        book(p.project)
-          ? pageSteps(book(p.project)!)
-          : Object.fromEntries(p.ids.map((k) => [k, unitSteps[k]])),
-      ),
+    parts.flatMap((p): [string, Step][] => [
+      ...(p.track === "bac"
+        ? Object.entries(pageSteps(book(p.project)))
+        : p.ids.map((k): [string, Step] => [k, unitSteps[k]])),
       [p.project, projectSteps[p.project]],
     ]),
   ) as typeof unitSteps &
@@ -167,8 +163,8 @@ export const chapters = [
     chapter(
       11 + i,
       p.title,
-      book(p.project)
-        ? readerLessons(book(p.project)!, p.project)
+      p.track === "bac"
+        ? readerLessons(book(p.project), p.project)
         : [
             ...p.ids.map((id): Lesson => ({
               id,

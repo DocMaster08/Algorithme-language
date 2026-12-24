@@ -1,4 +1,4 @@
-import { topic, bool, range } from "./topic.js";
+import { topic, bool } from "./topic.js";
 import {
   skill,
   unit,
@@ -6,10 +6,8 @@ import {
   predict,
   practice,
   body,
-  ints,
-  seq,
 } from "../practice.js";
-import { code, flow, note, same, table, tdo } from "../model.js";
+import { code, flow, note, same, tdo } from "../model.js";
 import { advancedFiles as a } from "../../bac/review.js";
 const filePasses = topic(
   a.filePasses,

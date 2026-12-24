@@ -1,15 +1,6 @@
-import { topic, bool, range, trace } from "./topic.js";
-import {
-  skill,
-  unit,
-  assessment,
-  predict,
-  practice,
-  body,
-  ints,
-  seq,
-} from "../practice.js";
-import { code, flow, note, same, table, tdo } from "../model.js";
+import { topic, range, trace } from "./topic.js";
+import { skill, assessment, predict, practice, body } from "../practice.js";
+import { code, flow, note, same, table } from "../model.js";
 import { approximation as a } from "../../bac/approximation.js";
 import { functions } from "../../bac/numerics.js";
 const fixedPoint = topic(

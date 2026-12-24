@@ -1,15 +1,6 @@
-import { topic, bool, range, trace } from "./topic.js";
-import {
-  skill,
-  unit,
-  assessment,
-  predict,
-  practice,
-  body,
-  ints,
-  seq,
-} from "../practice.js";
-import { code, flow, note, same, table, tdo } from "../model.js";
+import { topic, trace } from "./topic.js";
+import { skill, assessment, practice, ints } from "../practice.js";
+import { code, flow, note, same, table } from "../model.js";
 import { recurrences as a } from "../../bac/recurrences.js";
 const orderOf = topic(
   a.orderOf,

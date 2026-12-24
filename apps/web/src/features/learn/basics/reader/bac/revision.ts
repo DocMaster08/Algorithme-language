@@ -1,15 +1,6 @@
-import { topic, bool, range } from "./topic.js";
-import {
-  skill,
-  unit,
-  assessment,
-  predict,
-  practice,
-  body,
-  ints,
-  seq,
-} from "../practice.js";
-import { code, flow, note, same, table, tdo } from "../model.js";
+import { topic } from "./topic.js";
+import { skill, assessment, predict, practice, body } from "../practice.js";
+import { code, flow, note, same, tdo } from "../model.js";
 import { revision as a } from "../../bac/review.js";
 const cubes = topic(
   a.cubes,

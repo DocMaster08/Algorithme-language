@@ -10,6 +10,7 @@ export type Block =
 export interface Question {
   task: Text;
   answer: string[];
+  numericFields?: boolean[];
   why: Text;
   sample?: string;
   labels?: Text[];

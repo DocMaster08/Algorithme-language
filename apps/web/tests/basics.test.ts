@@ -429,3 +429,44 @@ it("isolates Faculté's seven chapters, partial answers and projects from both s
   expect(loadProgress().attempts.facText).toBeUndefined();
   expect(loadProgress("bac").attempts.facPay).toBeUndefined();
 });
+
+it("keeps the previous Bac practice position separate from the new assessment and preserves projects", () => {
+  store.set(
+    "algo.learn.4si.v1",
+    JSON.stringify({
+      last: "diagonals",
+      attempts: {
+        diagonals: { position: 5, completed: true, input: "93" },
+        cubes: { position: 3, completed: true, example: ["9"] },
+        honours: { position: 1, completed: true },
+        fiboTerm: {
+          position: 0,
+          draft: { source: "Algorithme Suite", input: "7", declarations: [] },
+        },
+      },
+    }),
+  );
+  const p = loadProgress("bac");
+  expect(p.attempts.diagonals).toMatchObject({
+    ...fresh(),
+    guided: 5,
+    input: "93",
+  });
+  expect(p.attempts.cubes).toMatchObject({
+    ...fresh(),
+    guided: 3,
+    example: ["9"],
+  });
+  expect(p.attempts.honours?.completed).toBe(true);
+  expect(p.attempts.fiboTerm?.draft?.source).toBe("Algorithme Suite");
+  p.attempts.diagonals!.study = {
+    values: ["1", "2"],
+    variant: 1,
+    hints: 2,
+    revealed: true,
+  };
+  saveProgress(p);
+  const saved = loadProgress("bac");
+  expect(saved.attempts.diagonals).toMatchObject(p.attempts.diagonals!);
+  expect(resume(saved)).toBe("diagonals");
+});

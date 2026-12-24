@@ -59,13 +59,16 @@ export function predict(
   answers: (number | string)[],
   why: Text,
 ) {
-  return fields(
-    task,
-    labels.map((label) => (typeof label === "string" ? same(label) : label)),
-    answers.map(String),
-    why,
-    sample,
-  );
+  return {
+    ...fields(
+      task,
+      labels.map((label) => (typeof label === "string" ? same(label) : label)),
+      answers.map(String),
+      why,
+      sample,
+    ),
+    numericFields: answers.map((value) => typeof value === "number"),
+  };
 }
 export function practice(
   method: NonNullable<Question["practice"]>["method"],

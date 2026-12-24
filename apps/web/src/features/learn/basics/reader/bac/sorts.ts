@@ -1,15 +1,6 @@
-import { topic, bool, range, trace } from "./topic.js";
-import {
-  skill,
-  unit,
-  assessment,
-  predict,
-  practice,
-  body,
-  ints,
-  seq,
-} from "../practice.js";
-import { code, flow, note, same, table, tdo } from "../model.js";
+import { topic, trace } from "./topic.js";
+import { skill, unit, assessment, practice, body } from "../practice.js";
+import { code, flow, same } from "../model.js";
 import { advancedSorts as a } from "../../bac/sorts.js";
 const shorterPass = topic(
   a.shorterPass,
