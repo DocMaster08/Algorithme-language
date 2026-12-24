@@ -33,6 +33,7 @@ it.each([
   "recordReview",
   "fileReview",
   "revisionReview",
+  "bacFileReview",
   "moduleReview",
 ] as const)(
   "keeps %s independent and tests both variants in the school editor",
@@ -296,6 +297,26 @@ it("grades the diagonalSums worked solution and retry", async () => {
       "diagonalSums",
       retry,
       followUp("diagonalSums")!.tests,
+      "school",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the honours worked solution and retry", async () => {
+  const base = solutions.honours.replace(
+    "Début",
+    "var\nf: fichier de entier\ni,x,nb: entier\nDébut",
+  );
+  const retry = base.replace("x >= 15", "(x >= 10) ET (x < 15)");
+  expect(
+    await assess("project", "honours", base, projectCases.honours, "school"),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "honours",
+      retry,
+      followUp("honours")!.tests,
       "school",
     ),
   ).toEqual([]);

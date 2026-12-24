@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  honours:
+    'Algorithme Mentions\nDébut\n    Ouvrir("notes.dat", f, "wb")\n    Pour i de 1 à 4 Faire\n        Lire(x)\n        Écrire(f,x)\n    Fin Pour\n    Fermer(f)\n    Ouvrir("notes.dat", f, "rb")\n    nb ← 0\n    Tant que Non Fin_fichier(f) Faire\n        Lire(f,x)\n        Si x >= 15 Alors\n            nb ← nb + 1\n        Fin Si\n    Fin Tant que\n    Fermer(f)\n    Écrire(nb)\nFin',
   diagonalSums:
     "Algorithme Diagonales\nDébut\n    Pour i de 0 à 2 Faire\n        Pour j de 0 à 2 Faire\n            Lire(M[i,j])\n        Fin Pour\n    Fin Pour\n    p ← 0\n    s ← 0\n    Pour i de 0 à 2 Faire\n        p ← p + M[i,i]\n        s ← s + M[i,2-i]\n    Fin Pour\n    Écrire(p)\n    Écrire(s)\nFin",
   lastEntry:
@@ -73,6 +75,41 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  honours: {
+    title: ["Passes below honours", "Admis sans mention"],
+    prompt: [
+      "Save four integer marks from 0 to 20 in a binary file, one input per line. Reopen it and print only the number of marks from 10 inclusive to 15 exclusive.",
+      "Enregistre quatre notes entières de 0 à 20 dans un fichier binaire, une saisie par ligne. Rouvre-le et affiche uniquement le nombre de notes entre 10 inclus et 15 exclu.",
+    ],
+    tests: [
+      ["10\n15\n14\n9", "2"],
+      ["0\n9\n15\n20", "0"],
+      ["14\n10\n10\n11", "4"],
+      ["12\n17\n8\n20", "1"],
+    ],
+    help: assisted("honours", {
+      source: solutions.honours,
+      declarations: [
+        "TDO · f is a Fichier de entier. Declare i, x and nb as Entier.",
+        "TDO · f est un Fichier de entier. Déclare i, x et nb de type Entier.",
+      ],
+      explanation: [
+        "Reopen in rb and count after reading each stored mark. A mark of 15 qualifies.",
+        "Rouvre en rb puis compte après la lecture de chaque note. La note 15 convient.",
+      ],
+      hint: [
+        "Check the end before each read.",
+        "Vérifie la fin avant chaque lecture.",
+      ],
+      retryHints: [
+        ["Read every stored value back.", "Relis chaque valeur enregistrée."],
+        [
+          "Combine both boundaries with ET.",
+          "Combine les deux bornes avec ET.",
+        ],
+      ],
+    }),
+  },
   diagonalSums: {
     title: ["A single cross", "Une seule croix"],
     prompt: [
