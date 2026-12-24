@@ -11,59 +11,6 @@ function reading(question: Text, explanation: Text, example: Text) {
 export const readings = {
   ...unitReadings,
   ...pageReadings,
-  note: reading(
-    [
-      "How do we keep related values together?",
-      "Comment regrouper des valeurs liées ?",
-    ],
-    [
-      "A record (Enregistrement) groups named fields, each with its own type. Define the record type once in the TDNT. Declare each variable of that type in the TDO. Each variable holds its own set of values.",
-      "Un enregistrement regroupe des champs nommés, chacun avec son propre type. On définit le type une fois dans le TDNT, puis on déclare les variables de ce type dans le TDO. Chaque variable possède ses propres valeurs.",
-    ],
-    [
-      "A Livre has a titre of type chaîne and a pages field of type entier. Two variables of type Livre can hold different titles and page counts.",
-      "Un Livre contient un titre de type chaîne et un champ pages de type entier. Deux variables de type Livre peuvent contenir des titres et des nombres de pages différents.",
-    ],
-  ),
-  student: reading(
-    ["How do we change just one field?", "Comment modifier un seul champ ?"],
-    [
-      "Write the record name, a dot, then the field name. The result has the type of that field. You can read, assign or display it like any variable of the same type.",
-      "On écrit le nom de la variable, un point, puis le nom du champ. Le résultat a le type du champ. On peut le lire, lui affecter une valeur ou l’afficher comme toute variable de ce type.",
-    ],
-    [
-      "livreA.pages ← 96 changes the page count of livreA. Its title and all the fields of livreB stay unchanged.",
-      "livreA.pages ← 96 modifie le nombre de pages de livreA. Son titre et tous les champs de livreB restent inchangés.",
-    ],
-  ),
-  class: reading(
-    [
-      "How do we reach a field inside another record?",
-      "Comment atteindre un champ imbriqué ?",
-    ],
-    [
-      "A field can itself be a record. In an array of records, select the row by index first, then follow the field names from the outside in.",
-      "Un champ peut lui-même être un enregistrement. Dans un tableau d’enregistrements, on choisit d’abord la fiche par son indice, puis on suit les noms des champs de l’extérieur vers l’intérieur.",
-    ],
-    [
-      "In livres[2].auteur.nom, livres[2] selects the third book, auteur selects its author and nom gives the author’s name.",
-      "Dans livres[2].auteur.nom, livres[2] désigne le troisième livre, auteur son auteur et nom le nom de celui-ci.",
-    ],
-  ),
-  staff: reading(
-    [
-      "How do we count a group in a table?",
-      "Comment compter un groupe dans un tableau ?",
-    ],
-    [
-      "Validate inputs before storing each record. Start a counter at zero. Visit every record once, adding 1 only when its field matches the requested value. Divide the count by the total and multiply by 100 for a percentage.",
-      "On valide les données avant de stocker chaque fiche. On initialise un compteur à zéro. On parcourt chaque fiche une seule fois et on ajoute 1 si le champ correspond à la valeur cherchée. Pour obtenir le pourcentage, on divise cet effectif par le total et on multiplie par 100.",
-    ],
-    [
-      "If two of eight employees have the requested grade, the percentage is 2 / 8 × 100 = 25%.",
-      "Si deux employés sur huit ont le grade demandé, le pourcentage vaut 2 / 8 × 100 = 25 %.",
-    ],
-  ),
   access: reading(
     [
       "Which value will the next read return?",

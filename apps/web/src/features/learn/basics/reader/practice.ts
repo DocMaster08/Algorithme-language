@@ -76,7 +76,7 @@ export function practice(
     task,
     code: "practice",
     answer: [answer],
-    sample: frame.replace(/\nvar\n[^]*?\nDébut/g, "\nDébut").replace("□", "…"),
+    sample: frame.replace(/\n(?:type|var)\n[^]*?\nDébut/g, "\nDébut").replace("□", "…"),
     practice: { method, frame, tests },
     why,
   };

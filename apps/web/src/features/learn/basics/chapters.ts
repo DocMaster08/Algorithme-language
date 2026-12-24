@@ -4,14 +4,11 @@ import type { Text } from "../course.js";
 import type { Lesson, StepId } from "./course.js";
 import { missionSteps, type Mission } from "./mission.js";
 
-import { records } from "./records.js";
 import { files } from "./files.js";
-export const recordSteps = missionSteps(records);
 export const fileSteps = missionSteps(files);
 export const unitSteps = missionSteps(units);
 const missions = {
   ...units,
-  ...records,
   ...files,
 };
 export type MissionId = keyof typeof missions;
@@ -30,44 +27,6 @@ function lesson(
 ): Lesson {
   return { id, title, goal, steps };
 }
-export const recordLessons = [
-  lesson(
-    "note",
-    [
-      "Activity 1 · Declare a record",
-      "Activité 1 · Déclarer un enregistrement",
-    ],
-    ["Define each field of a mark.", "Définis chaque champ d’une note."],
-    ["fields", "declareNote"],
-  ),
-  lesson(
-    "student",
-    ["Activity 2 · Student file", "Activité 2 · Fiche d’un élève"],
-    [
-      "Read, update and display named fields.",
-      "Lis, modifie et affiche les champs.",
-    ],
-    ["dotField", "studentCard"],
-  ),
-  lesson(
-    "class",
-    ["Activity 3 · A class roster", "Activité 3 · Une classe"],
-    [
-      "Navigate nested records inside an array.",
-      "Parcours des fiches imbriquées dans un tableau.",
-    ],
-    ["studentDate"],
-  ),
-  lesson(
-    "staff",
-    ["Activity 4 · Employee management", "Activité 4 · Gestion du personnel"],
-    [
-      "Validate entries and calculate the percentage for a grade.",
-      "Contrôle les saisies puis calcule le pourcentage par grade.",
-    ],
-    ["validateStaff", "staffPlan", "gradeCount"],
-  ),
-];
 export const fileLessons = [
   lesson(
     "access",

@@ -24,7 +24,7 @@ import {
   snippet,
 } from "../src/features/learn/basics/reader/check.js";
 
-it.each(["loopReview", "arrayReview", "sortReview","searchReview","arithmeticReview","moduleReview"] as const)(
+it.each(["loopReview", "arrayReview", "sortReview","searchReview","arithmeticReview","recordReview","moduleReview"] as const)(
   "keeps %s independent and tests both variants in the school editor",
   async (id) => {
     const p = loadProgress();
@@ -124,4 +124,11 @@ it("grades the reduceFraction worked solution and retry",async()=>{
  const retry=base.replace("Écrire(a DIV x)\n    Écrire(b DIV x)","Écrire(b DIV x)\n    Écrire(a DIV x)")
  expect(await assess("project","reduceFraction",base,projectCases.reduceFraction,"school")).toEqual([])
  expect(await assess("project","reduceFraction",retry,followUp("reduceFraction")!.tests,"school")).toEqual([])
+})
+
+it("grades the weightedMark worked solution and retry",async()=>{
+ const base=solutions.weightedMark.replace("Début","type\nNote = Enregistrement\nmatiere: chaîne\nvaleur, coefficient: entier\nFin Note\nvar\nresultat: Note\nDébut")
+ const retry=base.replace("resultat: Note","resultat, autre: Note").replace("Écrire(resultat.matiere)","Lire(autre.matiere)\n    Lire(autre.valeur,autre.coefficient)").replace("* resultat.coefficient)","* resultat.coefficient + autre.valeur * autre.coefficient)")
+ expect(await assess("project","weightedMark",base,projectCases.weightedMark,"school")).toEqual([])
+ expect(await assess("project","weightedMark",retry,followUp("weightedMark")!.tests,"school")).toEqual([])
 })

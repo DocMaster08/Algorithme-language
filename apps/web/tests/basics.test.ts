@@ -84,10 +84,7 @@ it("offers every step exactly once, in course order, with both translations", ()
     "project",
     "euclidCode", "multiples", "primeStop", "product", "factorTree", "arithmeticReview",
     "project",
-    "note",
-    "student",
-    "class",
-    "staff",
+    "markFields", "studentCardData", "studentDate", "staffChecks", "gradeCount", "recordReview",
     "project",
     "access",
     "textFile",
@@ -138,9 +135,9 @@ it("continues after the new chapter, with distinct chapter recaps and stable URL
   expect(second!.steps).toHaveLength(8);
   expect(
     new Set(path.filter((k) => chapterFor(k).track === "course")).size,
-  ).toBe(88);
+  ).toBe(86);
   expect(new Set(path.filter((k) => chapterFor(k).track !== "fac")).size).toBe(
-    130,
+    128,
   );
   expect(chapterFor("skillsReview")).toBe(first);
   expect(chapterFor("boundaries")).toBe(second);
