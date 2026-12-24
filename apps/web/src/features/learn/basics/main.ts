@@ -12,16 +12,11 @@ import { mountLab } from "./method-lab.js";
 import modulesArt from "./modules.svg?url";
 import searchArt from "./search.svg?url";
 import sortArt from "./sort.svg?url";
-import { isPriceProgram } from "./array-steps.js";
-import { mountPrices } from "./price-program.js";
 import grid from "./grid.svg?url";
 import { isProject } from "./projects.js";
 import { projectView } from "./project-view.js";
-import { isDemo } from "./loop-steps.js";
-import { loopRequest, validateDemo } from "./loops.js";
 import cycle from "./cycle.svg?url";
 import fork from "./fork.svg?url";
-import { runCase } from "../assessment.js";
 import { isPage } from "./reader/curriculum.js";
 import { renderPage, overviewChapter, recapLesson } from "./reader/view.js";
 import "./reader/reader.css";
@@ -134,7 +129,7 @@ function overview() {
  <div class="contents-title"><h2>${t("Course overview", "Sommaire du cours")}</h2><span>${count(path)} / ${path.length} ${t("steps", "étapes")}<progress max="${path.length}" value="${count(path)}" aria-label="${t("Course progress", "Progression du cours")}"></progress></span></div>
  ${courseChapters
    .map((c) =>
-     c.number <= 2
+     isPage(c.steps[0]!)
        ? overviewChapter(progress, c)
        : `<section class="chapter-block"><div class="chapter-title"><h3>${chapterLabel(c)} · ${local(c.title)}</h3><span>${count(c.steps)} / ${c.steps.length}</span>${readLink(c)}${count(c.steps) === c.steps.length ? `<a href="${c.recap}">${t("Recap", "Bilan")} →</a>` : ""}</div>
  <div class="lesson-list">${c.lessons
@@ -319,7 +314,7 @@ function lessonView(id: StepId) {
       }
     };
   }
-  if (done && (id === "sortRace" || id === "searchRace" || id === "combine")) {
+  if (done && (id === "sortRace" || id === "searchRace")) {
     running = new AbortController();
     mountLab(
       root.querySelector(".method-lab")!,
@@ -345,60 +340,6 @@ function lessonView(id: StepId) {
     root.querySelector(".footer")!.classList.remove("wrong");
     root.querySelector("#response")!.textContent = feedback(id, current);
   }
-  if (isPriceProgram(id)) {
-    running = new AbortController();
-    const save = () => saveProgress(progress);
-    const complete = () => {
-      current.completed = true;
-      current.position = 1;
-      delete current.hint;
-      update();
-    };
-    mountPrices(root, id, current, running.signal, save, complete);
-  }
-  if (isDemo(id) && done) {
-    const field = root.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-      "#loop-input",
-    )!;
-    const output = root.querySelector<HTMLOutputElement>("#loop-output")!;
-    field.value =
-      current.input ??
-      { perfect: "28", stopTest: "-3\n0\n4", clean: "A  B C" }[id];
-    field.oninput = () => {
-      running?.abort();
-      current.input = field.value;
-      saveProgress(progress);
-      output.textContent = "";
-    };
-    async function runDemo() {
-      if (!isDemo(id)) return;
-      running?.abort();
-      const issue = validateDemo(id, field.value);
-      if (issue) {
-        output.textContent = issue;
-        return;
-      }
-      const controller = (running = new AbortController());
-      output.textContent = "…";
-      const trial = await runCase(
-        loopRequest(id, field.value),
-        controller.signal,
-      );
-      if (trial && !controller.signal.aborted)
-        output.textContent =
-          trial.result.kind === "done"
-            ? trial.output.trim() || t("(empty string)", "(chaîne vide)")
-            : t(
-                "Check the input and try again.",
-                "Vérifie la saisie et réessaie.",
-              );
-    }
-    field.form!.onsubmit = (e) => {
-      e.preventDefault();
-      void runDemo();
-    };
-    void runDemo();
-  }
   const hint = root.querySelector<HTMLButtonElement>("#hint");
   if (hint)
     hint.onclick = () => {
@@ -410,11 +351,6 @@ function lessonView(id: StepId) {
   if (retry)
     retry.onclick = () => {
       progress.attempts[id] = { ...fresh(), completed: true };
-      if (isPriceProgram(id)) {
-        progress.attempts[id] = { ...current, position: 0 };
-        update(".predicate");
-        return;
-      }
       update();
     };
 }

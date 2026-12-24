@@ -609,3 +609,24 @@
 .book-overview + .book-overview {
   margin-top: 16px;
 }
+
+.book-lab {
+  margin-top: 24px;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 16px;
+  overflow: auto;
+}
+.book-lab summary {
+  font-weight: 700;
+  color: var(--teal);
+  cursor: pointer;
+}
+.book-lab[open] summary {
+  margin-bottom: 16px;
+}
+.book-lab .loop-demo {
+  min-width: 0;
+}

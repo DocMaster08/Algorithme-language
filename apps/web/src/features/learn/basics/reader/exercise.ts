@@ -48,8 +48,8 @@ function inputs(q: Question, values: string[]) {
       )
       .join("");
   if (q.code)
-    return `<div class="book-editor"><div><label for="book-answer">Algorithme · V1</label>${q.code === "updates" || q.code === "set" || q.code === "body" ? '<button type="button" data-arrow>' + t("Insert ←", "Insérer ←") + "</button>" : ""}</div>
- <textarea id="book-answer" spellcheck="false" autocomplete="off" maxlength="600" autocapitalize="off" rows="${q.code === "decision" ? q.answer[0]!.split("\n").length : q.answer[0]!.includes("\n") ? 4 : 2}">${esc(values[0] ?? "")}</textarea></div>`;
+    return `<div class="book-editor"><div><label for="book-answer">Algorithme · V1</label>${q.practice || q.code === "updates" || q.code === "set" || q.code === "body" ? '<button type="button" data-arrow>' + t("Insert ←", "Insérer ←") + "</button>" : ""}</div>
+ <textarea id="book-answer" spellcheck="false" autocomplete="off" maxlength="600" autocapitalize="off" rows="${q.practice ? Math.max(2, q.answer[0]!.split("\n").length) : q.code === "decision" ? q.answer[0]!.split("\n").length : q.answer[0]!.includes("\n") ? 4 : 2}">${esc(values[0] ?? "")}</textarea></div>`;
   return (
     '<div class="' +
     (q.tdo ? "book-tdo" : "book-fields") +
@@ -88,6 +88,13 @@ export function bindExercise(
   advance: (pass: boolean) => void,
 ) {
   const q = c.questions[state.variant];
+  async function evaluate(text: string, input: string) {
+    const split = splitDeclarations(snippet(q, text).source);
+    return runCase(
+      { source: split.source, declarations: split.rows, input },
+      signal,
+    );
+  }
   const get = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!;
   const help = get<HTMLButtonElement>("[data-help]");
   const feedback = get(".book-feedback");
@@ -189,13 +196,14 @@ export function bindExercise(
         const { source } = snippet(q, editor.value);
         const variable = q.variable;
         const input =
-          q.code === "decision"
+          q.practice?.tests[0]![0] ??
+          (q.code === "decision"
             ? get<HTMLInputElement>("[data-trial]").value
             : q.code === "body"
               ? "3"
               : q.code === "split"
                 ? "17"
-                : "8";
+                : "8");
         const prefix = q.code === "write" ? variable + " ← 8\n" : "";
         const suffix = ["updates", "read", "set"].includes(q.code!)
           ? "\nÉcrire(" + variable + ")"
@@ -221,8 +229,9 @@ export function bindExercise(
         const r = trial.result;
         feedback.className = "book-feedback";
         if (r.kind === "done") {
-          const label =
-            q.code === "write"
+          const label = q.practice
+            ? t("Input ", "Entrée ") + input.split("\n").join(" · ") + "\n"
+            : q.code === "write"
               ? variable + " = 8 · "
               : ["read", "body", "split", "decision"].includes(q.code!)
                 ? t("Input ", "Entrée ") + input + " · "
@@ -244,11 +253,50 @@ export function bindExercise(
         feedback.scrollIntoView({ block: "nearest" });
       };
   }
-  form.onsubmit = (e) => {
+  form.onsubmit = async (e) => {
     e.preventDefault();
     reset();
     const issue = checkAnswer(q, state.values);
+
     if (!issue) {
+      if (q.practice) {
+        const version = revision;
+        const submit = get<HTMLButtonElement>('button[type="submit"]');
+        submit.disabled = true;
+        feedback.className = "book-feedback";
+        feedback.textContent = t("Testing…", "Tests en cours…");
+        try {
+          for (const [input, expected] of q.practice.tests) {
+            const trial = await evaluate(state.values[0]!, input);
+            if (version !== revision || signal.aborted || !form.isConnected)
+              return;
+            if (
+              !trial ||
+              trial.result.kind !== "done" ||
+              trial.output.trimEnd() !== expected
+            ) {
+              feedback.className = "book-feedback invalid";
+              feedback.textContent =
+                t("Input ", "Entrée ") +
+                input.split("\n").join(" · ") +
+                t("\nExpected ", "\nAttendu ") +
+                expected +
+                "\n" +
+                (trial?.result.kind === "done"
+                  ? t("Your output ", "Ta sortie ") + trial.output.trimEnd()
+                  : trial
+                    ? describeRunFailure(trial.result, journal.language)
+                    : t("Run interrupted.", "Exécution interrompue.")) +
+                "\n" +
+                local(c.hints[state.hints ? 1 : 0]);
+              feedback.scrollIntoView({ block: "nearest" });
+              return;
+            }
+          }
+        } finally {
+          submit.disabled = false;
+        }
+      }
       advance(true);
       return;
     }

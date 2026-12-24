@@ -1,0 +1,197 @@
+import { local, t } from "../../journal.js";
+import type { Text } from "../../course.js";
+import { projectSteps, type ProjectId } from "../projects.js";
+import { listing, esc } from "./blocks.js";
+import { ticketHelp, ticketRetryCases } from "./ticket.js";
+import { durationHelp, durationRetryCases } from "./duration.js";
+import { fact } from "./routines.js";
+interface FollowUp {
+  title: Text;
+  prompt: Text;
+  tests: [string, string][];
+  help: (retry: boolean, passed: boolean) => string;
+}
+interface Worked {
+  source: string;
+  declarations: Text;
+  explanation: Text;
+  hint: Text;
+  retryHints: [Text, Text];
+}
+const assisted =
+  (id: "tally" | "reverseWeek" | "factorialSum", example: Worked) =>
+  (retry: boolean, passed: boolean) => {
+    const [first, second] = retry
+      ? example.retryHints
+      : [projectSteps[id].hint, example.hint];
+    return `<p>${t("Write the entire algorithm and fill in the TDO. Run an example before checking all cases.", "Écris tout l’algorithme et remplis le TDO. Essaie un exemple avant de vérifier tous les cas.")}</p>
+ <details><summary>${t("Hint", "Indice")}</summary><p>${esc(local(first))}</p>
+ <details><summary>${t("Another hint", "Autre indice")}</summary><p>${esc(local(second))}</p>
+ ${!passed && !retry ? `<p>${t("Your draft will be saved. After viewing this solution you must solve a different problem for credit.", "Ton brouillon sera conservé. Après la correction, résous un autre problème pour valider le projet.")}</p><button class="plain" type="button" id="project-solution">${t("Show solution and try another", "Voir la solution et réessayer")}</button>` : ""}</details></details>
+ ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
+  };
+export const solutions = {
+  tally: `Algorithme Mesures
+Début
+    Lire(n)
+    s ← 0
+    Pour i de 1 à n Faire
+        Lire(x)
+        Si x > 0 Alors
+            s ← s + 1
+        Fin Si
+    Fin Pour
+    Écrire(s)
+Fin`,
+  reverseWeek: `Algorithme Retour
+Début
+    Pour i de 0 à 6 Faire
+        Lire(T[i])
+    Fin Pour
+    Pour i de 6 à 0 Pas -1 Faire
+        Écrire(T[i])
+    Fin Pour
+Fin`,
+  factorialSum:
+    fact.replace("var\n    f, i: entier\n", "") +
+    `\n\nAlgorithme Somme
+Début
+    Lire(a)
+    Lire(b)
+    Écrire(Fact(a) + Fact(b))
+Fin`,
+};
+const followups: Partial<Record<ProjectId, FollowUp>> = {
+  duration: {
+    title: ["From hours to days", "Des heures aux jours"],
+    prompt: [
+      "Read a nonnegative whole number of hours. Print the number of full days (24 hours each), then the remaining hours on a new line, without labels.",
+      "Lis un nombre entier d’heures positif ou nul. Affiche le nombre de jours complets de 24 heures puis les heures restantes sur la ligne suivante, sans texte.",
+    ],
+    tests: durationRetryCases,
+    help: durationHelp,
+  },
+  ticket: {
+    title: ["Parcel prices", "Tarifs des colis"],
+    prompt: [
+      "Read a nonnegative whole weight in kg. Below 5 kg the fee is 3 dinars. From 5 to 9 kg it is 6 dinars. From 10 kg it is 9 dinars. Display only the fee.",
+      "Lis un poids entier positif ou nul en kg. Le tarif vaut 3 dinars en dessous de 5 kg, 6 dinars de 5 à 9 kg et 9 dinars à partir de 10 kg. Affiche seulement le tarif.",
+    ],
+    tests: ticketRetryCases,
+    help: ticketHelp,
+  },
+  tally: {
+    title: ["Count freezing days", "Compter les jours de gel"],
+    prompt: [
+      "Read a positive count n, then n integer temperatures, one per line. Use a loop to count the temperatures at or below zero. Print just the count.",
+      "Lis un nombre positif n puis n températures entières, une par ligne. Utilise une boucle pour compter les températures négatives ou nulles. Affiche seulement ce nombre.",
+    ],
+    tests: [
+      ["4\n0\n-2\n3\n1", "2"],
+      ["1\n0", "1"],
+      ["2\n4\n8", "0"],
+      ["3\n-1\n-1\n0", "3"],
+      ["5\n1\n2\n3\n4\n-6", "1"],
+    ],
+    help: assisted("tally", {
+      source: solutions.tally,
+      declarations: [
+        "TDO · n, i, x, s are integers.",
+        "TDO · n, i, x, s sont entiers.",
+      ],
+      explanation: [
+        "Each positive reading adds one, regardless of its size. Zero adds nothing.",
+        "Chaque mesure positive ajoute un, quelle que soit sa valeur. Zéro ne change rien.",
+      ],
+      hint: [
+        "Put Lire(x) and Si x > 0 inside the loop. Print once after Fin Pour.",
+        "Place Lire(x) et Si x > 0 dans la boucle. Affiche une fois après Fin Pour.",
+      ],
+      retryHints: [
+        ["Include zero this time.", "Cette fois, inclus zéro."],
+        [
+          "Increment the counter only when x <= 0.",
+          "Augmente le compteur uniquement si x <= 0.",
+        ],
+      ],
+    }),
+  },
+  reverseWeek: {
+    title: ["Every other day", "Un jour sur deux"],
+    prompt: [
+      "Store seven integer prices, one per line, in an array. Print days 7, 5, 3 and 1 in that order, one price per line.",
+      "Range sept prix entiers, un par ligne, dans un tableau. Affiche les prix des jours 7, 5, 3 et 1 dans cet ordre, un par ligne.",
+    ],
+    tests: [
+      ["1\n2\n3\n4\n5\n6\n7", "7\n5\n3\n1"],
+      ["9\n2\n9\n2\n9\n2\n9", "9\n9\n9\n9"],
+      ["4\n3\n8\n1\n0\n6\n2", "2\n0\n8\n4"],
+    ],
+    help: assisted("reverseWeek", {
+      source: solutions.reverseWeek,
+      declarations: [
+        "TDO · i is an integer. Declare T as Tableau de 7 entiers.",
+        "TDO · i est entier. Déclare T comme Tableau de 7 entiers.",
+      ],
+      explanation: [
+        "The first loop fills the array. The second reads it backwards without changing any price.",
+        "La première boucle remplit le tableau. La seconde le parcourt à rebours sans modifier les prix.",
+      ],
+      hint: [
+        "Read indices 0 through 6. Print from index 6 down to 0.",
+        "Lis les indices de 0 à 6. Affiche de l’indice 6 à l’indice 0.",
+      ],
+      retryHints: [
+        [
+          "Read all seven days before printing.",
+          "Lis les sept jours avant d’afficher.",
+        ],
+        [
+          "Visit indices 6, 4, 2 and 0 with Pas -2.",
+          "Parcours les indices 6, 4, 2 et 0 avec Pas -2.",
+        ],
+      ],
+    }),
+  },
+  factorialSum: {
+    title: ["A product of factorials", "Produit de factorielles"],
+    prompt: [
+      "Read two integers from 0 to 8, one per line. Define one factorial function. Call it twice and print only the product of its results.",
+      "Lis deux entiers de 0 à 8, un par ligne. Définis une fonction factorielle. Appelle-la deux fois et affiche seulement le produit des résultats.",
+    ],
+    tests: [
+      ["3\n4", "144"],
+      ["0\n0", "1"],
+      ["5\n1", "120"],
+      ["2\n2", "4"],
+      ["0\n6", "720"],
+      ["8\n7", "203212800"],
+    ],
+    help: assisted("factorialSum", {
+      source: solutions.factorialSum,
+      declarations: [
+        "TDO · a and b are integers in the main program. Declare f and i as integers in Fact’s own TDO.",
+        "TDO · a et b sont entiers dans le programme principal. Déclare f et i entiers dans le TDO de Fact.",
+      ],
+      explanation: [
+        "Fact resets f on each call. For 0 and 3, the two calls return 1 and 6, giving 7.",
+        "Fact réinitialise f à chaque appel. Pour 0 et 3, les appels renvoient 1 et 6, soit 7 au total.",
+      ],
+      hint: [
+        "Return f after the loop. Add the two calls inside Écrire.",
+        "Renvoie f après la boucle. Additionne les deux appels dans Écrire.",
+      ],
+      retryHints: [
+        [
+          "Keep the product local to each call.",
+          "Garde le produit local à chaque appel.",
+        ],
+        [
+          "Multiply Fact(a) by Fact(b). Check that Fact(0) gives 1.",
+          "Multiplie Fact(a) par Fact(b). Vérifie que Fact(0) vaut 1.",
+        ],
+      ],
+    }),
+  },
+};
+export const followUp = (id: ProjectId) => followups[id];

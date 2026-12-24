@@ -85,6 +85,15 @@ export function checkAnswer(q: Question, values: string[]): Issue | undefined {
               " ». Considère toutes les valeurs possibles et écris le nom du type en français.",
           ],
         };
+
+      if (expected.startsWith("Tableau de "))
+        return {
+          field,
+          message: [
+            "Use the TDO format Tableau de … entiers. Give the cell count, not the last index.",
+            "Utilise la forme Tableau de … entiers dans le TDO. Indique le nombre de cases, pas le dernier indice.",
+          ],
+        };
       if (expected === "X")
         return {
           field,
@@ -135,6 +144,13 @@ export function checkAnswer(q: Question, values: string[]): Issue | undefined {
 }
 export function snippet(q: Question, text: string) {
   const kind = q.code;
+  if (q.practice) {
+    const [before, after] = q.practice.frame.split("□");
+    return {
+      source: before! + text + after!,
+      offset: before!.split("\n").length - 1,
+    };
+  }
   if (kind === "skeleton") return { source: text, offset: 0 };
   const variable = q.variable;
   const vars = kind === "body" ? "quantite, total" : variable;
@@ -169,6 +185,16 @@ function expression(e: Expression): string {
     default:
       return "unsupported";
   }
+}
+function usesFact(e: Expression): boolean {
+  if (e.kind === "GroupingExpression") return usesFact(e.expression);
+  if (e.kind === "BinaryExpression")
+    return usesFact(e.left) || usesFact(e.right);
+  return (
+    e.kind === "CallExpression" &&
+    e.callee.kind === "Identifier" &&
+    e.callee.normalizedName === "fact"
+  );
 }
 function matches(a: Statement, b: Statement) {
   if (a.kind === "AssignmentStatement" && b.kind === a.kind)
@@ -243,6 +269,65 @@ function checkCode(q: Question, raw: string): Issue | undefined {
     );
   }
   if (!parsed.ok) throw Error("Invalid source");
+
+  if (q.practice) {
+    // Check only statements in the gap, not loops or calls in the supplied frame.
+    // The worker separately checks the behaviour on multiple inputs.
+    const { method } = q.practice;
+    const last = offset + text.split("\n").length;
+    function inserted(body: readonly Statement[]): Statement[] {
+      const result: Statement[] = [];
+      for (const s of body) {
+        if (s.span.start.line > offset && s.span.start.line <= last)
+          result.push(s);
+        else if (s.kind === "ForStatement") result.push(...inserted(s.body));
+      }
+      return result;
+    }
+    const statements = [parsed.value.main, ...parsed.value.subprograms].flatMap(
+      (p) => inserted(p.body),
+    );
+    const s = statements[0];
+    if (statements.length !== 1 || !s)
+      return error(
+        "Replace only the gap with one instruction or one complete loop.",
+        "Remplace seulement les points de suspension par une instruction ou une boucle complète.",
+      );
+    if (method === "Fact") {
+      if (s.kind !== "ReturnStatement" || !s.value || !usesFact(s.value))
+        return error(
+          "Return the combination using calls to Fact.",
+          "Renvoie la combinaison en appelant Fact.",
+        );
+    } else if (method === "Partager") {
+      if (
+        s.kind !== "CallStatement" ||
+        s.call.callee.kind !== "Identifier" ||
+        s.call.callee.normalizedName !== "partager"
+      )
+        return error(
+          "Call Partager with the input and both result variables.",
+          "Appelle Partager avec la donnée et les deux variables de résultat.",
+        );
+    } else if (
+      s.kind !==
+      (
+        {
+          Pour: "ForStatement",
+          "Tant que": "WhileStatement",
+          Répéter: "RepeatStatement",
+          Retourner: "ReturnStatement",
+          "←": "AssignmentStatement",
+        } as const
+      )[method]
+    ) {
+      return error(
+        "Use the requested instruction: " + method + ".",
+        "Utilise l’instruction demandée : " + method + ".",
+      );
+    }
+    return;
+  }
   const reference = parseSource(snippet(q, q.answer[0]!).source, "school");
   if (!reference.ok) throw Error("Invalid exercise reference");
   const { main, subprograms } = parsed.value;

@@ -11,7 +11,7 @@ export const esc = (value: string) =>
 export function listing(source: string) {
   const lines = source.split("\n").map((line) =>
     esc(line).replace(
-      /&quot;.*?&quot;|\b(?:Algorithme|D[ée]but|Fin|DIV|MOD|Si|Sinon|Alors|ET|OU|NON)\b|[\p{L}_]+(?=\()|\b\d+(?:\.\d+)?\b|←/gu,
+      /&quot;.*?&quot;|\b(?:Algorithme|D[ée]but|Fin|DIV|MOD|Pour|Pas|Faire|Tant|Que|Répéter|Fonction|Procédure|Retourner|Si|Sinon|Alors|ET|OU|NON)\b|[\p{L}_]+(?=\()|\b\d+(?:\.\d+)?\b|←/gu,
       (token) => {
         const kind = token.startsWith("&")
           ? "text"

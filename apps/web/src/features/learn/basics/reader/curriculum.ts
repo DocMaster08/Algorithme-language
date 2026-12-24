@@ -129,12 +129,18 @@ const review = lesson(
     questions: [split(5), split(3)],
   },
 );
+import { loopPages } from "./iterations.js";
+import { arrayPages } from "./collections.js";
+import { modulePages } from "./routines.js";
 import { decisions } from "./decisions.js";
 const foundations = { ...topics, skillsReview: review };
-export const pages = { ...foundations, ...decisions } satisfies Record<
-  string,
-  Page
->;
+export const pages = {
+  ...foundations,
+  ...decisions,
+  ...loopPages,
+  ...arrayPages,
+  ...modulePages,
+} satisfies Record<string, Page>;
 export type PageId = keyof typeof pages;
 export const pageIds = Object.keys(pages) as PageId[];
 export function isPage(id: string): id is PageId {
@@ -144,8 +150,13 @@ export const foundationIds = Object.keys(
   foundations,
 ) as (keyof typeof foundations)[];
 export const decisionIds = Object.keys(decisions) as (keyof typeof decisions)[];
+export const loopIds = Object.keys(loopPages) as (keyof typeof loopPages)[];
+export const arrayIds = Object.keys(arrayPages) as (keyof typeof arrayPages)[];
+export const moduleIds = Object.keys(
+  modulePages,
+) as (keyof typeof modulePages)[];
 export function isReview(id: string) {
-  return id === "skillsReview" || id === "decisionReview";
+  return isPage(id) && id.endsWith("Review");
 }
 export function pageSteps<K extends PageId>(ids: K[]) {
   return Object.fromEntries(

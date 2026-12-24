@@ -1,0 +1,106 @@
+import { expect, it } from "vitest";
+import {
+  assembleDeclarations,
+  splitDeclarations,
+  compile,
+  run,
+} from "@algo/core";
+import { assess } from "./grade-support.js";
+import { fresh, loadProgress } from "../src/features/learn/basics/progress.js";
+import { chapterFor } from "../src/features/learn/basics/course.js";
+import { stepRoute } from "../src/features/learn/basics/route.js";
+import { projectCases } from "../src/features/learn/basics/projects.js";
+import {
+  followUp,
+  solutions,
+} from "../src/features/learn/basics/reader/followups.js";
+import { advanceStudy } from "../src/features/learn/basics/reader/view.js";
+import {
+  pages,
+  isPage,
+} from "../src/features/learn/basics/reader/curriculum.js";
+import {
+  checkAnswer,
+  snippet,
+} from "../src/features/learn/basics/reader/check.js";
+
+it.each(["loopReview", "arrayReview", "moduleReview"] as const)(
+  "keeps %s independent and tests both variants in the school editor",
+  async (id) => {
+    const p = loadProgress();
+    p.attempts[id] = fresh();
+    const chapter = chapterFor(id);
+    expect(chapter.steps).toHaveLength(7);
+    expect(pages[id].concepts).toHaveLength(10);
+    expect(stepRoute(id)).toBe(
+      "#" + ["loops", "arrays", "modules"][chapter.number - 3] + "/" + id,
+    );
+    for (let i = 0; i < 9; i++) advanceStudy(p, id, true);
+    expect(Object.keys(p.attempts)).toEqual([id]);
+    advanceStudy(p, id, true);
+    expect(Object.keys(p.attempts).sort()).toEqual(
+      chapter.steps.filter(isPage).sort(),
+    );
+    for (const key of chapter.steps.filter(isPage)) {
+      for (const concept of pages[key].concepts) {
+        if (key === id) expect(chapter.steps).toContain(concept.reviewLesson);
+        for (const q of concept.questions) {
+          if (!q.practice) continue;
+          const split = splitDeclarations(snippet(q, q.answer[0]!).source);
+          const assembled = assembleDeclarations(split.source, split.rows);
+          expect(assembled.issue).toBeUndefined();
+          const compiled = compile(assembled.source, "school");
+          if (!compiled.ok) throw Error(compiled.diagnostic.message);
+          for (const [input, expected] of q.practice.tests) {
+            const lines = input.split("\n"),
+              out: string[] = [];
+            const result = await run(compiled.value.program, {
+              readLine: async () => lines.shift(),
+              writeLine: (line) => out.push(line),
+            });
+            expect(result.ok).toBe(true);
+            expect(out.join("\n")).toBe(expected);
+          }
+        }
+      }
+    }
+  },
+);
+it.each(["tally", "reverseWeek", "factorialSum"] as const)(
+  "grades the %s correction and independent retry",
+  async (id) => {
+    const extra = followUp(id)!;
+    const base =
+      id === "tally"
+        ? solutions.tally.replace("Début", "Var n,i,s,x: entier\nDébut")
+        : id === "reverseWeek"
+          ? solutions.reverseWeek.replace(
+              "Début",
+              "Var T: Tableau[0..6] de Entier\ni: entier\nDébut",
+            )
+          : solutions.factorialSum
+              .replace("Début", "Var i,f: entier\nDébut")
+              .replace("Algorithme Somme", "Algorithme Somme\nVar a,b: entier");
+    const retry = base
+      .replace("x > 0", "x <= 0")
+      .replace("Pas -1", "Pas -2")
+      .replace(" + Fact(b)", " * Fact(b)");
+    expect(
+      await assess("project", id, base, projectCases[id], "school"),
+    ).toEqual([]);
+    expect(await assess("project", id, retry, extra.tests, "school")).toEqual(
+      [],
+    );
+    expect(extra.help(false, false)).toContain("project-solution");
+    expect(extra.help(true, false)).not.toContain("project-solution");
+  },
+);
+
+it("rejects shortcuts even when a supplied frame already contains the requested construct", () => {
+  const weekly = pages.weekTotal.concepts[1]!.questions[0];
+  expect(checkAnswer(weekly, ["s ← 81965"])?.message[0]).toContain("Pour");
+  const repeat = pages.positiveInput.concepts[1]!.questions[0];
+  expect(checkAnswer(repeat, ["Lire(n)"])?.message[0]).toContain("Répéter");
+  const teams = pages.teams.concepts[1]!.questions[0];
+  expect(checkAnswer(teams, ["Retourner 10"])?.message[0]).toContain("Fact");
+});

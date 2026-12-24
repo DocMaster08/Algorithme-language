@@ -1,8 +1,5 @@
 import { isMission } from "./chapters.js";
 import { missionView, missionFeedback } from "./mission-view.js";
-import { isArrayStep } from "./array-steps.js";
-import { arrayActivity, arrayPrompt } from "./arrays.js";
-import { loopActivity, loopPrompt, isLoop } from "./loops.js";
 import { isProject } from "./projects.js";
 
 import { local } from "../journal.js";
@@ -17,16 +14,10 @@ export function feedback(id: StepId, attempt: Attempt) {
     return local(step.retry ?? step.start);
   }
   if (attempt.hint) return local(step.hint);
-  if (attempt.position && isArrayStep(id))
-    return arrayPrompt(id, attempt.position) ?? local(step.start);
-  if (attempt.position && isLoop(id))
-    return loopPrompt(id, attempt.position) ?? local(step.start);
   return local(step.start);
 }
 export function activity(id: StepId, attempt: Attempt) {
   if (isProject(id)) throw new Error("Projects use the full editor");
   if (isMission(id)) return missionView(id, attempt);
-  if (isArrayStep(id)) return arrayActivity(id, attempt);
-  if (isLoop(id)) return loopActivity(id, attempt);
   throw Error("This lesson uses the chapter reader.");
 }

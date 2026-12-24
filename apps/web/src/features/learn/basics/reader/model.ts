@@ -22,7 +22,14 @@ export interface Question {
     | "write"
     | "body"
     | "split"
-    | "decision";
+    | "decision"
+    | "practice";
+  practice?: {
+    method:
+      "Pour" | "Répéter" | "Tant que" | "Partager" | "Retourner" | "Fact" | "←";
+    frame: string;
+    tests: [string, string][];
+  };
   variable?: string;
   tdo?: boolean;
   caseSensitive?: boolean;

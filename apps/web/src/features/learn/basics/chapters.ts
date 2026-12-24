@@ -3,7 +3,6 @@ import type { ReadingId } from "./readings.js";
 import type { Text } from "../course.js";
 import type { Lesson, StepId } from "./course.js";
 import { missionSteps, type Mission } from "./mission.js";
-import { modules } from "./modules.js";
 import { sorting } from "./sorting.js";
 import { searching } from "./searching.js";
 
@@ -13,13 +12,11 @@ import { files } from "./files.js";
 export const arithmeticSteps = missionSteps(arithmetic);
 export const recordSteps = missionSteps(records);
 export const fileSteps = missionSteps(files);
-export const moduleSteps = missionSteps(modules);
 export const sortSteps = missionSteps(sorting);
 export const searchSteps = missionSteps(searching);
 export const unitSteps = missionSteps(units);
 const missions = {
   ...units,
-  ...modules,
   ...sorting,
   ...searching,
   ...arithmetic,
@@ -42,44 +39,6 @@ function lesson(
 ): Lesson {
   return { id, title, goal, steps };
 }
-export const moduleLessons = [
-  lesson(
-    "modules",
-    ["Modular design", "L’analyse modulaire"],
-    [
-      "Replace repeated work with a named module.",
-      "Remplace un traitement répété par un module nommé.",
-    ],
-    ["splitTask"],
-  ),
-  lesson(
-    "returns",
-    ["Functions", "Les fonctions"],
-    [
-      "Trace a returned value back to its caller.",
-      "Suis une valeur renvoyée au programme appelant.",
-    ],
-    ["returnValue"],
-  ),
-  lesson(
-    "procedures",
-    ["Procedures", "Les procédures"],
-    [
-      "See what changes when a parameter uses @.",
-      "Découvre l’effet de @ sur un paramètre.",
-    ],
-    ["reference"],
-  ),
-  lesson(
-    "combination",
-    ["Activity · Combinations", "Activité · Combinaisons"],
-    [
-      "Use factorials to count teams and run Combinaison.",
-      "Compte les équipes avec des factorielles puis exécute Combinaison.",
-    ],
-    ["callTree", "validGroup", "factorial", "combine", "arguments"],
-  ),
-];
 export const sortLessons = [
   lesson(
     "ordering",
