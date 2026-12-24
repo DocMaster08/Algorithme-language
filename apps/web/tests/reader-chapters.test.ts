@@ -1,3 +1,8 @@
+import {
+  exerciseRequest,
+  exercise,
+  startStudy,
+} from "../src/features/learn/basics/reader/exercise.js";
 import { expect, it } from "vitest";
 import {
   assembleDeclarations,
@@ -39,9 +44,10 @@ it.each([
   "sequenceReview",
   "numberReview",
   "approximationReview",
+  "facBasicsReview",
   "moduleReview",
 ] as const)(
-  "keeps %s independent and tests both variants in the school editor",
+  "keeps %s independent and tests both variants in the correct edition",
   async (id) => {
     const p = loadProgress(chapterFor(id).track);
     p.attempts[id] = fresh();
@@ -53,8 +59,8 @@ it.each([
     );
     expect(pages[id].concepts).toHaveLength(10);
     expect(stepRoute(id)).toBe(
-      chapter.track === "bac"
-        ? "#bac/" + id
+      chapter.track !== "course"
+        ? "#" + chapter.track + "/" + id
         : "#" +
             [
               "loops",
@@ -80,10 +86,24 @@ it.each([
         if (key === id) expect(chapter.steps).toContain(concept.reviewLesson);
         for (const q of concept.questions) {
           if (!q.practice) continue;
-          const split = splitDeclarations(snippet(q, q.answer[0]!).source);
-          const assembled = assembleDeclarations(split.source, split.rows);
-          expect(assembled.issue).toBeUndefined();
-          const compiled = compile(assembled.source, "school");
+          const req = exerciseRequest(q, snippet(q, q.answer[0]!).source, "");
+          const university = chapter.track === "fac";
+          expect("declarations" in req).toBe(!university);
+          let source = req.source;
+          if (req.declarations) {
+            const assembled = assembleDeclarations(source, req.declarations);
+            expect(assembled.issue).toBeUndefined();
+            source = assembled.source;
+          } else {
+            expect(exercise(concept, startStudy())).toContain(
+              "Algorithme · V2",
+            );
+            expect(q.sample).toContain("Var");
+          }
+          const compiled = compile(
+            source,
+            university ? "university" : "school",
+          );
           if (!compiled.ok) throw Error(compiled.diagnostic.message);
           for (const [input, expected] of q.practice.tests) {
             const lines = input.split("\n"),
@@ -477,8 +497,12 @@ it("accepts equivalent French decimals while preserving binary word length", () 
   expect(checkAnswer(bits, ["00011010", "32"])).toBeUndefined();
 });
 
-async function expectDifferentTask(source: string, tests: [string, string][]) {
-  const compiled = compile(source, "school");
+async function expectDifferentTask(
+  source: string,
+  tests: [string, string][],
+  edition: "school" | "university" = "school",
+) {
+  const compiled = compile(source, edition);
   if (!compiled.ok) throw Error(compiled.diagnostic.message);
   for (const [input, expected] of tests) {
     const lines = input.split("\n"),
@@ -492,3 +516,27 @@ async function expectDifferentTask(source: string, tests: [string, string][]) {
   }
   throw Error("The worked solution also passes the follow-up.");
 }
+
+it("grades the facMarks worked solution and retry", async () => {
+  const base = solutions.facMarks;
+  const retry = base.replace("*n > total", "*n < total");
+  await expectDifferentTask(base, followUp("facMarks")!.tests, "university");
+  expect(
+    await assess(
+      "project",
+      "facMarks",
+      base,
+      projectCases.facMarks,
+      "university",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "facMarks",
+      retry,
+      followUp("facMarks")!.tests,
+      "university",
+    ),
+  ).toEqual([]);
+});

@@ -267,8 +267,9 @@ function checkCode(q: Question, raw: string): Issue | undefined {
       );
   }
   const { source, offset } = snippet(q, text);
-  const parsed = parseSource(source, "school");
-  const checked = parsed.ok ? compile(source, "school") : parsed;
+  const edition = q.practice?.edition ?? "school";
+  const parsed = parseSource(source, edition);
+  const checked = parsed.ok ? compile(source, edition) : parsed;
   if (!checked.ok) {
     const d = checked.diagnostic;
     const line = Math.min(

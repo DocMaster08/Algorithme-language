@@ -1,4 +1,4 @@
-import { topic } from "./topic.js";
+import { topic } from "../topic.js";
 import { skill, assessment, predict, practice, body } from "../practice.js";
 import { code, flow, note, same, tdo } from "../model.js";
 import { revision as a } from "../../bac/review.js";

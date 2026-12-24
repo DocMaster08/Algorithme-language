@@ -26,6 +26,7 @@ export interface Question {
     | "decision"
     | "practice";
   practice?: {
+    edition?: "university";
     method:
       | "Pour"
       | "Répéter"

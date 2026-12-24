@@ -23,13 +23,15 @@ export const assisted =
     const [first, second] = retry
       ? example.retryHints
       : [projectSteps[id].hint, example.hint];
-    return `<p>${t("Write the entire algorithm and fill in the TDO. Run an example before checking all cases.", "Écris tout l’algorithme et remplis le TDO. Essaie un exemple avant de vérifier tous les cas.")}</p>
+    return `<p>${id.startsWith("fac") ? t("Write the complete V2 algorithm with inline declarations before Début. Run an example before checking all cases.", "Écris tout l’algorithme V2 et déclare les objets dans le code avant Début. Essaie un exemple avant de vérifier tous les cas.") : t("Write the entire algorithm and fill in the TDO. Run an example before checking all cases.", "Écris tout l’algorithme et remplis le TDO. Essaie un exemple avant de vérifier tous les cas.")}</p>
  <details><summary>${t("Hint", "Indice")}</summary><p>${esc(local(first))}</p>
  <details><summary>${t("Another hint", "Autre indice")}</summary><p>${esc(local(second))}</p>
  ${!passed && !retry ? `<p>${t("Your draft will be saved. After viewing this solution you must solve a different problem for credit.", "Ton brouillon sera conservé. Après la correction, résous un autre problème pour valider le projet.")}</p><button class="plain" type="button" id="project-solution">${t("Show solution and try another", "Voir la solution et réessayer")}</button>` : ""}</details></details>
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  facMarks:
+    "Algorithme Notes\nVar\n    T : Tableau[1..20] de Entier\n    i,n,total,nb : Entier\nDébut\n    Lire(n)\n    total ← 0\n    Pour i de 1 à n Faire\n        Lire(T[i])\n        total ← total + T[i]\n    FinPour\n    nb ← 0\n    Pour i de 1 à n Faire\n        Si T[i]*n > total Alors\n            nb ← nb+1\n        FinSi\n    FinPour\n    Écrire(nb)\nFin",
   areaEstimate:
     "Algorithme Aire\nDébut\n    Lire(n)\n    h ← 2/n\n    s ← 0\n    Pour i de 0 à n-1 Faire\n        x ← i*h\n        y ← (i+1)*h\n        u ← 1/(1+x*x)\n        v ← 1/(1+y*y)\n        s ← s+h*(u+v)/2\n    Fin Pour\n    Écrire(Arrondi(1000*s))\nFin",
   toBinary:
@@ -85,6 +87,41 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  facMarks: {
+    title: ["Below the mean", "Sous la moyenne"],
+    prompt: [
+      "Read n (1–20), then n integer marks one per line into a one-based array. Print just the number strictly below their mean.",
+      "Lis n (1 à 20), puis n notes entières une par ligne dans un tableau indicé à partir de 1. Affiche uniquement le nombre de notes strictement sous la moyenne.",
+    ],
+    tests: [
+      ["4\n1\n8\n8\n8", "1"],
+      ["1\n9", "0"],
+      ["3\n5\n6\n7", "1"],
+      ["5\n0\n1\n1\n1\n9", "4"],
+    ],
+    help: assisted("facMarks", {
+      source: solutions.facMarks,
+      declarations: [
+        "Reserve 20 integers in Var. The active range is 1 through n.",
+        "Réserve 20 entiers dans Var. La partie utile va de 1 à n.",
+      ],
+      explanation: [
+        "Use two passes. Multiplication by the positive count avoids rounding the mean.",
+        "Utilise deux parcours. Multiplier par l’effectif positif évite d’arrondir la moyenne.",
+      ],
+      hint: [
+        "Equal marks at the mean must be excluded.",
+        "Exclus les notes égales à la moyenne.",
+      ],
+      retryHints: [
+        [
+          "Keep the original marks until the sum is known.",
+          "Garde les notes jusqu’au calcul de la somme.",
+        ],
+        ["Reverse the strict inequality.", "Inverse l’inégalité stricte."],
+      ],
+    }),
+  },
   areaEstimate: {
     title: ["A shorter interval", "Un intervalle plus court"],
     prompt: [

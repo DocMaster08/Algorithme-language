@@ -48,7 +48,7 @@ function inputs(q: Question, values: string[]) {
       )
       .join("");
   if (q.code)
-    return `<div class="book-editor"><div><label for="book-answer">Algorithme · V1</label>${q.practice || q.code === "updates" || q.code === "set" || q.code === "body" ? '<button type="button" data-arrow>' + t("Insert ←", "Insérer ←") + "</button>" : ""}</div>
+    return `<div class="book-editor"><div><label for="book-answer">Algorithme · ${q.practice?.edition === "university" ? "V2" : "V1"}</label>${q.practice || q.code === "updates" || q.code === "set" || q.code === "body" ? '<button type="button" data-arrow>' + t("Insert ←", "Insérer ←") + "</button>" : ""}</div>
  <textarea id="book-answer" spellcheck="false" autocomplete="off" maxlength="600" autocapitalize="off" rows="${q.practice ? Math.max(2, q.answer[0]!.split("\n").length) : q.code === "decision" ? q.answer[0]!.split("\n").length : q.answer[0]!.includes("\n") ? 4 : 2}">${esc(values[0] ?? "")}</textarea></div>`;
   return (
     '<div class="' +
@@ -79,6 +79,11 @@ export function exercise(concept: Concept, state: Study) {
  <div class="book-help" aria-live="polite"></div></form>`;
 }
 
+export function exerciseRequest(q: Question, source: string, input: string) {
+  if (q.practice?.edition === "university") return { source, input };
+  const split = splitDeclarations(source);
+  return { source: split.source, declarations: split.rows, input };
+}
 export function bindExercise(
   form: HTMLFormElement,
   c: Concept,
@@ -89,11 +94,7 @@ export function bindExercise(
 ) {
   const q = c.questions[state.variant];
   async function evaluate(text: string, input: string) {
-    const split = splitDeclarations(snippet(q, text).source);
-    return runCase(
-      { source: split.source, declarations: split.rows, input },
-      signal,
-    );
+    return runCase(exerciseRequest(q, snippet(q, text).source, input), signal);
   }
   const get = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!;
   const help = get<HTMLButtonElement>("[data-help]");
@@ -208,16 +209,15 @@ export function bindExercise(
         const suffix = ["updates", "read", "set"].includes(q.code!)
           ? "\nÉcrire(" + variable + ")"
           : "";
-        const split = splitDeclarations(
+        const request = exerciseRequest(
+          q,
           source
             .replace("Début\n", "Début\n" + prefix)
             .replace(/\nFin$/, suffix + "\nFin"),
+          input,
         );
         run.disabled = true;
-        const trial = await runCase(
-          { source: split.source, declarations: split.rows, input },
-          signal,
-        );
+        const trial = await runCase(request, signal);
         run.disabled = false;
         if (
           !trial ||

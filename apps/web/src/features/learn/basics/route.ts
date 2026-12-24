@@ -4,8 +4,8 @@ import { isProject } from "./projects.js";
 export const lessonFor = (id: StepId) =>
   lessons.find((l) => l.steps.includes(id))!;
 export const stepRoute = (id: StepId) =>
-  chapterFor(id).track === "bac" && !isProject(id)
-    ? "#bac/" + id
+  chapterFor(id).track !== "course" && !isProject(id)
+    ? "#" + chapterFor(id).track + "/" + id
     : isPage(id)
       ? "#" +
         [
@@ -23,9 +23,4 @@ export const stepRoute = (id: StepId) =>
         ][chapterFor(id).number] +
         "/" +
         id
-      : "#" +
-        (chapterFor(id).track !== "course" && !isProject(id)
-          ? chapterFor(id).track
-          : lessonFor(id).id) +
-        "/" +
-        id;
+      : "#" + lessonFor(id).id + "/" + id;

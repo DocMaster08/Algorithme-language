@@ -78,7 +78,7 @@ it.each(pageIds)(
               "Début\n",
               "Début\n" + (q.code === "write" ? q.variable + " ← 8\n" : ""),
             ),
-            "school",
+            q.practice?.edition ?? "school",
           );
           if (!result.ok) throw Error(result.diagnostic.message);
           const output: string[] = [];

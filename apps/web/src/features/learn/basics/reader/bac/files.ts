@@ -1,4 +1,4 @@
-import { topic, bool } from "./topic.js";
+import { topic, bool } from "../topic.js";
 import {
   skill,
   unit,
