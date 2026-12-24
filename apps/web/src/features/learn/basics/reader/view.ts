@@ -1,14 +1,14 @@
 import { t, local } from "../../journal.js";
-import { steps, type StepId } from "../course.js";
+import { chapterFor, type Chapter, steps, type StepId } from "../course.js";
 import { stepRoute } from "../route.js";
 import { saveProgress, type Progress } from "../progress.js";
-import { pageIds, pages, type PageId } from "./curriculum.js";
+import { isReview, isPage, pages, type PageId } from "./curriculum.js";
 import { explanation, esc, listing } from "./blocks.js";
 import { bindExercise, exercise, startStudy } from "./exercise.js";
 
-const ids = [...pageIds, "duration"] as const;
+import { isProject } from "../projects.js";
 const title = (id: StepId) => esc(local(steps[id].title));
-function done(progress: Progress) {
+function done(progress: Progress, ids: StepId[]) {
   return ids.filter((id) => progress.attempts[id]?.completed).length;
 }
 function stateLabel(progress: Progress, id: StepId) {
@@ -16,35 +16,36 @@ function stateLabel(progress: Progress, id: StepId) {
   if (a?.completed)
     return a.study?.tested
       ? t("Tested", "Validé au test")
-      : id === "duration"
+      : isProject(id)
         ? t("Mastered", "Maîtrisé")
         : t("Complete", "Terminé");
   if (a?.study?.revealed) return t("Needs practice", "À retravailler");
   if (a) return t("In progress", "En cours");
-  if (id === "duration") return t("Project", "Projet");
-  if (id === "skillsReview") return t("10 questions", "10 questions");
+  if (isProject(id)) return t("Project", "Projet");
+  if (isReview(id)) return t("10 questions", "10 questions");
   return "";
 }
-function index(progress: Progress, current?: PageId) {
+function index(progress: Progress, ids: StepId[], current?: PageId) {
   return ids
     .map((id, i) => {
       const completed = progress.attempts[id]?.completed;
       const state = stateLabel(progress, id);
       return `<a href="${stepRoute(id)}" class="book-link ${completed ? "checked" : ""}" ${id === current ? 'aria-current="step"' : ""}>
  <span class="book-num">${completed ? "✓" : String(i + 1).padStart(2, "0")}</span>
- <span>${title(id)}${!current ? `<small>${esc(local(id === "duration" ? steps.duration.start : steps[id].prompt))}</small>` : ""}</span>
+ <span>${title(id)}${!current ? `<small>${esc(local(isProject(id) ? steps[id].start : steps[id].prompt))}</small>` : ""}</span>
  ${!current ? `<span class="book-state ${state ? "" : "empty"}">${state || "→"}</span>` : ""}</a>`;
     })
     .join("");
 }
-export function overviewChapter(progress: Progress) {
-  const count = done(progress);
+export function overviewChapter(progress: Progress, chapter: Chapter) {
+  const ids = chapter.steps;
+  const count = done(progress, ids);
   return `<details class="book-overview" ${count === ids.length ? "" : "open"}>
- <summary><strong>${t("Chapter 1 · Foundations", "Chapitre 1 · Les bases")}</strong><span>${count} / ${ids.length}</span></summary>
- <div class="book-quick"><a href="#read/1">${t("Read chapter", "Lire le chapitre")}</a>
- <a href="${stepRoute("skillsReview")}">${t("Test your knowledge", "Teste tes acquis")} →</a>
- ${count === ids.length ? '<a href="#recap">' + t("Recap", "Bilan") + "</a>" : ""}</div>
- ${index(progress)}</details>`;
+ <summary><strong>${t("Chapter", "Chapitre") + " " + chapter.number + " · " + local(chapter.title)}</strong><span>${count} / ${ids.length}</span></summary>
+ <div class="book-quick"><a href="#read/${chapter.number}">${t("Read chapter", "Lire le chapitre")}</a>
+ <a href="${stepRoute(ids.find(isReview)!)}">${t("Test your knowledge", "Teste tes acquis")} →</a>
+ ${count === ids.length ? '<a href="' + chapter.recap + '">' + t("Recap", "Bilan") + "</a>" : ""}</div>
+ ${index(progress, ids)}</details>`;
 }
 export function recapLesson() {
   return (
@@ -82,8 +83,9 @@ export function advanceStudy(progress: Progress, id: PageId, pass: boolean) {
   a.study = startStudy();
   if (a.position === pages[id].concepts.length) {
     a.completed = true;
-    if (id === "skillsReview") {
-      for (const key of pageIds) {
+    if (isReview(id)) {
+      for (const key of chapterFor(id).steps) {
+        if (!isPage(key)) continue;
         if (progress.attempts[key]?.completed) continue;
         progress.attempts[key] = {
           position: pages[key].concepts.length,
@@ -101,9 +103,11 @@ export function renderPage(
   progress: Progress,
   signal: AbortSignal,
 ) {
-  const page = pages[id],
-    n = pageIds.indexOf(id),
-    review = id === "skillsReview";
+  const chapter = chapterFor(id),
+    ids = chapter.steps,
+    page = pages[id],
+    n = ids.indexOf(id),
+    review = isReview(id);
   const attempt = progress.attempts[id]!;
   const save = () => saveProgress(progress);
   const next = ids[n + 1]!;
@@ -119,13 +123,13 @@ export function renderPage(
       : "";
     root.innerHTML = `<div class="crumb-line book-crumb">
   <a class="overview-link" href="#course">← ${t("Course overview", "Sommaire du cours")}</a>
-  <a class="read-link" href="#read/1">${t("Read chapter", "Lire le chapitre")}</a></div>
+  <a class="read-link" href="#read/${chapter.number}">${t("Read chapter", "Lire le chapitre")}</a></div>
   <div class="book-layout">
   <details class="book-menu" ${matchMedia("(min-width: 901px)").matches ? "open" : ""}>
-  <summary>${t("1 · Foundations", "1 · Les bases")}<small>${done(progress)} / ${ids.length}</small></summary>
-  <nav aria-label="${t("Chapter lessons", "Leçons du chapitre")}">${index(progress, id)}</nav></details>
+  <summary>${chapter.number + " · " + local(chapter.title)}<small>${done(progress, ids)} / ${ids.length}</small></summary>
+  <nav aria-label="${t("Chapter lessons", "Leçons du chapitre")}">${index(progress, ids, id)}</nav></details>
   <article class="book-text book-page">
-  <header><div class="book-kicker">3ème SI &nbsp; / &nbsp; ${review ? t("Review", "Bilan") : t("Lesson", "Leçon") + " 1." + (n + 1)}</div>
+  <header><div class="book-kicker">3ème SI &nbsp; / &nbsp; ${review ? t("Review", "Bilan") : t("Lesson", "Leçon") + " " + chapter.number + "." + (n + 1)}</div>
   <h1 tabindex="-1">${title(id)}</h1><p>${esc(local(page.goal))}</p></header>
   ${selected.map((c) => "<section>" + explanation(c) + "</section>").join("")}
   <div class="book-current" tabindex="-1">${message}
@@ -135,7 +139,7 @@ export function renderPage(
   ${review ? `<div class="book-kicker">Question ${pos + 1} / ${page.concepts.length}</div><h2>${esc(local(current.heading))}</h2>` : explanation(current)}
   ${exercise(current, state)}</section>`
       : `<div class="book-end"><h2>${state.tested ? t("Passed in the review", "Validé au bilan") : review ? t("Ready for your project", "Place au projet") : t("Lesson complete", "Leçon terminée")}</h2>
-  <p>${review ? t("You’ve checked all ten skills. Write the duration converter from scratch to finish the chapter.", "Tu as validé les dix compétences. Écris le convertisseur de durée en autonomie pour terminer le chapitre.") : esc(local(page.goal))}</p>
+  <p>${review ? (id === "decisionReview" ? t("You’ve traced all three forms of Si. Now write the ticket program from scratch.", "Tu as suivi les trois formes de Si. Écris maintenant tout le programme de la billetterie.") : t("You’ve checked all ten skills. Write the duration converter from scratch to finish the chapter.", "Tu as validé les dix compétences. Écris le convertisseur de durée en autonomie pour terminer le chapitre.")) : esc(local(page.goal))}</p>
   <div class="book-actions"><button type="button" data-again>${t("Practise again", "Refaire les exercices")}</button>
   <a class="book-primary" id="next-step" href="${stepRoute(next)}">${title(next)} →</a></div></div>`
   }

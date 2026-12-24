@@ -4,11 +4,7 @@ import { isArrayStep } from "./array-steps.js";
 import { arrayActivity, arrayPrompt } from "./arrays.js";
 import { loopActivity, loopPrompt, isLoop } from "./loops.js";
 import { isProject } from "./projects.js";
-import {
-  conditionalActivity,
-  conditionalPrompt,
-  isConditional,
-} from "./conditions.js";
+
 import { local } from "../journal.js";
 import { steps, type Step, type StepId } from "./course.js";
 import { finished, type Attempt } from "./progress.js";
@@ -25,8 +21,6 @@ export function feedback(id: StepId, attempt: Attempt) {
     return arrayPrompt(id, attempt.position) ?? local(step.start);
   if (attempt.position && isLoop(id))
     return loopPrompt(id, attempt.position) ?? local(step.start);
-  if (attempt.position && isConditional(id))
-    return conditionalPrompt(id, attempt.position) ?? local(step.start);
   return local(step.start);
 }
 export function activity(id: StepId, attempt: Attempt) {
@@ -34,6 +28,5 @@ export function activity(id: StepId, attempt: Attempt) {
   if (isMission(id)) return missionView(id, attempt);
   if (isArrayStep(id)) return arrayActivity(id, attempt);
   if (isLoop(id)) return loopActivity(id, attempt);
-  if (isConditional(id)) return conditionalActivity(id, attempt);
   throw Error("This lesson uses the chapter reader.");
 }

@@ -18,8 +18,12 @@ import {
 import { arraySteps } from "./array-steps.js";
 import { loopSteps } from "./loop-steps.js";
 import { projectSteps, type ProjectId } from "./projects.js";
-import { conditionalSteps } from "./conditional-steps.js";
-import { pageIds, pageSteps, pages } from "./reader/curriculum.js";
+import {
+  foundationIds,
+  decisionIds,
+  pageSteps,
+  pages,
+} from "./reader/curriculum.js";
 import type { Text } from "../course.js";
 
 export interface Step {
@@ -33,9 +37,9 @@ export interface Step {
   answer: readonly number[];
 }
 export const steps = {
-  ...pageSteps,
+  ...pageSteps(foundationIds),
   duration: projectSteps.duration,
-  ...conditionalSteps,
+  ...pageSteps(decisionIds),
   ticket: projectSteps.ticket,
   ...loopSteps,
   tally: projectSteps.tally,
@@ -79,49 +83,22 @@ function project(id: ProjectId): Lesson {
     steps: [id],
   };
 }
-const foundations: Lesson[] = [
-  ...pageIds.map((id) => ({
-    id,
-    title: pages[id].title,
-    goal: pages[id].goal,
-    steps: [id],
-  })),
-  project("duration"),
-];
-
-const decisions: Lesson[] = [
-  {
-    id: "conditions",
-    title: ["Making decisions", "Les structures conditionnelles simples"],
-    goal: [
-      "Read a comparison, then trace Si with and without Sinon.",
-      "Évalue une comparaison puis suis un Si avec et sans Sinon.",
-    ],
-    steps: ["compareScore", "threshold", "reduced", "complete"],
-  },
-  {
-    id: "parity",
-    title: ["Activity 1 · Even or odd?", "Activité 1 · Pair ou impair ?"],
-    goal: [
-      "Group counters in pairs and write a parity test that works for zero too.",
-      "Forme des paires et écris un test de parité qui fonctionne aussi pour zéro.",
-    ],
-    steps: ["pairs", "remainder", "branches", "parityCode"],
-  },
-  {
-    id: "sign",
-    title: [
-      "Activity 2 · The sign of a number",
-      "Activité 2 · Le signe d’un nombre",
-    ],
-    goal: [
-      "Trace a Sinon Si chain and handle the boundary at zero.",
-      "Suis un enchaînement de Sinon Si et traite le cas de zéro.",
-    ],
-    steps: ["line", "route", "zero", "signCode"],
-  },
-  project("ticket"),
-];
+function readerLessons(
+  ids: (keyof typeof pages)[],
+  final: ProjectId,
+): Lesson[] {
+  return [
+    ...ids.map((id) => ({
+      id,
+      title: pages[id].title,
+      goal: pages[id].goal,
+      steps: [id],
+    })),
+    project(final),
+  ];
+}
+const foundations = readerLessons(foundationIds, "duration");
+const decisions = readerLessons(decisionIds, "ticket");
 const loops: Lesson[] = [
   {
     id: "for",

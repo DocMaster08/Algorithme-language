@@ -14,7 +14,15 @@ export interface Question {
   sample?: string;
   labels?: Text[];
   choices?: { text: Text; feedback: Text }[];
-  code?: "skeleton" | "read" | "set" | "updates" | "write" | "body" | "split";
+  code?:
+    | "skeleton"
+    | "read"
+    | "set"
+    | "updates"
+    | "write"
+    | "body"
+    | "split"
+    | "decision";
   variable?: string;
   tdo?: boolean;
   caseSensitive?: boolean;

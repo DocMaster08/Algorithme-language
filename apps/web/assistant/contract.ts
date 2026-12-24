@@ -110,7 +110,7 @@ export function splitSheet(text: string) {
   return { context, blocks };
 }
 
-const ioRules = `Every Lire consumes exactly one line per argument, including ONE literal character per line for Caractère. Include the final sentinel. No trailing newline. For example, reading A, space, # uses "A\\n \\n#". Each Écrire produces a new line. Écrire(a, b) automatically inserts comma and space, e.g. "2, 3". Never add separator arguments. For space-separated numbers use ONE expression: Écrire(ConvCh(a) + " " + ConvCh(b)) prints "2 3". Prefer separate Écrire calls for multiple answers, e.g. Écrire(a) then Écrire(b) gives "2\\n3".`;
+const ioRules = `Every Lire consumes exactly one line per argument, including ONE literal character per line for Caractère. Include the final sentinel. No trailing newline. For example, reading A, space, # uses "A\\n \\n#". Each Écrire produces a new line. Écrire(a, b) inserts one space between values, e.g. "2 3". Never add separator arguments. Prefer separate Écrire calls for multiple answers, e.g. Écrire(a) then Écrire(b) gives "2\\n3".`;
 
 const listRules = `For linked lists use a single head pointer. Only use a wrapper when the exercise explicitly requires one. Example of a DOUBLY linked list:
 Type

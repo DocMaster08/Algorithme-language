@@ -20,7 +20,6 @@ import { projectView } from "./project-view.js";
 import { isDemo } from "./loop-steps.js";
 import { loopRequest, validateDemo } from "./loops.js";
 import cycle from "./cycle.svg?url";
-import { isChallenge, mountChallenge } from "./decision-program.js";
 import fork from "./fork.svg?url";
 import { runCase } from "../assessment.js";
 import { isPage } from "./reader/curriculum.js";
@@ -135,8 +134,8 @@ function overview() {
  <div class="contents-title"><h2>${t("Course overview", "Sommaire du cours")}</h2><span>${count(path)} / ${path.length} ${t("steps", "étapes")}<progress max="${path.length}" value="${count(path)}" aria-label="${t("Course progress", "Progression du cours")}"></progress></span></div>
  ${courseChapters
    .map((c) =>
-     c.number === 1
-       ? overviewChapter(progress)
+     c.number <= 2
+       ? overviewChapter(progress, c)
        : `<section class="chapter-block"><div class="chapter-title"><h3>${chapterLabel(c)} · ${local(c.title)}</h3><span>${count(c.steps)} / ${c.steps.length}</span>${readLink(c)}${count(c.steps) === c.steps.length ? `<a href="${c.recap}">${t("Recap", "Bilan")} →</a>` : ""}</div>
  <div class="lesson-list">${c.lessons
    .map((l, index) => {
@@ -346,7 +345,7 @@ function lessonView(id: StepId) {
     root.querySelector(".footer")!.classList.remove("wrong");
     root.querySelector("#response")!.textContent = feedback(id, current);
   }
-  if (isChallenge(id) || isPriceProgram(id)) {
+  if (isPriceProgram(id)) {
     running = new AbortController();
     const save = () => saveProgress(progress);
     const complete = () => {
@@ -355,9 +354,7 @@ function lessonView(id: StepId) {
       delete current.hint;
       update();
     };
-    if (isPriceProgram(id))
-      mountPrices(root, id, current, running.signal, save, complete);
-    else mountChallenge(root, id, current, running.signal, save, complete);
+    mountPrices(root, id, current, running.signal, save, complete);
   }
   if (isDemo(id) && done) {
     const field = root.querySelector<HTMLInputElement | HTMLTextAreaElement>(
@@ -413,7 +410,7 @@ function lessonView(id: StepId) {
   if (retry)
     retry.onclick = () => {
       progress.attempts[id] = { ...fresh(), completed: true };
-      if (isChallenge(id) || isPriceProgram(id)) {
+      if (isPriceProgram(id)) {
         progress.attempts[id] = { ...current, position: 0 };
         update(".predicate");
         return;

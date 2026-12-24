@@ -243,7 +243,7 @@ export class Interpreter {
           }
           parts.push(formatOutput(value, argument.span));
         }
-        this.io.writeLine(parts.join(", "));
+        this.io.writeLine(parts.join(" "));
         this.io.observer?.output();
         return;
       }

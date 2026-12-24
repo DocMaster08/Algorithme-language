@@ -91,7 +91,7 @@ async function rpc<T = unknown>(name: string, ...args: unknown[]) {
 const list = async (section: string) =>
   (await rpc<{ items: Record<string, unknown>[] }>("list", section)).items;
 it("registers every built-in challenge with the same fingerprints as Postgres", async () => {
-  expect(migration.includes(catalogKeys())).toBe(true);
+  expect(migration.replace(/\r\n/g, "\n").includes(catalogKeys())).toBe(true);
   await db.exec("reset role");
   for (const p of catalog) {
     const result = await db.query(

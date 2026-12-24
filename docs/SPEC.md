@@ -598,7 +598,7 @@ See [Lycée and Faculté](EDITIONS.md) for the standard functions, procedures, d
   - `retourner expr` exits immediately. In Faculté each call stores its own result. `nomFonction <- expr` updates that result and execution continues until `fin` or `retourner`. In Lycée assigning the function name exits immediately.
   - `procedure` does not return a value (calling it as a statement only; optional `retourner` with no value?).
 - **I/O:**
-  - `ecrire(arg1, arg2, ...)`: writes comma-separated values and automatically appends a newline.
+  - `ecrire(arg1, arg2, ...)`: writes values separated by a single space and automatically appends a newline.
   - `lire(v1, v2, ...)`: reads values into assignable targets (`v1`, `T[i]`, `r.champ`); **all arguments in a single `lire(...)` call must share the same type**.
 
 - Every function must return a compatible value on every

@@ -5,6 +5,7 @@ import {
   snippet,
 } from "../src/features/learn/basics/reader/check.js";
 import {
+  isReview,
   pageIds,
   pages,
 } from "../src/features/learn/basics/reader/curriculum.js";
@@ -16,6 +17,11 @@ import {
   exercise,
   startStudy,
 } from "../src/features/learn/basics/reader/exercise.js";
+import {
+  ticketSolution,
+  ticketRetryCases,
+} from "../src/features/learn/basics/reader/ticket.js";
+import { decisionIds } from "../src/features/learn/basics/reader/curriculum.js";
 import { advanceStudy } from "../src/features/learn/basics/reader/view.js";
 import {
   loadProgress,
@@ -32,7 +38,7 @@ it.each(pageIds)(
   async (id) => {
     const page = pages[id];
     for (const c of page.concepts) {
-      if (id !== "skillsReview") expect(c.blocks.length).toBeGreaterThan(0);
+      if (!isReview(id)) expect(c.blocks.length).toBeGreaterThan(0);
       expect(c.questions[0]).not.toEqual(c.questions[1]);
       for (const q of c.questions) {
         for (const pair of [
@@ -196,6 +202,78 @@ it("runs the worked correction and its independent follow-up with the project ru
         "project",
         "duration",
         source.replace("Début", "Var n: Entier\nDébut"),
+        cases,
+        "school",
+      ),
+    ).toEqual([]);
+  }
+});
+it("credits only the conditional lessons and preserves the ticket draft", () => {
+  const p = loadProgress();
+  p.attempts.ticket = {
+    ...fresh(),
+    draft: { source: "Algorithme Test", declarations: [], input: "" },
+  };
+  p.attempts.decisionReview = fresh();
+  for (let i = 0; i < 9; i++) advanceStudy(p, "decisionReview", true);
+  expect(p.attempts.boundaries).toBeUndefined();
+  advanceStudy(p, "decisionReview", true);
+  for (const key of decisionIds.slice(0, -1))
+    expect(p.attempts[key]?.study?.tested).toBe(true);
+  expect(p.attempts.algorithm).toBeUndefined();
+  expect(p.attempts.ticket.completed).toBe(false);
+  expect(p.attempts.ticket.draft?.source).toBe("Algorithme Test");
+});
+it("rejects division, inclusive zero, swapped labels and hard-coded outputs", () => {
+  const even = pages.evenOdd.concepts[1]!.questions[0],
+    sign = pages.numberSign.concepts[1]!.questions[0];
+  const solution = sign.answer[0]!;
+  expect(checkAnswer(even, [even.answer[0]!.replace("MOD", "DIV")])?.line).toBe(
+    2,
+  );
+  expect(checkAnswer(sign, [solution.replace("> 0", ">= 0")])?.line).toBe(4);
+  expect(checkAnswer(sign, [solution.replace("positif", "nul")])?.line).toBe(5);
+  expect(checkAnswer(sign, ['Lire(n)\nÉcrire("nul")'])).toBeDefined();
+  expect(
+    checkAnswer(sign, [solution.replace("n > 0", "0 < n")]),
+  ).toBeUndefined();
+});
+it("runs the course activities on both sides of zero", async () => {
+  for (const n of [-3, -2, 0, 1, 2]) {
+    for (const [id, expected] of [
+      ["evenOdd", n + " " + (n % 2 ? "impair" : "pair")],
+      ["numberSign", n < 0 ? "negatif" : n > 0 ? "positif" : "nul"],
+    ] as const) {
+      const q = pages[id].concepts[1]!.questions[0];
+      const result = compile(snippet(q, q.answer[0]!).source, "school");
+      if (!result.ok) throw Error(result.diagnostic.message);
+      const lines: string[] = [];
+      await run(result.value.program, {
+        readLine: async () => String(n),
+        writeLine: (s) => lines.push(s),
+      });
+      expect(lines).toEqual([expected]);
+    }
+  }
+});
+it("grades both ticket and parcel prices at each threshold", async () => {
+  for (const [source, cases] of [
+    [ticketSolution, projectCases.ticket],
+    [
+      ticketSolution
+        .replace("< 12", "< 5")
+        .replace("< 60", "< 10")
+        .replace("(4)", "(3)")
+        .replace("(8)", "(6)")
+        .replace("(5)", "(9)"),
+      ticketRetryCases,
+    ],
+  ] as const) {
+    expect(
+      await assess(
+        "project",
+        "ticket",
+        source.replace("Début", "Var age: Entier\nDébut"),
         cases,
         "school",
       ),

@@ -129,7 +129,9 @@ const review = lesson(
     questions: [split(5), split(3)],
   },
 );
-export const pages = { ...topics, skillsReview: review } satisfies Record<
+import { decisions } from "./decisions.js";
+const foundations = { ...topics, skillsReview: review };
+export const pages = { ...foundations, ...decisions } satisfies Record<
   string,
   Page
 >;
@@ -138,22 +140,31 @@ export const pageIds = Object.keys(pages) as PageId[];
 export function isPage(id: string): id is PageId {
   return Object.hasOwn(pages, id);
 }
-export const pageSteps = Object.fromEntries(
-  pageIds.map((id): [PageId, Step] => {
-    const p = pages[id];
-    return [
-      id,
-      {
-        title: p.title,
-        prompt: p.goal,
-        start: p.goal,
-        hint: p.concepts[0]!.hints[0],
-        success: p.goal,
-        answer: [] as number[],
-      },
-    ];
-  }),
-) as Record<PageId, Step>;
+export const foundationIds = Object.keys(
+  foundations,
+) as (keyof typeof foundations)[];
+export const decisionIds = Object.keys(decisions) as (keyof typeof decisions)[];
+export function isReview(id: string) {
+  return id === "skillsReview" || id === "decisionReview";
+}
+export function pageSteps<K extends PageId>(ids: K[]) {
+  return Object.fromEntries(
+    ids.map((id): [K, Step] => {
+      const p = pages[id];
+      return [
+        id,
+        {
+          title: p.title,
+          prompt: p.goal,
+          start: p.goal,
+          hint: p.concepts[0]!.hints[0],
+          success: p.goal,
+          answer: [] as number[],
+        },
+      ];
+    }),
+  ) as Record<K, Step>;
+}
 export const pageReadings = Object.fromEntries(
   pageIds.map((id) => {
     const p = pages[id],
