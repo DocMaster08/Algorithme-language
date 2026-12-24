@@ -96,10 +96,10 @@ export function loadProgress(track: Track = "course"): Progress {
       if (track !== "course" && typeof entry.input === "string")
         attempt.input = entry.input.slice(0, 30);
       if (
-        ["perfectTrace", "positiveInput", "removeSpaces"].includes(id) &&
+        ["perfectTrace", "positiveInput", "removeSpaces","seekFile"].includes(id) &&
         typeof entry.input === "string"
       )
-        attempt.input = entry.input.slice(0, 160);
+        attempt.input = entry.input.slice(0,id==="seekFile"?240:160);
       if (
         (id === "sortRace" || id === "searchRace" || id === "teams") &&
         Array.isArray(entry.lab) &&

@@ -133,6 +133,7 @@ import { sortPages } from "./sorting.js";
 import { searchPages } from "./searching.js";
 import { arithmeticPages } from "./arithmetic.js";
 import { recordPages } from "./records.js";
+import { filePages } from "./files.js";
 import { loopPages } from "./iterations.js";
 import { arrayPages } from "./collections.js";
 import { modulePages } from "./routines.js";
@@ -143,7 +144,7 @@ export const pages = {
   ...decisions,
   ...loopPages,
   ...arrayPages,
-  ...modulePages,...recordPages,...arithmeticPages,...searchPages,...sortPages,
+  ...modulePages,...filePages,...recordPages,...arithmeticPages,...searchPages,...sortPages,
 } satisfies Record<string, Page>;
 export type PageId = keyof typeof pages;
 export const pageIds = Object.keys(pages) as PageId[];
@@ -163,6 +164,7 @@ export const sortIds=Object.keys(sortPages) as (keyof typeof sortPages)[];
 export const searchIds=Object.keys(searchPages) as (keyof typeof searchPages)[];
 export const arithmeticIds=Object.keys(arithmeticPages) as (keyof typeof arithmeticPages)[];
 export const recordIds=Object.keys(recordPages) as (keyof typeof recordPages)[];
+export const fileIds=Object.keys(filePages) as (keyof typeof filePages)[];
 export function isReview(id: string) {
   return isPage(id) && id.endsWith("Review");
 }

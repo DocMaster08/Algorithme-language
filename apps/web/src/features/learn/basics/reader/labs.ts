@@ -42,7 +42,8 @@ const method=name==="sortRace"||name==="searchRace"?name:name==="teams"?"combine
     "toggle",
     () => {
       if (!box.open || box.childElementCount > 1) return;
-      const lab = document.createElement("div");
+      if(id==="seekFile"){const extra=document.createElement("div");extra.className="method-lab";box.append(extra);const input:Attempt={position:0,completed:false};if(attempt.input!==undefined)input.example=[attempt.input];mountExample(extra,"positiveFile",input,signal,()=>{attempt.input=input.example?.[0]??"";save()})}
+ const lab = document.createElement("div");
       box.append(lab);
       if (demo) {
         lab.innerHTML = demoForm(demo);

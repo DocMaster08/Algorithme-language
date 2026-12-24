@@ -24,7 +24,7 @@ import {
   snippet,
 } from "../src/features/learn/basics/reader/check.js";
 
-it.each(["loopReview", "arrayReview", "sortReview","searchReview","arithmeticReview","recordReview","moduleReview"] as const)(
+it.each(["loopReview", "arrayReview", "sortReview","searchReview","arithmeticReview","recordReview","fileReview","moduleReview"] as const)(
   "keeps %s independent and tests both variants in the school editor",
   async (id) => {
     const p = loadProgress();
@@ -131,4 +131,11 @@ it("grades the weightedMark worked solution and retry",async()=>{
  const retry=base.replace("resultat: Note","resultat, autre: Note").replace("Écrire(resultat.matiere)","Lire(autre.matiere)\n    Lire(autre.valeur,autre.coefficient)").replace("* resultat.coefficient)","* resultat.coefficient + autre.valeur * autre.coefficient)")
  expect(await assess("project","weightedMark",base,projectCases.weightedMark,"school")).toEqual([])
  expect(await assess("project","weightedMark",retry,followUp("weightedMark")!.tests,"school")).toEqual([])
+})
+
+it("grades the lastEntry worked solution and retry",async()=>{
+ const base=solutions.lastEntry.replace("Début","var\nf: fichier de entier\nv,n: entier\nDébut")
+ const retry=base.replace("n > 0","n >= 2").replace("n-1","n-2")
+ expect(await assess("project","lastEntry",base,projectCases.lastEntry,"school")).toEqual([])
+ expect(await assess("project","lastEntry",retry,followUp("lastEntry")!.tests,"school")).toEqual([])
 })

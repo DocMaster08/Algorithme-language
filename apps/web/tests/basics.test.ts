@@ -86,11 +86,7 @@ it("offers every step exactly once, in course order, with both translations", ()
     "project",
     "markFields", "studentCardData", "studentDate", "staffChecks", "gradeCount", "recordReview",
     "project",
-    "access",
-    "textFile",
-    "average",
-    "carnet",
-    "numbers",
+    "fileAccess", "readWhole", "averageFile", "countBoys", "seekFile", "fileReview",
     "project",
   ]);
   expect(path).toEqual(Object.keys(steps));
@@ -135,9 +131,9 @@ it("continues after the new chapter, with distinct chapter recaps and stable URL
   expect(second!.steps).toHaveLength(8);
   expect(
     new Set(path.filter((k) => chapterFor(k).track === "course")).size,
-  ).toBe(86);
+  ).toBe(79);
   expect(new Set(path.filter((k) => chapterFor(k).track !== "fac")).size).toBe(
-    128,
+    121,
   );
   expect(chapterFor("skillsReview")).toBe(first);
   expect(chapterFor("boundaries")).toBe(second);
@@ -280,7 +276,7 @@ it("continues at arithmetic after chapter 7 and preserves editable file examples
   expect(resume(loadProgress())).toBe("euclidCode");
   progress.attempts.averageFile = {
     completed: true,
-    position: steps.averageFile.answer.length,
+    position: lengthOf("averageFile"),
     example: ["12.5\n14"],
   };
   progress.attempts.lastEntry = {

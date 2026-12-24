@@ -1,16 +1,10 @@
 import { units } from "./syllabus.js";
-import type { ReadingId } from "./readings.js";
 import type { Text } from "../course.js";
-import type { Lesson, StepId } from "./course.js";
+import type { StepId } from "./course.js";
 import { missionSteps, type Mission } from "./mission.js";
 
-import { files } from "./files.js";
-export const fileSteps = missionSteps(files);
 export const unitSteps = missionSteps(units);
-const missions = {
-  ...units,
-  ...files,
-};
+const missions = units;
 export type MissionId = keyof typeof missions;
 export function isMission(id: StepId): id is MissionId {
   return Object.hasOwn(missions, id);
@@ -19,61 +13,6 @@ export function getMission(id: MissionId): Mission {
   return missions[id];
 }
 
-function lesson(
-  id: ReadingId,
-  title: Text,
-  goal: Text,
-  steps: MissionId[],
-): Lesson {
-  return { id, title, goal, steps };
-}
-export const fileLessons = [
-  lesson(
-    "access",
-    ["File organization and access", "Organisation et accès"],
-    [
-      "Move a file cursor sequentially or directly.",
-      "Déplace le pointeur en accès séquentiel ou direct.",
-    ],
-    ["blocks", "direct"],
-  ),
-  lesson(
-    "textFile",
-    ["Activity 1 · Read notes.txt", "Activité 1 · Lire notes.txt"],
-    [
-      "Read marks line by line or in one call.",
-      "Lis les notes ligne par ligne ou en un seul appel.",
-    ],
-    ["textTypes", "openNotes", "readLines", "readWhole"],
-  ),
-  lesson(
-    "average",
-    ["Activity 2 · Write moyenne.txt", "Activité 2 · Écrire moyenne.txt"],
-    [
-      "Calculate and save the class mean.",
-      "Calcule et enregistre la moyenne de classe.",
-    ],
-    ["averageFile"],
-  ),
-  lesson(
-    "carnet",
-    ["Activity 3 · Student data file", "Activité 3 · Le fichier CARNET"],
-    [
-      "Write records, read them back and count matches.",
-      "Écris des fiches, relis-les et compte les correspondances.",
-    ],
-    ["carnetTypes", "writeStudent", "readStudent", "countBoys"],
-  ),
-  lesson(
-    "numbers",
-    ["Activity 4 · FichePositif", "Activité 4 · FichePositif"],
-    [
-      "Store numbers up to a stop value and seek by position.",
-      "Stocke des nombres jusqu’à une valeur d’arrêt puis accède aux positions.",
-    ],
-    ["positiveFile", "seekFile"],
-  ),
-];
 export const reviews: Record<number, { title: Text; lines: [string, Text][] }> =
   {
     8: {

@@ -72,16 +72,3 @@ it("explains the activities directly without referring to an outside course", ()
     /\b(?:the course|according to the course|selon le cours|du cours|le cours (?:te|exige)|dans ce cours)\b/i,
   );
 });
-
-it("guides each line of a program sequence with a distinct question in both languages", () => {
-  for (const id of [
-    "writeStudent",
-  ] as const) {
-    const moves = getMission(id).moves;
-    for (const lang of [0, 1] as const) {
-      expect(new Set(moves.map((m) => m.question[lang])).size).toBe(
-        moves.length,
-      );
-    }
-  }
-});

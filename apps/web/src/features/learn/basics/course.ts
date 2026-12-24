@@ -2,8 +2,6 @@ import { parts, units } from "./syllabus.js";
 import type { ReadingId } from "./readings.js";
 import {
   unitSteps,
-  fileSteps,
-  fileLessons,
 } from "./chapters.js";
 import { projectSteps, type ProjectId } from "./projects.js";
 import {
@@ -11,7 +9,7 @@ import {
   decisionIds,
   loopIds,
   arrayIds,
-  moduleIds, recordIds, arithmeticIds, searchIds, sortIds,
+  moduleIds, fileIds, recordIds, arithmeticIds, searchIds, sortIds,
   pageSteps,
   pages,
 } from "./reader/curriculum.js";
@@ -46,7 +44,7 @@ export const steps = {
   reduceFraction: projectSteps.reduceFraction,
   ...pageSteps(recordIds),
   weightedMark: projectSteps.weightedMark,
-  ...fileSteps,
+  ...pageSteps(fileIds),
   lastEntry: projectSteps.lastEntry,
   ...(Object.fromEntries(
     parts.flatMap((p) => [
@@ -153,7 +151,7 @@ export const chapters = [
   chapter(
     10,
     ["Files", "Les fichiers"],
-    [...fileLessons, project("lastEntry")],
+    readerLessons(fileIds,"lastEntry"),
   ),
   ...parts.map((p, i) =>
     chapter(
