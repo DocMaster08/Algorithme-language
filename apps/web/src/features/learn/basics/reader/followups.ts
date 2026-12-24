@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  facMirror:
+    "Algorithme Miroir\nVar ch : Chaine\n    i,n,ecarts : Entier\nDébut\n    Lire(ch)\n    n ← Long(ch)\n    ecarts ← 0\n    Pour i de 1 à n DIV 2 Faire\n        Si ch[i] # ch[n+1-i] Alors\n            ecarts ← ecarts+1\n        FinSi\n    FinPour\n    Si ecarts = 0 Alors\n        Écrire(1)\n    Sinon\n        Écrire(0)\n    FinSi\nFin",
   facPpcm:
     "Algorithme Multiples\nVar x,y,d,m : Entier\nProcédure Lecture(Var a,b : Entier)\nDébut\n    Répéter\n        Lire(a)\n    Jusqu'à a > 0\n    Répéter\n        Lire(b)\n    Jusqu'à b > 0\nFin\nFonction PGCD(a,b : Entier) : Entier\nVar r : Entier\nDébut\n    Tant que b # 0 Faire\n        r ← a MOD b\n        a ← b\n        b ← r\n    FinTantQue\n    PGCD ← a\nFin\nProcédure Maximum(Var a,b : Entier)\nVar t : Entier\nDébut\n    Si a < b Alors\n        t ← a\n        a ← b\n        b ← t\n    FinSi\nFin\nFonction PPCM(a,b : Entier) : Entier\nVar c : Entier\nDébut\n    Maximum(a,b)\n    c ← a\n    Tant que c MOD b # 0 Faire\n        c ← c+a\n    FinTantQue\n    PPCM ← c\nFin\nProcédure Affichage(a,b : Entier)\nDébut\n    Écrire(a)\n    Écrire(b)\nFin\nDébut\n    Lecture(x,y)\n    d ← PGCD(x,y)\n    m ← PPCM(x,y)\n    Affichage(d,m)\nFin",
   facMarks:
@@ -89,6 +91,42 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  facMirror: {
+    title: ["Count mismatched pairs", "Compter les paires différentes"],
+    prompt: [
+      "Read a nonempty uppercase word. Print the number of mirrored pairs with unequal characters, counting each pair once.",
+      "Lis un mot non vide en majuscules. Affiche le nombre de paires symétriques de caractères différents, chaque paire comptée une fois.",
+    ],
+    tests: [
+      ["ABCD", "2"],
+      ["A", "0"],
+      ["ABCA", "1"],
+      ["AZIZA", "0"],
+      ["ABCDEF", "3"],
+    ],
+    help: assisted("facMirror", {
+      source: solutions.facMirror,
+      declarations: [
+        "Use a string and three integer counters.",
+        "Déclare une chaîne et trois entiers.",
+      ],
+      explanation: [
+        "Visit each mirrored pair once. A word is symmetric exactly when no pair differs.",
+        "Visite chaque paire symétrique une fois. Le mot est symétrique si aucune paire ne diffère.",
+      ],
+      hint: [
+        "Check the inner pair of ABCA.",
+        "Vérifie la paire centrale de ABCA.",
+      ],
+      retryHints: [
+        [
+          "Visit all pairs even after a mismatch.",
+          "Parcours toutes les paires même après un désaccord.",
+        ],
+        ["Print the counter itself.", "Affiche le compteur lui-même."],
+      ],
+    }),
+  },
   facPpcm: {
     title: ["How many common units?", "Combien d’unités communes ?"],
     prompt: [
