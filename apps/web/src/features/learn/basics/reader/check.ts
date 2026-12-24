@@ -85,6 +85,22 @@ export function checkAnswer(q: Question, values: string[]): Issue | undefined {
               " ». Considère toutes les valeurs possibles et écris le nom du type en français.",
           ],
         };
+      if (expected === "X")
+        return {
+          field,
+          message: [
+            "Check whether Écrire runs at all. Use X if it is skipped.",
+            "Vérifie si Écrire s’exécute. Écris X si cette instruction est ignorée.",
+          ],
+        };
+      if (expected === "nul")
+        return {
+          field,
+          message: [
+            "Zero is neither negative nor positive. Follow the final Sinon.",
+            "Zéro n’est ni négatif ni positif. Suis le dernier Sinon.",
+          ],
+        };
       if (expected === "Vrai" || expected === "Faux")
         return {
           field,
@@ -140,7 +156,14 @@ function expression(e: Expression): string {
       return JSON.stringify(e.value);
     case "BinaryExpression": {
       const args = [expression(e.left), expression(e.right)];
-      if (e.operator === "PLUS" || e.operator === "STAR") args.sort();
+      if (e.operator === "GREATER" || e.operator === "GREATER_EQUAL")
+        return (
+          e.operator.replace("GREATER", "LESS") +
+          "(" +
+          args.reverse().join(",") +
+          ")"
+        );
+      if (["PLUS", "STAR", "EQUAL"].includes(e.operator)) args.sort();
       return e.operator + "(" + args.join(",") + ")";
     }
     default:
@@ -255,6 +278,58 @@ function checkCode(q: Question, raw: string): Issue | undefined {
   for (const [i, b] of expected.entries()) {
     const a = main.body[i]!;
     const line = a.span.start.line - offset;
+
+    if (b.kind === "IfStatement") {
+      if (
+        a.kind !== "IfStatement" ||
+        a.branches.length !== b.branches.length ||
+        !a.elseBranch
+      )
+        return error(
+          "Use one Si chain with " +
+            b.branches.length +
+            " test(s) and a final Sinon.",
+          "Utilise une seule structure Si avec " +
+            b.branches.length +
+            " test(s) et un Sinon final.",
+          line,
+        );
+      for (const [j, branch] of b.branches.entries()) {
+        const actual = a.branches[j]!.condition;
+        if (expression(actual) !== expression(branch.condition)) {
+          const at = actual.span.start.line - offset;
+          return b.branches.length === 1
+            ? error(
+                "Use MOD with the requested divisor and compare the remainder with zero. DIV gives the quotient.",
+                "Utilise MOD avec le diviseur demandé et compare le reste à zéro. DIV donne le quotient.",
+                at,
+              )
+            : error(
+                "Check the cutoff and direction. Equality must reach Sinon. Use a strict comparison.",
+                "Vérifie le seuil et le sens du test. L’égalité doit atteindre Sinon. Utilise une comparaison stricte.",
+                at,
+              );
+        }
+      }
+      const outputs = [...a.branches.map((v) => v.body), a.elseBranch];
+      for (const [j, body] of [
+        ...b.branches.map((v) => v.body),
+        b.elseBranch!,
+      ].entries()) {
+        const result = outputs[j]!;
+        if (result.length !== 1 || !matches(result[0]!, body[0]!))
+          return error(
+            "Check the output of branch " +
+              (j + 1) +
+              ". Use one Écrire with the exact arguments and spelling.",
+            "Vérifie la sortie de la branche " +
+              (j + 1) +
+              ". Utilise un seul Écrire avec les arguments et l’orthographe demandés.",
+            result[0] ? result[0].span.start.line - offset : line,
+          );
+      }
+      continue;
+    }
     if (matches(a, b)) continue;
     if (b.kind === "ReadStatement")
       return error(

@@ -11,48 +11,6 @@ function reading(question: Text, explanation: Text, example: Text) {
 export const readings = {
   ...unitReadings,
   ...pageReadings,
-  conditions: reading(
-    [
-      "How does a program choose a path?",
-      "Comment le programme choisit-il un chemin ?",
-    ],
-    [
-      "A comparison gives Vrai or Faux. Si runs the instructions after Alors when the comparison is true. Sinon gives an alternative. Without it, a false test skips straight past Fin Si.",
-      "Une comparaison donne Vrai ou Faux. Si le test est vrai, le programme exécute les instructions après Alors. Sinon propose une autre possibilité. Sans cette partie, un test faux mène directement après Fin Si.",
-    ],
-    [
-      "For age ≥ 16, a 16-year-old qualifies. For age > 16, the same person has to wait. Test the boundary whenever a rule changes.",
-      "Avec age ≥ 16, une personne de 16 ans est admise. Avec age > 16, elle doit attendre. Teste la valeur limite quand une règle change.",
-    ],
-  ),
-  parity: reading(
-    [
-      "What does an even number leave over?",
-      "Quel reste donne un nombre pair ?",
-    ],
-    [
-      "An even number splits into pairs with nothing left over. The operator div counts complete groups. The operator mod gives the remainder.",
-      "Un nombre pair se répartit en paires sans reste. L’opérateur div compte les groupes complets. L’opérateur mod donne le reste.",
-    ],
-    [
-      "11 div 2 gives 5 pairs. 11 mod 2 gives 1 unpaired item, so 11 is odd.",
-      "11 div 2 donne 5 paires. 11 mod 2 donne 1 élément isolé, donc 11 est impair.",
-    ],
-  ),
-  sign: reading(
-    [
-      "What if several conditions could match?",
-      "Et si plusieurs conditions sont vraies ?",
-    ],
-    [
-      "A Si … Sinon Si chain checks conditions from top to bottom. The first true condition wins. Only if every test fails does the final Sinon run.",
-      "Une suite Si … Sinon Si vérifie les conditions de haut en bas. La première condition vraie détermine la branche exécutée. Le dernier Sinon ne s’exécute que si tous les tests échouent.",
-    ],
-    [
-      "If the first test is n < 5 and the second is n < 10, the value 2 takes the first branch and skips the second.",
-      "Si le premier test est n < 5 et le second n < 10, la valeur 2 suit la première branche et ignore la seconde.",
-    ],
-  ),
   for: reading(
     [
       "How can you follow a loop by hand?",

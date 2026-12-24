@@ -22,7 +22,6 @@ export interface Attempt {
   input?: string;
   draft?: Draft;
   retryDraft?: Draft;
-  conditions?: string[];
   lab?: string[];
   example?: string[];
   prices?: string[];
@@ -83,11 +82,6 @@ export function loadProgress(track: Track = "course"): Progress {
               : 6)
       )
         attempt.mistake = entry.mistake;
-      if (
-        (id === "parityCode" || id === "signCode") &&
-        typeof entry.input === "string"
-      )
-        attempt.input = entry.input.slice(0, 8);
       if (isPage(id) && entry.study) {
         const study = entry.study;
         attempt.study = {
@@ -103,13 +97,6 @@ export function loadProgress(track: Track = "course"): Progress {
           revealed: study.revealed === true,
           tested: study.tested === true,
         };
-      }
-      if (id === "parityCode" || id === "signCode") {
-        attempt.conditions = [0, 1].map((i) =>
-          typeof entry.conditions?.[i] === "string"
-            ? entry.conditions[i].slice(0, 80)
-            : "",
-        );
       }
       if (track !== "course" && typeof entry.input === "string")
         attempt.input = entry.input.slice(0, 30);
@@ -148,7 +135,7 @@ export function loadProgress(track: Track = "course"): Progress {
       }
       if (isProject(id)) {
         attempt.draft = restoreDraft(entry.draft);
-        if (id === "duration" && entry.retryDraft)
+        if ((id === "duration" || id === "ticket") && entry.retryDraft)
           attempt.retryDraft = restoreDraft(entry.retryDraft);
         if (entry.methodChecked === true) attempt.methodChecked = true;
       }

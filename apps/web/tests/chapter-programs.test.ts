@@ -166,19 +166,19 @@ it.each([
   [
     "studentDate",
     "4 " + "Kéfi Nour F 27 11 1983 13.25 ".repeat(4),
-    Array(4).fill("Nour, 1983, 13.25").join(" "),
+    Array(4).fill("Nour 1983 13.25").join(" "),
   ],
   [
     "gradeCount",
     "4 A G1 1 O B G2 2 N C G3 3 O D G2 4 N G2",
-    "A, G1, 1, O B, G2, 2, N C, G3, 3, O D, G2, 4, N 2 50%",
+    "A G1 1 O B G2 2 N C G3 3 O D G2 4 N 2 50%",
   ],
   ["readWhole", "3 10 13.5 14", "10\n13.5\n14\n"],
   ["averageFile", "3 10 13.5 14", "12.5"],
   [
     "countBoys",
     "2 Nour F 01/02/2007 10 15 20 Sami G 11/06/2007 12 13 14",
-    "Nour, F, 01/02/2007 10, 15, 20 Sami, G, 11/06/2007 12, 13, 14 1",
+    "Nour F 01/02/2007 10 15 20 Sami G 11/06/2007 12 13 14 1",
   ],
   ["positiveFile", "8 0 13 -1 9", "8 0 13"],
   ["positiveFile", "-1", ""],

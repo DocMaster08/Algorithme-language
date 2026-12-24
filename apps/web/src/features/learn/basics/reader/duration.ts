@@ -24,7 +24,7 @@ export function durationHelp(retry: boolean, passed: boolean) {
  <p>${t("How many whole groups of " + divisor + " fit? How many units remain? Try an exact multiple too.", "Combien de groupes de " + divisor + " peux-tu former ? Combien d’unités reste-t-il ? Essaie aussi un multiple exact.")}</p>
  <details><summary>${t("Another hint", "Autre indice")}</summary>
  <p>${t("Read the duration once. Print the quotient with DIV and the remainder with MOD in two separate calls.", "Lis la durée une fois. Affiche le quotient avec DIV et le reste avec MOD dans deux appels distincts.")}</p>
- ${!passed && !retry ? `<p>${t("Viewing the solution saves this draft and gives you a fresh conversion to solve for credit.", "Voir la correction conserve ce brouillon et te donne une nouvelle conversion à résoudre pour valider le projet.")}</p><button class="plain" id="timer-solution">${t("Show solution and try another", "Voir la solution et réessayer")}</button>` : ""}
+ ${!passed && !retry ? `<p>${t("Viewing the solution saves this draft and gives you a fresh conversion to solve for credit.", "Voir la correction conserve ce brouillon et te donne une nouvelle conversion à résoudre pour valider le projet.")}</p><button class="plain" id="project-solution">${t("Show solution and try another", "Voir la solution et réessayer")}</button>` : ""}
  </details></details>
  ${retry || passed ? `<details ${retry && !passed ? "open" : ""}><summary>${t("Worked solution · minutes to hours", "Correction · des minutes aux heures")}</summary>${solved}</details>` : ""}`;
 }

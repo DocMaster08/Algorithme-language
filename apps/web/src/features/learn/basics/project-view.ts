@@ -1,3 +1,4 @@
+import { ticketHelp, ticketRetryCases } from "./reader/ticket.js";
 import { durationHelp, durationRetryCases } from "./reader/duration.js";
 import { criteria } from "../../../grading/rubrics.js";
 import { assessMethods, requirements, type Summary } from "@algo/grading";
@@ -39,25 +40,31 @@ export function projectView(
   const chapter = chapterFor(id);
   const fac = chapter.track === "fac";
   const task = projectSteps[id];
-  const retry = id === "duration" && !!attempt.retryDraft;
-  const tests = retry ? durationRetryCases : projectCases[id];
+  const help =
+    id === "duration" ? durationHelp : id === "ticket" ? ticketHelp : undefined;
+  const retry = !!help && !!attempt.retryDraft;
+  const tests = retry
+    ? id === "ticket"
+      ? ticketRetryCases
+      : durationRetryCases
+    : projectCases[id];
   const [sample, expected] = tests[0]!;
   const draft = retry
     ? attempt.retryDraft!
     : (attempt.draft ??= restoreDraft(null));
   const title = retry
-    ? t("From hours to days", "Des heures aux jours")
+    ? id === "ticket"
+      ? t("Parcel prices", "Tarifs des colis")
+      : t("From hours to days", "Des heures aux jours")
     : local(task.title);
   document.title = title + " · Algorithme";
   root.innerHTML = `<div class="crumb-line">${back}<span>${chapter.level} · ${t("Chapter", "Chapitre")} ${chapter.part}</span></div>
  <article class="project">
  <div class="project-intro"><div><div class="caps">${t("Chapter project · Write it yourself", "Projet de fin de chapitre · À toi d’écrire")}</div>
- <h1 tabindex="-1">${title}</h1><p>${retry ? t("Now read a nonnegative whole number of hours. Print the number of full days (24 hours each), then the remaining hours on a new line, without labels.", "Lis maintenant un nombre entier d’heures positif ou nul. Affiche le nombre de jours complets de 24 heures puis les heures restantes sur la ligne suivante, sans texte.") : local(task.prompt)}</p>
+ <h1 tabindex="-1">${title}</h1><p>${retry ? (id === "ticket" ? t("Read a nonnegative whole weight in kg. Below 5 kg the fee is 3 dinars. From 5 to 9 kg it is 6 dinars. From 10 kg it is 9 dinars. Display only the fee.", "Lis un poids entier positif ou nul en kg. Le tarif vaut 3 dinars en dessous de 5 kg, 6 dinars de 5 à 9 kg et 9 dinars à partir de 10 kg. Affiche seulement le tarif.") : t("Now read a nonnegative whole number of hours. Print the number of full days (24 hours each), then the remaining hours on a new line, without labels.", "Lis maintenant un nombre entier d’heures positif ou nul. Affiche le nombre de jours complets de 24 heures puis les heures restantes sur la ligne suivante, sans texte.")) : local(task.prompt)}</p>
  ${
-   id === "duration"
-     ? '<div id="duration-help">' +
-       durationHelp(retry, attempt.completed) +
-       "</div>"
+   help
+     ? '<div id="project-help">' + help(retry, attempt.completed) + "</div>"
      : `
  <p>${fac ? t("Write the complete V2 program. Put Const, Types and Var sections as needed before Début. Use Run with your input, then Check all cases.", "Écris le programme V2 complet. Place les sections Const, Types et Var nécessaires avant Début. Essaie tes entrées avec « Exécuter », puis vérifie tous les cas.") : t("Declare your variables in the TDO and any new types in the TDNT. Write the full program, from Algorithme and its name through Début and Fin. Use Run with your own input, then Check all cases to test your solution.", "Déclare tes variables dans le TDO et tes nouveaux types dans le TDNT. Écris le programme complet avec Algorithme, son nom, Début et Fin. Utilise « Exécuter » avec tes entrées, puis « Vérifier tous les cas » pour tester ta solution.")}</p>
  <details><summary>${t("Hint", "Indice")}</summary><p>${local(task.hint)}</p></details>`
@@ -65,7 +72,7 @@ export function projectView(
  <div class="example-io"><div><small>${t("Example input", "Exemple d’entrée")}</small><pre>${sample}</pre></div><div><small>${t("Expected output", "Sortie attendue")}</small><pre>${expected}</pre></div></div></div>
  ${editorMarkup(fac, tests, chapter.recap, t("Chapter recap", "Bilan du chapitre"))}</article>
  <div class="step-actions"><a href="${previous}">← ${t("Previous step", "Étape précédente")}</a></div>`;
-  const reveal = root.querySelector<HTMLButtonElement>("#timer-solution");
+  const reveal = root.querySelector<HTMLButtonElement>("#project-solution");
   if (reveal)
     reveal.onclick = () => {
       attempt.retryDraft = restoreDraft(null);
@@ -416,9 +423,12 @@ export function mountExercise(
       passed = true;
       attempt.methodChecked = true;
       attempt.completed = true;
-      const timerHelp = root.querySelector("#duration-help");
-      if (timerHelp)
-        timerHelp.innerHTML = durationHelp(!!attempt.retryDraft, true);
+      const projectHelp = root.querySelector("#project-help");
+      if (projectHelp)
+        projectHelp.innerHTML = (id === "ticket" ? ticketHelp : durationHelp)(
+          !!attempt.retryDraft,
+          true,
+        );
       attempt.position = 1;
       save();
       status();

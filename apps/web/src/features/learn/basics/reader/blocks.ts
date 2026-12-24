@@ -1,5 +1,6 @@
 import { local, t } from "../../journal.js";
-import { pages, pageIds, type PageId } from "./curriculum.js";
+import { pages, isReview, type PageId } from "./curriculum.js";
+import { chapterFor } from "../course.js";
 import type { Block, Concept } from "./model.js";
 export const esc = (value: string) =>
   value
@@ -10,7 +11,7 @@ export const esc = (value: string) =>
 export function listing(source: string) {
   const lines = source.split("\n").map((line) =>
     esc(line).replace(
-      /&quot;.*?&quot;|\b(?:Algorithme|D[ée]but|Fin|DIV|MOD|ET|OU|NON)\b|[\p{L}_]+(?=\()|\b\d+(?:\.\d+)?\b|←/gu,
+      /&quot;.*?&quot;|\b(?:Algorithme|D[ée]but|Fin|DIV|MOD|Si|Sinon|Alors|ET|OU|NON)\b|[\p{L}_]+(?=\()|\b\d+(?:\.\d+)?\b|←/gu,
       (token) => {
         const kind = token.startsWith("&")
           ? "text"
@@ -90,12 +91,14 @@ export function explanation(c: Concept) {
 export function readPage(id: PageId, href: string) {
   const page = pages[id];
   return (
-    '<section class="book-text book-print"><h2>1.' +
-    (pageIds.indexOf(id) + 1) +
+    '<section class="book-text book-print"><h2>' +
+    chapterFor(id).number +
+    "." +
+    (chapterFor(id).steps.indexOf(id) + 1) +
     " · " +
     local(page.title) +
     "</h2>" +
-    (id === "skillsReview"
+    (isReview(id)
       ? "<p>" + esc(local(page.goal)) + "</p>"
       : page.concepts.map(explanation).join("")) +
     '<a class="read-link" href="' +

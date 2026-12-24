@@ -70,7 +70,7 @@ export function readTrace(output: string): Trace {
   let lo: string | undefined;
   let equal: boolean | undefined;
   for (const record of output.trim().split("\n")) {
-    const [tag, ...fields] = record.trim().split(", ");
+    const [tag, ...fields] = record.trim().split(" ");
     if (tag === "T" && fields.length === 4) {
       const [left, mid, hi, value] = fields.map(Number);
       rows.push({ lo: left!, mid: mid!, hi: hi!, value: value! });

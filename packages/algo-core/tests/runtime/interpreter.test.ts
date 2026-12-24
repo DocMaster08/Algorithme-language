@@ -31,10 +31,10 @@ it("preserves integer precision, uses Euclidean division and short-circuits logi
     fin
   `),
   ).resolves.toEqual([
-    "9007199254740994, Faux",
-    "-3, 2, 3, 2",
-    "1208925819614629174706176, 0.25, 2.5",
-    "Faux, Vrai",
+    "9007199254740994 Faux",
+    "-3 2 3 2",
+    "1208925819614629174706176 0.25 2.5",
+    "Faux Vrai",
     "Vrai",
   ]);
 });
@@ -106,7 +106,7 @@ it("evaluates counted-loop inputs once and matches inclusive selection ranges", 
       fin selon
     fin
   `),
-  ).resolves.toEqual(["9, 3"]);
+  ).resolves.toEqual(["9 3"]);
 });
 
 it("copies composite values and keeps reference arguments attached to caller storage", async () => {
@@ -134,7 +134,7 @@ it("copies composite values and keeps reference arguments attached to caller sto
       ecrire(original[-1, 3].age, copie[-1, 3].age)
     fin
   `),
-  ).resolves.toEqual(["21, 10"]);
+  ).resolves.toEqual(["21 10"]);
 });
 
 it("reads typed input and indexes and replaces string characters by code point", async () => {
@@ -157,7 +157,7 @@ it("reads typed input and indexes and replaces string characters by code point",
   `,
       ["a😀 z", "12", "-2", "VRAI", "é"],
     ),
-  ).resolves.toEqual(["😀", "aé z, 10, Vrai"]);
+  ).resolves.toEqual(["😀", "aé z 10 Vrai"]);
 });
 
 it("initializes constant dependencies and detects cycles at runtime", async () => {
@@ -241,7 +241,7 @@ it("traverses a linked list and copies records containing cyclic pointers", asyn
       ecrire(copie.suivant^.suivant = tete, copie.valeur, tete^.valeur)
     fin
   `),
-  ).resolves.toEqual(["Vrai", "10", "20", "Vrai, 30, 10"]);
+  ).resolves.toEqual(["Vrai", "10", "20", "Vrai 30 10"]);
 });
 
 it("shares allocations by value and rebinds caller pointer slots through var", async () => {
@@ -276,7 +276,7 @@ it("shares allocations by value and rebinds caller pointer slots through var", a
       ecrire(emplacement^^, vide() = nil)
     fin
   `),
-  ).resolves.toEqual(["17, 9, Vrai", "Vrai", "17, Vrai"]);
+  ).resolves.toEqual(["17 9 Vrai", "Vrai", "17 Vrai"]);
 });
 
 it("keeps exponentiation right-associative alongside postfix dereferences", async () => {
@@ -299,7 +299,7 @@ it("keeps exponentiation right-associative alongside postfix dereferences", asyn
       fin pour
     fin
   `),
-  ).resolves.toEqual(["512, 0.25, 3, 16, 4", "4", "4"]);
+  ).resolves.toEqual(["512 0.25 3 16 4", "4", "4"]);
 });
 
 it("allocates dynamic arrays and copies their bounds and entries by value", async () => {
@@ -341,7 +341,7 @@ it("allocates dynamic arrays and copies their bounds and entries by value", asyn
   `,
       ["7"],
     ),
-  ).resolves.toEqual(["Vrai", "7, 70, 40, 1"]);
+  ).resolves.toEqual(["Vrai", "7 70 40 1"]);
 });
 
 it.each([

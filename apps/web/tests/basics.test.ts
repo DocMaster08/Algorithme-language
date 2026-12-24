@@ -49,9 +49,13 @@ it("offers every step exactly once, in course order, with both translations", ()
     "ticketTotal",
     "skillsReview",
     "project",
-    "conditions",
-    "parity",
-    "sign",
+    "boundaries",
+    "optionalAction",
+    "alternatives",
+    "evenOdd",
+    "orderedTests",
+    "numberSign",
+    "decisionReview",
     "project",
     "for",
     "repeat",
@@ -131,15 +135,15 @@ it("continues after the new chapter, with distinct chapter recaps and stable URL
   const [first, second] = chapters;
   expect(first!.recap).toBe("#recap");
   expect(second!.recap).toBe("#recap/2");
-  expect(second!.steps).toHaveLength(13);
+  expect(second!.steps).toHaveLength(8);
   expect(
     new Set(path.filter((k) => chapterFor(k).track === "course")).size,
-  ).toBe(116);
+  ).toBe(111);
   expect(new Set(path.filter((k) => chapterFor(k).track !== "fac")).size).toBe(
-    158,
+    153,
   );
   expect(chapterFor("skillsReview")).toBe(first);
-  expect(chapterFor("compareScore")).toBe(second);
+  expect(chapterFor("boundaries")).toBe(second);
   const progress = loadProgress();
   for (const id of first!.steps.slice(0, -1))
     progress.attempts[id] = {
@@ -151,40 +155,7 @@ it("continues after the new chapter, with distinct chapter recaps and stable URL
   expect(resume(loadProgress())).toBe("duration");
   progress.attempts.duration = { position: 1, completed: true };
   saveProgress(progress);
-  expect(resume(loadProgress())).toBe("compareScore");
-});
-
-it("keeps both condition drafts and the current trace through reloads and retries", () => {
-  const progress = loadProgress();
-  progress.attempts.parityCode = {
-    ...fresh(),
-    conditions: ["n MOD 2 = 1", ""],
-    input: "7",
-  };
-  progress.attempts.signCode = {
-    ...fresh(),
-    completed: true,
-    conditions: ["n < 0", "n >= 0"],
-    input: "-2",
-  };
-  progress.last = "route";
-  const trace = (progress.attempts.route = fresh());
-  for (const k of [0, 1, 0, 1]) pick("route", trace, k);
-  pick("route", trace, 0);
-  saveProgress(progress);
-  const restored = loadProgress();
-  expect(resume(restored)).toBe("route");
-  expect(restored.attempts.parityCode?.conditions?.[0]).toBe("n MOD 2 = 1");
-  expect(restored.attempts.signCode).toMatchObject({
-    completed: true,
-    conditions: ["n < 0", "n >= 0"],
-    input: "-2",
-  });
-  expect(restored.attempts.route).toMatchObject({ position: 4, mistake: 0 });
-  pick("route", restored.attempts.route!, 1);
-  expect(restored.attempts.route?.completed).toBe(true);
-  pick("parityCode", restored.attempts.parityCode!, 0);
-  expect(restored.attempts.parityCode?.completed).toBe(false);
+  expect(resume(loadProgress())).toBe("boundaries");
 });
 
 it("restores independent projects without overwriting course exercises", () => {

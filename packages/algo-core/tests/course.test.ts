@@ -49,17 +49,7 @@ it.each(["school", "university"] as const)(
 Écrire(Arrondi(2.75), RacineCarré(49), ALEA(-2,-2))`),
         edition,
       ),
-    ).toEqual([
-      "49",
-      "3",
-      "Vrai",
-      "7",
-      "Faux",
-      "Vrai",
-      "1.5",
-      "AB",
-      "3, 7, -2",
-    ]);
+    ).toEqual(["49", "3", "Vrai", "7", "Faux", "Vrai", "1.5", "AB", "3 7 -2"]);
   },
 );
 
@@ -74,7 +64,7 @@ FinTantQue
 ch[0] ← 'Z'
 Écrire(ch,Long(ch),Pos("?",ch))`),
     ),
-  ).toEqual(["2, 😀 A", "ZAb, 3, -1"]);
+  ).toEqual(["2 😀 A", "ZAb 3 -1"]);
 });
 
 it("retains the original string indexing in Faculté", async () => {
@@ -89,7 +79,7 @@ it("handles conversions without truncating large integer strings", async () => {
 n ← Valeur("9007199254740993")
 Écrire(ConvCh(n+1),Valeur("-1.25"))`),
     ),
-  ).toEqual(["Vrai, Faux, Faux", "9007199254740994, -1.25"]);
+  ).toEqual(["Vrai Faux Faux", "9007199254740994 -1.25"]);
 });
 
 it("accepts modules after the main program, reference parameters and a range guard", async () => {
@@ -214,7 +204,7 @@ Début
  Écrire(ch,Fin_fichier(f))
  Fermer(f)
 Fin`;
-  expect(await execute(source)).toEqual(["bonjour, Faux", "fin, Vrai"]);
+  expect(await execute(source)).toEqual(["bonjour Faux", "fin Vrai"]);
   await expect(
     execute(
       source.replace(
@@ -257,7 +247,7 @@ Début
 Fin`,
     rows,
   ).source;
-  expect(await execute(source)).toEqual(["Nour, 7, Vrai"]);
+  expect(await execute(source)).toEqual(["Nour 7 Vrai"]);
   await expect(
     execute(source.replace("12 caractères", "2 caractères")),
   ).rejects.toThrow(/at most/);
@@ -294,8 +284,8 @@ it.each(["school", "university"] as const)(
   async (edition) => {
     expect(await execute(direct, edition)).toEqual([
       "2",
-      "9, Vrai",
-      "4, Faux",
+      "9 Vrai",
+      "4 Faux",
       "Vrai",
     ]);
   },
@@ -336,7 +326,7 @@ Début
   FinPour
   Écrire(Vrai XOR Faux, Vrai XOR Vrai) -- exclusive
 Fin.`),
-  ).toEqual(["XY", "9", "1", "Vrai, Faux"]);
+  ).toEqual(["XY", "9", "1", "Vrai Faux"]);
 });
 
 it("scopes global matrix bounds, local loop variables and the function result per call", async () => {
@@ -361,7 +351,7 @@ Début
   j ← 8
   Écrire(SommeLigne(1), SommeLigne(1), j)
 Fin`),
-  ).toEqual(["7, 7, 8"]);
+  ).toEqual(["7 7 8"]);
 });
 
 it("distinguishes explicit return from V2 result assignment and retains the V1 exit", async () => {
@@ -390,13 +380,7 @@ Début
  Écrire("A" < "a", "az" < "b")
  Écrire(Position("P","😀P"),Position("x","😀P"))
 Fin`),
-  ).toEqual([
-    "a, 97, A, b, `",
-    "b, 98, B, c, a",
-    "c, 99, C, d, b",
-    "Vrai, Vrai",
-    "2, 0",
-  ]);
+  ).toEqual(["a 97 A b `", "b 98 B c a", "c 99 C d b", "Vrai Vrai", "2 0"]);
 });
 
 it("edits the correct one-based range without changing legacy helpers", async () => {
@@ -410,7 +394,7 @@ Insert("!",ch,6)
 Convch(123,ch)
 Écrire(ch,Convch(123))`),
     ),
-  ).toEqual(["P, Pascal, 8, 7", "Turbo!", "123, 123"]);
+  ).toEqual(["P Pascal 8 7", "Turbo!", "123 123"]);
 });
 
 it("copies structure fields and compares their values including a field called Reel", async () => {
@@ -428,7 +412,7 @@ Début
  y.Reel ← 7
  Écrire(x.Reel, x # y)
 Fin`),
-  ).toEqual(["Vrai", "1, Vrai"]);
+  ).toEqual(["Vrai", "1 Vrai"]);
 });
 
 it("releases one heap cell and invalidates aliases without touching copied contents", async () => {
@@ -445,7 +429,7 @@ Début
  Écrire(p^,r^)
  Libérer(q)
  Écrire(q = Nil)`;
-  expect(await fac(program + "\nFin")).toEqual(["Sousse, Tunis", "Vrai"]);
+  expect(await fac(program + "\nFin")).toEqual(["Sousse Tunis", "Vrai"]);
   await expect(fac(program + "\nÉcrire(p^)\nFin")).rejects.toThrow(/released/);
   await expect(fac(program + "\nLibérer(p)\nFin")).rejects.toThrow(
     /live pointer/,
@@ -474,3 +458,14 @@ it("checks capacity after insertion", async () => {
     ),
   ).rejects.toThrow(/at most 2/);
 });
+it.each(["school", "university"] as const)(
+  "separates Écrire arguments with one space and preserves literal punctuation in %s",
+  async (edition) => {
+    expect(
+      await execute(
+        'Algorithme Exemple\nDébut\nÉcrire("A, B", 4, 7)\nÉcrire(9)\nFin',
+        edition,
+      ),
+    ).toEqual(["A, B 4 7", "9"]);
+  },
+);

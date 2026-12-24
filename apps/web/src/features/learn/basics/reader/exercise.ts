@@ -1,3 +1,5 @@
+import { stepRoute } from "../route.js";
+import { isPage } from "./curriculum.js";
 import { splitDeclarations } from "@algo/core";
 import { indentation } from "../../../../editor/indent.js";
 import { describeRunFailure } from "../../../../editor/text.js";
@@ -47,7 +49,7 @@ function inputs(q: Question, values: string[]) {
       .join("");
   if (q.code)
     return `<div class="book-editor"><div><label for="book-answer">Algorithme · V1</label>${q.code === "updates" || q.code === "set" || q.code === "body" ? '<button type="button" data-arrow>' + t("Insert ←", "Insérer ←") + "</button>" : ""}</div>
- <textarea id="book-answer" spellcheck="false" autocomplete="off" maxlength="600" autocapitalize="off" rows="${q.answer[0]!.includes("\n") ? 4 : 2}">${esc(values[0] ?? "")}</textarea></div>`;
+ <textarea id="book-answer" spellcheck="false" autocomplete="off" maxlength="600" autocapitalize="off" rows="${q.code === "decision" ? q.answer[0]!.split("\n").length : q.answer[0]!.includes("\n") ? 4 : 2}">${esc(values[0] ?? "")}</textarea></div>`;
   return (
     '<div class="' +
     (q.tdo ? "book-tdo" : "book-fields") +
@@ -64,11 +66,12 @@ function inputs(q: Question, values: string[]) {
 export function exercise(concept: Concept, state: Study) {
   const q = concept.questions[state.variant];
   const original = concept.questions[state.variant === 0 ? 1 : 0];
-  return `<form class="book-question" aria-labelledby="your-turn">
+  return `<form novalidate class="book-question" aria-labelledby="your-turn">
  ${state.revealed ? `<details class="book-solved" open><summary>${t("Previous solution", "Correction précédente")}</summary>${solution(original)}<p>${esc(local(original.why))}</p></details>` : ""}
  <h3 id="your-turn">${state.revealed ? t("Try a new example", "Essaie un autre exemple") : t("Your turn", "À toi de jouer")}</h3>
  <p>${esc(local(q.task))}</p>${q.sample ? listing(q.sample) : ""}
  ${inputs(q, state.values)}
+ ${q.code === "decision" ? '<label class="book-trial">' + t("Try n = ", "Essayer n = ") + '<input type="number" step="1" value="8" data-trial></label>' : ""}
  <div class="book-feedback" role="status"></div>
  <div class="book-actions"><button type="button" data-help></button>
  ${q.code && q.code !== "skeleton" ? '<button type="button" class="book-run">' + t("Run example", "Exécuter") + "</button>" : ""}
@@ -91,7 +94,7 @@ export function bindExercise(
   const hints = get(".book-help");
   const controls = [
     ...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-      "input,textarea",
+      "input:not([data-trial]),textarea",
     ),
   ];
   const editor = form.querySelector("textarea");
@@ -120,9 +123,9 @@ export function bindExercise(
         .slice(0, state.hints)
         .map((h) => "<p>" + esc(local(h)) + "</p>")
         .join("") +
-      (state.hints && c.reviewLesson
-        ? '<a class="read-link" href="#foundations/' +
-          c.reviewLesson +
+      (state.hints && c.reviewLesson && isPage(c.reviewLesson)
+        ? '<a class="read-link" href="' +
+          stepRoute(c.reviewLesson) +
           '">' +
           t("Revisit this lesson", "Revoir cette leçon") +
           " →</a>"
@@ -185,7 +188,14 @@ export function bindExercise(
         const version = revision;
         const { source } = snippet(q, editor.value);
         const variable = q.variable;
-        const input = q.code === "body" ? "3" : q.code === "split" ? "17" : "8";
+        const input =
+          q.code === "decision"
+            ? get<HTMLInputElement>("[data-trial]").value
+            : q.code === "body"
+              ? "3"
+              : q.code === "split"
+                ? "17"
+                : "8";
         const prefix = q.code === "write" ? variable + " ← 8\n" : "";
         const suffix = ["updates", "read", "set"].includes(q.code!)
           ? "\nÉcrire(" + variable + ")"
@@ -214,7 +224,7 @@ export function bindExercise(
           const label =
             q.code === "write"
               ? variable + " = 8 · "
-              : ["read", "body", "split"].includes(q.code!)
+              : ["read", "body", "split", "decision"].includes(q.code!)
                 ? t("Input ", "Entrée ") + input + " · "
                 : "";
           feedback.textContent =

@@ -15,13 +15,6 @@ import {
   normalizeOutput,
   type ProjectId,
 } from "../src/features/learn/basics/projects.js";
-import {
-  decisionRequest,
-  expected,
-  inputs,
-  type Challenge,
-} from "../src/features/learn/basics/decision-program.js";
-import { journal } from "../src/features/learn/journal.js";
 
 import { expect, it } from "vitest";
 import {
@@ -169,50 +162,14 @@ Début
 Fin`;
   expect(await execute(program, "", "school")).toBe(
     [
-      "3, 2, 3.4",
-      "Score, 24, 25",
-      "4, 4, 3, -3",
-      "66, C",
-      "6, 1, nan",
-      "bae, 3SI, 24, 25",
+      "3 2 3.4",
+      "Score 24 25",
+      "4 4 3 -3",
+      "66 C",
+      "6 1 nan",
+      "bae 3SI 24 25",
     ].join("\n"),
   );
-});
-
-async function classify(id: Challenge, conditions: string[], n: number) {
-  const request = decisionRequest(id, conditions, n);
-  const assembled = assembleDeclarations(request.source, request.declarations!);
-  expect(assembled.issue).toBeUndefined();
-  return (await execute(assembled.source, request.input, "school"))
-    .split("\n")
-    .at(-1);
-}
-it.each(["en", "fr"] as const)(
-  "runs the two conditional activities in %s with the course TDO",
-  async (language) => {
-    const original = journal.language;
-    try {
-      journal.language = language;
-      for (const id of ["parityCode", "signCode"] as const) {
-        const conditions =
-          id === "parityCode" ? ["n MOD 2 = 0"] : ["n < 0", "n > 0"];
-        for (const n of inputs(id)) {
-          expect(await classify(id, conditions, n)).toBe(
-            n + ", " + expected(id, n),
-          );
-        }
-      }
-    } finally {
-      journal.language = original;
-    }
-  },
-);
-it("exposes incorrect answers for division and inclusive sign checks", async () => {
-  expect(await classify("parityCode", ["n DIV 2 = 0"], 8)).toBe("8, Odd");
-  expect(await classify("signCode", ["n < 0", "n >= 0"], 0)).toBe(
-    "0, Positive",
-  );
-  expect(await classify("signCode", ["n < 0", "n > 0"], 0)).toBe("0, Zero");
 });
 
 it("traces the divisor sum on paper for 5 and 6", () => {
@@ -222,9 +179,9 @@ it("traces the divisor sum on paper for 5 and 6", () => {
   expect(validateDemo("stopTest", "-1\n0\n2")).toBeUndefined();
 });
 it.each([
-  ["perfect", "5", "5, not perfect"],
-  ["perfect", "6", "6, perfect"],
-  ["perfect", "28", "28, perfect"],
+  ["perfect", "5", "5 not perfect"],
+  ["perfect", "6", "6 perfect"],
+  ["perfect", "28", "28 perfect"],
   ["stopTest", "-2\n0\n9\n10", "9"],
   ["stopTest", "2", "2"],
   ["clean", "a  b c", "abc"],

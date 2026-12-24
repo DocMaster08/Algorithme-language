@@ -134,14 +134,14 @@ const output = (name: string, word: string) =>
         word +
         " and its value. For 8 the line should be " +
         word +
-        ", 8.",
+        " 8.",
       "L’entier " +
         name +
         " peut changer. Écris une instruction qui affiche le texte " +
         word +
         " puis sa valeur. Pour 8, la ligne doit être " +
         word +
-        ", 8.",
+        " 8.",
     ],
     'Écrire("' + word + '", ' + name + ")",
     [
@@ -403,14 +403,14 @@ export const instructions = {
             ["Explanation", "Explication"],
           ],
           [
-            "Billets, 4",
+            "Billets 4",
             ["Two arguments on one line", "Deux arguments sur une ligne"],
           ],
           ["12", ["The total price", "Le prix total"]],
         ),
         note(
-          "Our interpreter separates arguments with a comma and a space. Use two Écrire instructions for two lines. Printing quantite * 3 leaves quantite equal to 4.",
-          "L’interpréteur sépare les arguments par une virgule et une espace. Utilise deux instructions Écrire pour deux lignes. Afficher quantite * 3 laisse quantite égale à 4.",
+          "Commas separate arguments in the code. The output puts one space between values. Use two Écrire instructions for two lines. Printing quantite * 3 leaves quantite equal to 4.",
+          "Dans le code, une virgule sépare les arguments. À l’affichage, une seule espace sépare les valeurs. Utilise deux instructions Écrire pour deux lignes. Afficher quantite * 3 laisse quantite égale à 4.",
         ),
       ],
       [

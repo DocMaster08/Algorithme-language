@@ -5,7 +5,7 @@ export const lessonFor = (id: StepId) =>
   lessons.find((l) => l.steps.includes(id))!;
 export const stepRoute = (id: StepId) =>
   isPage(id)
-    ? "#foundations/" + id
+    ? (chapterFor(id).number === 1 ? "#foundations/" : "#conditions/") + id
     : "#" +
       (chapterFor(id).track !== "course" && !isProject(id)
         ? chapterFor(id).track

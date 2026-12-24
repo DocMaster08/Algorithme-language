@@ -404,6 +404,7 @@
   display: block;
   margin-bottom: 5px;
 }
+.book-trial input,
 .book-question input[type="text"],
 .book-question textarea {
   width: 100%;
@@ -583,15 +584,28 @@
 .book-question .book-scroll td input {
   max-width: 140px;
 }
-#duration-help .book-text .book-code {
+#project-help .book-text .book-code {
   font-size: 15px;
 }
-#duration-help details {
+#project-help details {
   padding-top: 6px;
 }
-#duration-help details summary {
+#project-help details summary {
   color: var(--teal);
 }
-#duration-help details[open] summary {
+#project-help details[open] summary {
   margin-bottom: 8px;
+}
+
+.book-trial {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+.book-question .book-trial input {
+  width: 7em;
+}
+.book-overview + .book-overview {
+  margin-top: 16px;
 }
