@@ -24,7 +24,7 @@ import {
   snippet,
 } from "../src/features/learn/basics/reader/check.js";
 
-it.each(["loopReview", "arrayReview", "moduleReview"] as const)(
+it.each(["loopReview", "arrayReview", "sortReview","moduleReview"] as const)(
   "keeps %s independent and tests both variants in the school editor",
   async (id) => {
     const p = loadProgress();
@@ -33,7 +33,7 @@ it.each(["loopReview", "arrayReview", "moduleReview"] as const)(
     expect(chapter.steps).toHaveLength(7);
     expect(pages[id].concepts).toHaveLength(10);
     expect(stepRoute(id)).toBe(
-      "#" + ["loops", "arrays", "modules"][chapter.number - 3] + "/" + id,
+      "#" + ["loops","arrays","modules","sorting","search","arithmetic","records","files"][chapter.number - 3] + "/" + id,
     );
     for (let i = 0; i < 9; i++) advanceStudy(p, id, true);
     expect(Object.keys(p.attempts)).toEqual([id]);
@@ -104,3 +104,10 @@ it("rejects shortcuts even when a supplied frame already contains the requested 
   const teams = pages.teams.concepts[1]!.questions[0];
   expect(checkAnswer(teams, ["Retourner 10"])?.message[0]).toContain("Fact");
 });
+
+it("grades the orderFive worked solution and retry",async()=>{
+ const base=solutions.orderFive.replace("Début","var\nT: Tableau[0..4] de entier\ni,p,x: entier\nDébut")
+ const retry=base.replace("> T[i+1]","< T[i+1]")
+ expect(await assess("project","orderFive",base,projectCases.orderFive,"school")).toEqual([])
+ expect(await assess("project","orderFive",retry,followUp("orderFive")!.tests,"school")).toEqual([])
+})

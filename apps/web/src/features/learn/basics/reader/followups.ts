@@ -5,7 +5,7 @@ import { listing, esc } from "./blocks.js";
 import { ticketHelp, ticketRetryCases } from "./ticket.js";
 import { durationHelp, durationRetryCases } from "./duration.js";
 import { fact } from "./routines.js";
-interface FollowUp {
+export interface FollowUp {
   title: Text;
   prompt: Text;
   tests: [string, string][];
@@ -18,8 +18,8 @@ interface Worked {
   hint: Text;
   retryHints: [Text, Text];
 }
-const assisted =
-  (id: "tally" | "reverseWeek" | "factorialSum", example: Worked) =>
+export const assisted =
+  (id: ProjectId, example: Worked) =>
   (retry: boolean, passed: boolean) => {
     const [first, second] = retry
       ? example.retryHints
@@ -30,7 +30,7 @@ const assisted =
  ${!passed && !retry ? `<p>${t("Your draft will be saved. After viewing this solution you must solve a different problem for credit.", "Ton brouillon sera conservé. Après la correction, résous un autre problème pour valider le projet.")}</p><button class="plain" type="button" id="project-solution">${t("Show solution and try another", "Voir la solution et réessayer")}</button>` : ""}</details></details>
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
-export const solutions = {
+export const solutions = { orderFive: "Algorithme Scores\nDébut\n    Pour i de 0 à 4 Faire\n        Lire(T[i])\n    Fin Pour\n    Pour p de 1 à 4 Faire\n        Pour i de 0 à 3 Faire\n            Si T[i] > T[i+1] Alors\n                x ← T[i]\n                T[i] ← T[i+1]\n                T[i+1] ← x\n            Fin Si\n        Fin Pour\n    Fin Pour\n    Pour i de 0 à 4 Faire\n        Écrire(T[i])\n    Fin Pour\nFin",
   tally: `Algorithme Mesures
 Début
     Lire(n)
@@ -61,7 +61,7 @@ Début
     Écrire(Fact(a) + Fact(b))
 Fin`,
 };
-const followups: Partial<Record<ProjectId, FollowUp>> = {
+const followups: Partial<Record<ProjectId, FollowUp>> = { orderFive: {title:["Highest first","Du plus grand au plus petit"],prompt:["Read five integers, one per line. Sort by bubbles or selection in descending order and print every score on its own line, including ties.","Lis cinq entiers, un par ligne. Trie par bulles ou sélection dans l’ordre décroissant et affiche chaque note sur sa ligne, doublons compris."], tests:[["3\n8\n3\n6\n2","8\n6\n3\n3\n2"],["1\n2\n3\n4\n5","5\n4\n3\n2\n1"],["0\n0\n0\n0\n0","0\n0\n0\n0\n0"],["9\n7\n6\n3\n1","9\n7\n6\n3\n1"]],help:assisted("orderFive",{source:solutions.orderFive,declarations:["TDO · T holds five integers. Declare i, p and x as integers.","TDO · T est un tableau de 5 entiers. Déclare i, p et x entiers."],explanation:["Four passes suffice for five values. Print after sorting so the first score can move all the way to the end.","Quatre passages suffisent pour cinq valeurs. Affiche après le tri pour laisser la première note atteindre la fin."],hint:["Keep a temporary copy before swapping.","Garde une copie temporaire avant de permuter."],retryHints:[["Try the pair 2, 7.","Essaie la paire 2, 7."],["Swap when the left value is smaller, or select a maximum.","Permute si la valeur gauche est plus petite ou sélectionne un maximum."]]})},
   duration: {
     title: ["From hours to days", "Des heures aux jours"],
     prompt: [

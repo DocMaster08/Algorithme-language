@@ -6,7 +6,7 @@ export const lessonFor = (id: StepId) =>
 export const stepRoute = (id: StepId) =>
   isPage(id)
     ? "#" +
-      ["", "foundations", "conditions", "loops", "arrays", "modules"][
+      ["", "foundations", "conditions", "loops", "arrays", "modules","sorting","search","arithmetic","records","files"][
         chapterFor(id).number
       ] +
       "/" +

@@ -3,7 +3,6 @@ import type { ReadingId } from "./readings.js";
 import type { Text } from "../course.js";
 import type { Lesson, StepId } from "./course.js";
 import { missionSteps, type Mission } from "./mission.js";
-import { sorting } from "./sorting.js";
 import { searching } from "./searching.js";
 
 import { arithmetic } from "./arithmetic.js";
@@ -12,12 +11,10 @@ import { files } from "./files.js";
 export const arithmeticSteps = missionSteps(arithmetic);
 export const recordSteps = missionSteps(records);
 export const fileSteps = missionSteps(files);
-export const sortSteps = missionSteps(sorting);
 export const searchSteps = missionSteps(searching);
 export const unitSteps = missionSteps(units);
 const missions = {
   ...units,
-  ...sorting,
   ...searching,
   ...arithmetic,
   ...records,
@@ -39,35 +36,6 @@ function lesson(
 ): Lesson {
   return { id, title, goal, steps };
 }
-export const sortLessons = [
-  lesson(
-    "ordering",
-    ["Ascending order", "L’ordre croissant"],
-    [
-      "Arrange the bars from smallest to largest.",
-      "Range les barres de la plus petite à la plus grande.",
-    ],
-    ["rising"],
-  ),
-  lesson(
-    "bubbles",
-    ["Bubble sort", "Le tri à bulles"],
-    [
-      "Compare neighbors and recognize a clean pass.",
-      "Compare les voisins et repère un passage sans permutation.",
-    ],
-    ["neighbors", "sortPlan", "stopBubble", "swapMemory"],
-  ),
-  lesson(
-    "selection",
-    ["Selection sort", "Le tri par sélection"],
-    [
-      "Find each minimum and race the two sorts.",
-      "Cherche chaque minimum et compare les deux tris.",
-    ],
-    ["lockMinimum", "trackMinimum", "sortRace"],
-  ),
-];
 export const searchLessons = [
   lesson(
     "sequential",

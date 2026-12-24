@@ -11,42 +11,6 @@ function reading(question: Text, explanation: Text, example: Text) {
 export const readings = {
   ...unitReadings,
   ...pageReadings,
-  ordering: reading(
-    ["What counts as sorted?", "Quand un tableau est-il trié ?"],
-    [
-      "In ascending order, each value is at least as large as its left neighbor. Equal values can sit side by side. Sorting moves values without adding or losing any.",
-      "Dans l’ordre croissant, chaque valeur est supérieure ou égale à sa voisine de gauche. Deux valeurs égales peuvent se suivre. Le tri déplace les valeurs sans en ajouter ni en perdre.",
-    ],
-    [
-      "Sorting [4, 2, 4, 1] gives [1, 2, 4, 4]. Both copies of 4 are still there.",
-      "En triant [4, 2, 4, 1], on obtient [1, 2, 4, 4]. On retrouve bien les deux 4.",
-    ],
-  ),
-  bubbles: reading(
-    [
-      "How far can one value travel in a pass?",
-      "Jusqu’où une valeur peut-elle aller en un passage ?",
-    ],
-    [
-      "Bubble sort compares neighbors from left to right. When the left value is larger, swap them. The largest value reaches the right end in one pass. A full pass with no swaps proves the row is sorted.",
-      "Le tri à bulles compare les voisins de gauche à droite. Si la valeur de gauche est plus grande, on les permute. En un passage, le maximum arrive à droite. Un passage complet sans permutation prouve que le tableau est trié.",
-    ],
-    [
-      "[3, 1, 2] → [1, 3, 2] → [1, 2, 3]. The 3 moves twice. The next pass confirms the order.",
-      "[3, 1, 2] → [1, 3, 2] → [1, 2, 3]. Le 3 avance deux fois. Le passage suivant confirme l’ordre.",
-    ],
-  ),
-  selection: reading(
-    ["Why remember an index?", "Pourquoi retenir un indice ?"],
-    [
-      "Selection sort fills one position per pass. Scan the unsorted part, keeping the index of its smallest value in posmin. Once the scan ends, swap that value into the first free position if needed.",
-      "Le tri par sélection fixe une position par passage. On parcourt la partie non triée et on garde dans posmin l’indice du minimum rencontré. À la fin du parcours, une permutation suffit pour le placer au début de cette partie si nécessaire.",
-    ],
-    [
-      "In [8, 5, 7], posmin changes from 0 to 1. The minimum is T[1] = 5. After the swap we have [5, 8, 7].",
-      "Dans [8, 5, 7], posmin passe de 0 à 1. Le minimum vaut T[1] = 5. Après la permutation, on a [5, 8, 7].",
-    ],
-  ),
   sequential: reading(
     ["When can a search stop?", "Quand arrêter la recherche ?"],
     [

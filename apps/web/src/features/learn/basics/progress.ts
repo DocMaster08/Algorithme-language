@@ -65,9 +65,11 @@ export function loadProgress(track: Track = "course"): Progress {
         entry.position > lengthOf(id)
       )
         continue;
+      // Retired click-through steps used some of the simulator IDs. Preserve their data, not their scores.
+      const legacy=isPage(id)&&chapterFor(id).number>=6&&!entry.study&&(entry.lab||entry.example||entry.mistake!==undefined);
       const attempt: Attempt = {
-        position: entry.position,
-        completed: entry.completed === true || entry.position === lengthOf(id),
+        position: legacy?0:entry.position,
+        completed: !legacy&&(entry.completed === true || entry.position === lengthOf(id)),
       };
       if (
         Number.isInteger(entry.mistake) &&

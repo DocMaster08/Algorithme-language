@@ -1,3 +1,5 @@
+import {hasExample} from "../course-examples.js";
+import {mountExample} from "../examples-view.js";
 import { mountLab } from "../method-lab.js";
 import { demoForm, bindDemo } from "../loops.js";
 import { priceView, mountPrices } from "../price-program.js";
@@ -26,7 +28,9 @@ export function extraPractice(
       : id === "productTotal"
         ? "matrixProgram"
         : undefined;
-  if (!demo && !grid && id !== "teams") return;
+ const name:string=id;
+const method=name==="sortRace"||name==="searchRace"?name:name==="teams"?"combine":undefined;
+  if (!demo && !grid && !method && !hasExample(name)) return;
   const box = document.createElement("details");
   box.className = "book-lab";
   box.innerHTML =
@@ -55,7 +59,7 @@ export function extraPractice(
         mountPrices(lab, grid, attempt, signal, save);
       } else {
         lab.className = "method-lab";
-        mountLab(lab, "combine", attempt, signal, save);
+        if(method)mountLab(lab, method, attempt, signal, save);else if(hasExample(name))mountExample(lab,name,attempt,signal,save);
       }
     },
     { signal },

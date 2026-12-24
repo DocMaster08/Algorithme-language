@@ -8,9 +8,7 @@ import {
   arithmeticLessons,
   recordLessons,
   fileLessons,
-  sortSteps,
   searchSteps,
-  sortLessons,
   searchLessons,
 } from "./chapters.js";
 import { projectSteps, type ProjectId } from "./projects.js";
@@ -19,7 +17,7 @@ import {
   decisionIds,
   loopIds,
   arrayIds,
-  moduleIds,
+  moduleIds, sortIds,
   pageSteps,
   pages,
 } from "./reader/curriculum.js";
@@ -46,7 +44,7 @@ export const steps = {
   reverseWeek: projectSteps.reverseWeek,
   ...pageSteps(moduleIds),
   factorialSum: projectSteps.factorialSum,
-  ...sortSteps,
+  ...pageSteps(sortIds),
   orderFive: projectSteps.orderFive,
   ...searchSteps,
   firstMatch: projectSteps.firstMatch,
@@ -141,7 +139,7 @@ export const chapters = [
   chapter(
     6,
     ["Sorting algorithms", "Les algorithmes de tri"],
-    [...sortLessons, project("orderFive")],
+    readerLessons(sortIds,"orderFive"),
   ),
   chapter(
     7,

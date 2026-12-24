@@ -314,7 +314,7 @@ function lessonView(id: StepId) {
       }
     };
   }
-  if (done && (id === "sortRace" || id === "searchRace")) {
+  if (done && id === "searchRace") {
     running = new AbortController();
     mountLab(
       root.querySelector(".method-lab")!,

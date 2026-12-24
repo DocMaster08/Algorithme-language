@@ -78,9 +78,7 @@ it("offers every step exactly once, in course order, with both translations", ()
     "teams",
     "moduleReview",
     "project",
-    "ordering",
-    "bubbles",
-    "selection",
+    "orderRule", "exchange", "bubblePass", "cleanPass", "sortRace", "sortReview",
     "project",
     "sequential",
     "binary",
@@ -145,9 +143,9 @@ it("continues after the new chapter, with distinct chapter recaps and stable URL
   expect(second!.steps).toHaveLength(8);
   expect(
     new Set(path.filter((k) => chapterFor(k).track === "course")).size,
-  ).toBe(94);
+  ).toBe(92);
   expect(new Set(path.filter((k) => chapterFor(k).track !== "fac")).size).toBe(
-    136,
+    134,
   );
   expect(chapterFor("skillsReview")).toBe(first);
   expect(chapterFor("boundaries")).toBe(second);
@@ -271,7 +269,7 @@ it("continues a complete four-chapter journal and saves a half-finished search",
   progress.attempts.halve = attempt;
   progress.last = "halve";
   progress.attempts.sortRace = {
-    position: 1,
+    position: 2,
     completed: true,
     lab: ["8 2 6 1 4", ""],
   };
