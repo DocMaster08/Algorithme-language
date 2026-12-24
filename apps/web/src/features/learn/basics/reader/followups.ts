@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  areaEstimate:
+    "Algorithme Aire\nDébut\n    Lire(n)\n    h ← 2/n\n    s ← 0\n    Pour i de 0 à n-1 Faire\n        x ← i*h\n        y ← (i+1)*h\n        u ← 1/(1+x*x)\n        v ← 1/(1+y*y)\n        s ← s+h*(u+v)/2\n    Fin Pour\n    Écrire(Arrondi(1000*s))\nFin",
   toBinary:
     'Algorithme Binaire\nDébut\n    Lire(n)\n    ch ← ""\n    Répéter\n        ch ← ConvCh(n MOD 2)+ch\n        n ← n DIV 2\n    Jusqu\'à n = 0\n    Écrire(ch)\nFin',
   fiboTerm:
@@ -83,6 +85,45 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  areaEstimate: {
+    title: ["A shorter interval", "Un intervalle plus court"],
+    prompt: [
+      "Read n from 1 to 100. Use n equal trapezoids to approximate the area under f(x) = 1/(1+x²) on [0,1]. Print only the area multiplied by 1000 and rounded with Arrondi.",
+      "Lis n de 1 à 100. Utilise n trapèzes de même largeur pour approcher l’aire sous f(x) = 1/(1+x²) sur [0,1]. Affiche seulement l’aire multipliée par 1000 et arrondie avec Arrondi.",
+    ],
+    tests: [
+      ["1", "750"],
+      ["2", "775"],
+      ["4", "783"],
+      ["10", "785"],
+      ["100", "785"],
+    ],
+    help: assisted("areaEstimate", {
+      source: solutions.areaEstimate,
+      declarations: [
+        "TDO · Declare n and i as Entier. Declare h, s, x, y, u and v as Réel.",
+        "TDO · Déclare n et i de type Entier. Déclare h, s, x, y, u et v de type Réel.",
+      ],
+      explanation: [
+        "Each strip joins the two endpoint heights. Its width times their mean is its area. Scale the final sum by 1000 before rounding.",
+        "Chaque bande relie les deux hauteurs aux extrémités. Sa largeur multipliée par leur moyenne donne son aire. Multiplie la somme finale par 1000 avant l’arrondi.",
+      ],
+      hint: [
+        "For n = 1 use both heights 1 and 0.2.",
+        "Pour n = 1 utilise les deux hauteurs 1 et 0.2.",
+      ],
+      retryHints: [
+        [
+          "Recalculate the width from the new endpoints.",
+          "Recalcule la largeur avec les nouvelles bornes.",
+        ],
+        [
+          "The rightmost sample is now 1.",
+          "La dernière abscisse vaut maintenant 1.",
+        ],
+      ],
+    }),
+  },
   toBinary: {
     title: ["Octal display", "Affichage octal"],
     prompt: [

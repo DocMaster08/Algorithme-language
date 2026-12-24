@@ -84,7 +84,7 @@ const factorFile = topic(
   a.factorFile,
   [
     code(
-      'Ouvrir("decomp.txt", F, "w")\nÉcrire_nl(F,ConvCh(p)+" "+ConvCh(q))\nPour i de p à q Faire\n    Écrire_nl(F,ConvCh(i)+"="+Facteurs(i))\nFin Pour\nFermer(F)',
+      'Ouvrir("decomp.txt", F, "w")\nÉcrire_nl(F,ConvCh(p)+" "+ConvCh(q))\nPour i de p à q Faire\n    ligne ← ConvCh(i)+"="+Facteurs(i)\n    Écrire_nl(F,ligne)\n    Écrire(ligne)\nFin Pour\nFermer(F)',
     ),
   ],
   ["Start with divisor 2.", "Commence avec le diviseur 2."],

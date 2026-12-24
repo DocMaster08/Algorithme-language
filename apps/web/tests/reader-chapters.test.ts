@@ -38,6 +38,7 @@ it.each([
   "recursionReview",
   "sequenceReview",
   "numberReview",
+  "approximationReview",
   "moduleReview",
 ] as const)(
   "keeps %s independent and tests both variants in the school editor",
@@ -429,6 +430,32 @@ it("grades the toBinary worked solution and retry", async () => {
       "toBinary",
       retry,
       followUp("toBinary")!.tests,
+      "school",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the areaEstimate worked solution and retry", async () => {
+  const base = solutions.areaEstimate.replace(
+    "Début",
+    "var\ni,n: entier\nh,s,x,y,u,v: réel\nDébut",
+  );
+  const retry = base.replace("h ← 2/n", "h ← 1/n");
+  expect(
+    await assess(
+      "project",
+      "areaEstimate",
+      base,
+      projectCases.areaEstimate,
+      "school",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "areaEstimate",
+      retry,
+      followUp("areaEstimate")!.tests,
       "school",
     ),
   ).toEqual([]);
