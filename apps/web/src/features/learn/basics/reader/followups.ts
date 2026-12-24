@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  toBinary:
+    'Algorithme Binaire\nDébut\n    Lire(n)\n    ch ← ""\n    Répéter\n        ch ← ConvCh(n MOD 2)+ch\n        n ← n DIV 2\n    Jusqu\'à n = 0\n    Écrire(ch)\nFin',
   fiboTerm:
     "Algorithme Suite\nDébut\n    Lire(n)\n    a ← 1\n    b ← 1\n    Pour i de 3 à n Faire\n        c ← a+b\n        a ← b\n        b ← c\n    Fin Pour\n    Écrire(b)\nFin",
   recursiveSum:
@@ -81,6 +83,43 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  toBinary: {
+    title: ["Octal display", "Affichage octal"],
+    prompt: [
+      "Read an integer from 0 to 65535. Print its octal digits without leading zeros using successive divisions. For zero print 0.",
+      "Lis un entier de 0 à 65535. Affiche ses chiffres octaux sans zéros initiaux par divisions successives. Pour zéro affiche 0.",
+    ],
+    tests: [
+      ["0", "0"],
+      ["7", "7"],
+      ["8", "10"],
+      ["31", "37"],
+      ["65", "101"],
+      ["65535", "177777"],
+    ],
+    help: assisted("toBinary", {
+      source: solutions.toBinary,
+      declarations: [
+        "TDO · Declare n as Entier and ch as Chaîne.",
+        "TDO · Déclare n de type Entier et ch de type Chaîne.",
+      ],
+      explanation: [
+        "Prepending each bit reverses the order of extraction. Répéter handles zero in one pass.",
+        "Chaque bit placé en tête inverse l’ordre d’extraction. Répéter traite zéro en un tour.",
+      ],
+      hint: [
+        "Use the quotient as the new value of n.",
+        "Utilise le quotient comme nouvelle valeur de n.",
+      ],
+      retryHints: [
+        ["Octal digits run from 0 to 7.", "Les chiffres octaux vont de 0 à 7."],
+        [
+          "Use the same base for DIV and MOD.",
+          "Utilise la même base pour DIV et MOD.",
+        ],
+      ],
+    }),
+  },
   fiboTerm: {
     title: ["A different starting pair", "Un autre couple de départ"],
     prompt: [

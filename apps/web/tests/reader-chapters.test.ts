@@ -37,6 +37,7 @@ it.each([
   "bacSortReview",
   "recursionReview",
   "sequenceReview",
+  "numberReview",
   "moduleReview",
 ] as const)(
   "keeps %s independent and tests both variants in the school editor",
@@ -408,6 +409,26 @@ it("grades the fiboTerm worked solution and retry", async () => {
       "fiboTerm",
       retry,
       followUp("fiboTerm")!.tests,
+      "school",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the toBinary worked solution and retry", async () => {
+  const base = solutions.toBinary.replace(
+    "Début",
+    "var\nn: entier\nch: chaîne\nDébut",
+  );
+  const retry = base.replace("MOD 2", "MOD 8").replace("DIV 2", "DIV 8");
+  expect(
+    await assess("project", "toBinary", base, projectCases.toBinary, "school"),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "toBinary",
+      retry,
+      followUp("toBinary")!.tests,
       "school",
     ),
   ).toEqual([]);

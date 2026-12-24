@@ -17,7 +17,7 @@ export function topic(
     topic,
     reading.question,
     skill(
-      title,
+      title[0] === title[1] ? reading.question : title,
       reading.explanation,
       [note(...reading.example), ...blocks],
       first,
