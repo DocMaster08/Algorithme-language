@@ -168,6 +168,13 @@ const projects: Record<ProjectId, Criterion[]> = {
   ],
   facPrint: [
     linked,
+    {
+      label: [
+        "Release every queue cell, including pending jobs",
+        "Libérer toutes les cellules, y compris celles des tâches restantes",
+      ],
+      pass: (runs) => runs.every((r) => r.allocations === r.releases),
+    },
     some(
       "Enqueue the jobs in linked cells",
       "Enfiler les tâches dans des cellules chaînées",

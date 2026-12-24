@@ -93,8 +93,8 @@ export const projectSteps = {
   facPrint: project(
     ["Printer spooler", "File d’impression"],
     [
-      "Read n (1–20), then n integer commands, one per line. A positive number adds that job to a linked queue. For each 0 remove and print the oldest job on its own line, or print −1 if empty. Leave pending jobs unprinted.",
-      "Lis n (1–20) puis n commandes entières, une par ligne. Un entier positif ajoute cette tâche à une file chaînée. Pour chaque 0 retire et affiche la tâche la plus ancienne sur sa propre ligne, ou affiche −1 si la file est vide. N’affiche pas les tâches restantes.",
+      "Read n (1–20), then n integer commands, one per line. A positive number adds that job to a linked queue. For each 0 remove and print the oldest job on its own line, or print −1 if empty. Free every cell, including any pending jobs, without printing those jobs.",
+      "Lis n (1–20) puis n commandes entières, une par ligne. Un entier positif ajoute cette tâche à une file chaînée. Pour chaque 0 retire et affiche la tâche la plus ancienne sur sa propre ligne, ou affiche −1 si la file est vide. Libère toutes les cellules, y compris celles des tâches restantes, sans afficher ces tâches.",
     ],
     [
       "Insert at Queue and remove at Tete. When the last job leaves, reset both pointers to Nil.",

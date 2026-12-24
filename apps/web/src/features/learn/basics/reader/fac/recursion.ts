@@ -37,7 +37,7 @@ const facFrames = topic(
     (v) => {
       const k = v + 2;
       return v2(
-        "←",
+        "recursiveSum",
         [
           `Complete the recursive case of S(n)=${k}×n+S(n−1) by assigning to S.`,
           `Complète le cas récursif de S(n)=${k}×n+S(n−1) par affectation à S.`,

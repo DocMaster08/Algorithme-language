@@ -241,6 +241,12 @@ Début
       FinSi
     FinSi
   FinPour
+  TantQue f.Tete # Nil Faire
+    p ← f.Tete
+    f.Tete ← p^.Suiv
+    Libérer(p)
+  FinTQ
+  f.Queue ← Nil
 Fin`,
 } satisfies Record<Extract<ProjectId, `fac${string}`>, string>;
 it.each(Object.keys(solutions) as (keyof typeof solutions)[])(
@@ -259,3 +265,16 @@ it.each(Object.keys(solutions) as (keyof typeof solutions)[])(
       expect(await execute(solutions[id], input)).toBe(output);
   },
 );
+
+it("rejects a spooler that prints correctly but leaks pending jobs", async () => {
+  const leaked = solutions.facPrint.split("  TantQue f.Tete")[0] + "Fin";
+  expect(
+    await assess(
+      "project",
+      "facPrint",
+      leaked,
+      projectCases.facPrint,
+      "university",
+    ),
+  ).toEqual(["Release every queue cell, including pending jobs"]);
+});

@@ -40,7 +40,7 @@ const facAlias = topic(
     (v) => {
       const k = v + 2;
       return v2(
-        "←",
+        "writeThroughQ",
         [
           `Increase the shared integer by ${k} using q^.`,
           `Augmente l’entier partagé de ${k} via q^.`,

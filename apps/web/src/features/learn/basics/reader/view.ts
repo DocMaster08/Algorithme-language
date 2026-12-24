@@ -2,8 +2,8 @@ import { extraPractice } from "./labs.js";
 import { t, local } from "../../journal.js";
 import { chapterFor, type Chapter, steps, type StepId } from "../course.js";
 import { stepRoute } from "../route.js";
-import { saveProgress, type Progress } from "../progress.js";
-import { isReview, isPage, pages, type PageId } from "./curriculum.js";
+import { creditReview, saveProgress, type Progress } from "../progress.js";
+import { isReview, pages, type PageId } from "./curriculum.js";
 import { explanation, esc, listing } from "./blocks.js";
 import { bindExercise, exercise, startStudy } from "./exercise.js";
 
@@ -72,29 +72,22 @@ export function recapLesson() {
 
 export function advanceStudy(progress: Progress, id: PageId, pass: boolean) {
   const a = progress.attempts[id]!;
+  if (a.position >= pages[id].concepts.length) return;
+  const tested = a.study?.tested;
   if (!pass) {
+    if (a.study?.revealed) return;
     a.study = {
-      ...startStudy(),
-      variant: a.study?.variant === 1 ? 0 : 1,
+      ...startStudy(tested),
+      variant: 1,
       revealed: true,
     };
     return;
   }
   a.position++;
-  a.study = startStudy();
+  a.study = startStudy(tested);
   if (a.position === pages[id].concepts.length) {
     a.completed = true;
-    if (isReview(id)) {
-      for (const key of chapterFor(id).steps) {
-        if (!isPage(key)) continue;
-        if (progress.attempts[key]?.completed) continue;
-        progress.attempts[key] = {
-          position: pages[key].concepts.length,
-          completed: true,
-          study: { ...startStudy(), tested: true },
-        };
-      }
-    }
+    creditReview(progress, id);
   }
 }
 
@@ -155,6 +148,7 @@ export function renderPage(
         signal,
         save,
         (pass) => {
+          if (attempt.study !== state || signal.aborted) return;
           advanceStudy(progress, id, pass);
           save();
           draw(pass ? local(current.questions[state.variant].why) : "", true);
@@ -163,12 +157,21 @@ export function renderPage(
     else
       root.querySelector<HTMLButtonElement>("[data-again]")!.onclick = () => {
         attempt.position = 0;
-        attempt.study = startStudy();
+        attempt.study = startStudy(state.tested);
         save();
         draw();
         root.querySelector("h1")!.scrollIntoView({ block: "start" });
       };
-    if (!current)
+    if (current && state.tested) {
+      const optional = document.createElement("div");
+      optional.className = "book-end";
+      optional.textContent = t(
+        "Passed in the review. Your saved practice is optional.",
+        "Validé au bilan. Tes exercices enregistrés restent facultatifs.",
+      );
+      root.querySelector(".book-current")!.append(optional);
+    }
+    if (!current || state.tested)
       extraPractice(
         id,
         root.querySelector<HTMLElement>(".book-end")!,

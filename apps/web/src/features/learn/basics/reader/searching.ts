@@ -195,8 +195,12 @@ const sortedInput = unit(
           "Peut-on appliquer la recherche dichotomique croissante à chaque tableau ? Écris Vrai ou Faux.",
         ],
         "T",
-        ["1  " + (v + 1) + "  4", "3  " + v + "  5", "2  2  " + v],
-        ["Vrai", v === 3 ? "Vrai" : "Faux", v >= 2 ? "Vrai" : "Faux"],
+        [
+          "1  " + (v + 1) + "  4",
+          "3  " + v + "  5",
+          "2  2  " + (v === 1 ? 2 : v),
+        ],
+        ["Vrai", v === 3 ? "Vrai" : "Faux", v >= 1 ? "Vrai" : "Faux"],
         [
           "No adjacent value may decrease.",
           "Aucune valeur ne doit diminuer par rapport à la précédente.",
@@ -278,6 +282,39 @@ const narrowRange = unit(
     ["Which index was just tested?", "Quel indice vient d’être testé ?"],
     ["Step past it by one.", "Dépasse-le d’une case."],
     (v) => {
+      if (v >= 2) {
+        const right = v === 2;
+        const bound = right ? "bas" : "haut";
+        return practice(
+          "←",
+          [
+            right
+              ? "Only T[4] = 7 and T[5] = 12 remain. For x = 12, bas ← centre repeats the same comparison. Repair the update to bas using centre for any such pair."
+              : "Only T[6] = 8 and T[7] = 13 remain. For x = 5, haut ← centre keeps a rejected cell. Repair the update to haut using centre for any such pair.",
+            right
+              ? "Il reste T[4] = 7 et T[5] = 12. Pour x = 12, bas ← centre répète la même comparaison. Corrige la mise à jour de bas à partir de centre pour toute paire de ce type."
+              : "Il reste T[6] = 8 et T[7] = 13. Pour x = 5, haut ← centre garde une case éliminée. Corrige la mise à jour de haut à partir de centre pour toute paire de ce type.",
+          ],
+          ints(
+            "bas,haut,centre",
+            "Lire(bas)\nhaut ← bas + 1\ncentre ← (bas + haut) DIV 2\n□\nÉcrire(bas)\nÉcrire(haut)",
+          ),
+          bound + " ← centre " + (right ? "+" : "-") + " 1",
+          [right ? 4 : 6, 0, 9].map((d) => [
+            String(d),
+            right ? d + 1 + "\n" + (d + 1) : d + "\n" + (d - 1),
+          ]),
+          right
+            ? [
+                "Skip the tested left cell. Only the right cell remains.",
+                "Écarte la case gauche déjà testée. Seule la case droite reste.",
+              ]
+            : [
+                "Both values exceed the target. Moving haut below bas ends the search.",
+                "Les deux valeurs dépassent la cible. Quand haut passe sous bas, la recherche se termine.",
+              ],
+        );
+      }
       const lower = v % 2 === 0,
         b = lower ? "d" : "f";
       return practice(

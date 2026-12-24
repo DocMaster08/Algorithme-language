@@ -4,7 +4,6 @@ import { builtins, letters, numeric, slice } from "./builtins.js";
 import {
   lesson,
   fields,
-  same,
   write,
   type Page,
   type Question,
@@ -18,6 +17,7 @@ function test(
   q: Question,
   retry: Question,
   part = 0,
+  alsoReviews: (keyof typeof topics)[] = [],
 ): Concept {
   const source = topics[id];
   const example = source.concepts[part]!;
@@ -28,6 +28,7 @@ function test(
     hints: [example.hints[0], example.questions[0].why],
     questions: [q, retry],
     reviewLesson: id,
+    alsoReviews,
   };
 }
 function order(name: string): Question {
@@ -83,32 +84,79 @@ const review = lesson(
   test(
     "dataTypes",
     declaration("ville", "Chaîne", false, [
-      "Declare ville to hold a city name such as Tunis.",
-      "Déclare ville pour mémoriser le nom d’une ville comme Tunis.",
+      "A destination can change with each booking. Declare ville to store a city name such as Tunis.",
+      "La destination varie selon la réservation. Déclare ville pour mémoriser le nom d’une ville comme Tunis.",
     ]),
     declaration("prix", "Réel", false, [
-      "Declare prix for a price that may contain a fraction.",
-      "Déclare prix pour un prix qui peut avoir une partie décimale.",
+      "A price changes with each order and may contain a fraction. Declare prix to hold it.",
+      "Le prix varie selon la commande et peut avoir une partie décimale. Déclare prix pour le mémoriser.",
     ]),
+    0,
+    ["variable"],
   ),
   test("expressions", division(46, 7), division(42, 8)),
   test("assignment", updates(40, 8, 5), updates(75, 30, 20), 2),
-  test(
-    "expressions",
-    fields(
-      ["Predict the truth value.", "Prévois la valeur logique."],
-      [same("(5 MOD 2 = 1) ET (3 < 3)")],
-      ["Faux"],
-      ["3 < 3 is false.", "3 < 3 est faux."],
-    ),
-    fields(
-      ["Predict the truth value.", "Prévois la valeur logique."],
-      [same("NON (5 = 5) OU (6 > 1)")],
-      ["Vrai"],
-      ["6 > 1 is true.", "6 > 1 est vrai."],
-    ),
-    1,
-  ),
+
+  {
+    heading: ["Does the method work?", "La méthode fonctionne-t-elle ?"],
+    explanation: [
+      "Check the result and the order of the steps.",
+      "Vérifie le résultat et l’ordre des étapes.",
+    ],
+    blocks: [],
+    reviewLesson: "algorithm",
+    alsoReviews: ["expressions"],
+    hints: [
+      [
+        "Evaluate each comparison before combining them.",
+        "Évalue chaque comparaison avant de les combiner.",
+      ],
+      [
+        "Is the input available when used? Does the method stop after one display?",
+        "La donnée est-elle disponible au moment du calcul ? La méthode s’arrête-t-elle après un affichage ?",
+      ],
+    ],
+    questions: [
+      fields(
+        [
+          "Read n, evaluate the expression, display its value once and stop. Answer both questions with Vrai or Faux.",
+          "Lire n, évaluer l’expression, afficher sa valeur une fois et terminer. Réponds par Vrai ou Faux aux deux questions.",
+        ],
+        [
+          ["Value for n = 5", "Valeur pour n = 5"],
+          [
+            "Does this method give one result for any integer?",
+            "La méthode donne-t-elle un seul résultat pour tout entier ?",
+          ],
+        ],
+        ["Faux", "Vrai"],
+        [
+          "5 is odd but below 6. Reading n first lets this finite method work for any integer.",
+          "5 est impair mais inférieur à 6. Lire n en premier permet à cette méthode finie de traiter tout entier.",
+        ],
+        "(n MOD 2 = 1) ET (n >= 6)",
+      ),
+      fields(
+        [
+          "Read n once, evaluate the expression and keep displaying its value forever. Answer both questions with Vrai or Faux.",
+          "Lire n une fois, évaluer l’expression puis afficher sa valeur indéfiniment. Réponds par Vrai ou Faux aux deux questions.",
+        ],
+        [
+          ["Value for n = 6", "Valeur pour n = 6"],
+          [
+            "Is this a finite algorithm for displaying one result?",
+            "Est-ce un algorithme fini pour afficher un résultat unique ?",
+          ],
+        ],
+        ["Vrai", "Faux"],
+        [
+          "6 is greater than 1, so the expression is true. The proposed method never stops.",
+          "6 dépasse 1, donc l’expression est vraie. La méthode proposée ne se termine jamais.",
+        ],
+        "NON (n = 6) OU (n > 1)",
+      ),
+    ],
+  },
   test("numericCalls", numeric(4.6, 7), numeric(9.7, 8)),
   test("characterCalls", letters("G"), letters("J")),
   test("stringCalls", slice("orange", 1, 5), slice("stylo", 2, 5)),
@@ -126,6 +174,8 @@ const review = lesson(
         "Place une division dans le premier Écrire et un reste dans le second.",
       ],
     ],
+    reviewLesson: "ticketTotal",
+    alsoReviews: ["keyboard", "display"],
     questions: [split(5), split(3)],
   },
 );
@@ -180,6 +230,11 @@ export const recordIds = Object.keys(
   recordPages,
 ) as (keyof typeof recordPages)[];
 export const fileIds = Object.keys(filePages) as (keyof typeof filePages)[];
+export function reviewTargets(c: Concept): PageId[] {
+  return c.reviewLesson
+    ? [c.reviewLesson, ...(c.alsoReviews ?? [])].filter(isPage)
+    : [];
+}
 export function isReview(id: string) {
   return isPage(id) && id.endsWith("Review");
 }

@@ -246,7 +246,7 @@ const facMirrorPairs = unit(
       ["j", ["Pairs", "Paires"]],
       [
         ["n=6  i=2", 5, 3],
-        ["n=7  i=3", 5, 3],
+        ["n=7  i=2", 6, 3],
         ["n=8  i=4", 5, 4],
         ["n=5  i=1", 5, 2],
       ],

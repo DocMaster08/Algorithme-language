@@ -199,6 +199,19 @@ function expression(e: Expression): string {
       return "unsupported";
   }
 }
+// The requested recurrence adds S(n-1) to the result. A mention inside
+// a comment, an unrelated call or a discarded product does not establish it.
+function addsPreviousSum(e: Expression): boolean {
+  if (e.kind === "GroupingExpression") return addsPreviousSum(e.expression);
+  if (e.kind === "BinaryExpression" && e.operator === "PLUS")
+    return addsPreviousSum(e.left) || addsPreviousSum(e.right);
+  return (
+    e.kind === "CallExpression" &&
+    expression(e.callee) === "var:s" &&
+    e.arguments.length === 1 &&
+    expression(e.arguments[0]!) === "MINUS(var:n,int:1)"
+  );
+}
 function usesFact(e: Expression): boolean {
   if (e.kind === "GroupingExpression") return usesFact(e.expression);
   if (e.kind === "BinaryExpression")
@@ -317,7 +330,27 @@ function checkCode(q: Question, raw: string): Issue | undefined {
         "Replace only the gap with one instruction or one complete loop.",
         "Remplace seulement les points de suspension par une instruction ou une boucle complète.",
       );
-    if (method === "Fact") {
+    if (method === "recursiveSum") {
+      if (
+        s.kind !== "AssignmentStatement" ||
+        expression(s.target) !== "var:s" ||
+        !addsPreviousSum(s.value)
+      )
+        return error(
+          "Assign to S and add the result of S(n−1).",
+          "Affecte le résultat à S en ajoutant la valeur de S(n−1).",
+        );
+    } else if (method === "writeThroughQ") {
+      if (
+        s.kind !== "AssignmentStatement" ||
+        s.target.kind !== "DereferenceExpression" ||
+        expression(s.target.pointer) !== "var:q"
+      )
+        return error(
+          "Write through the alias. Put q^ on the left of the assignment.",
+          "Écris via l’alias. Place q^ à gauche de l’affectation.",
+        );
+    } else if (method === "Fact") {
       if (s.kind !== "ReturnStatement" || !s.value || !usesFact(s.value))
         return error(
           "Use Retourner with a call to Fact.",

@@ -288,7 +288,7 @@ const staffChecks = unit(
     ],
     ["Both endpoints are allowed.", "Les deux bornes sont admises."],
     (v) => {
-      const a = [3 + v, 120 - v, 121 + v];
+      const a = [3 + v, v === 3 ? 121 : 120 - v, 121 + v];
       return predict(
         [
           "Enter Vrai or Faux for each proposed count.",
@@ -296,7 +296,7 @@ const staffChecks = unit(
         ],
         "4 ≤ n ≤ 120",
         a.map((n) => "n = " + n),
-        [v ? "Vrai" : "Faux", "Vrai", "Faux"],
+        a.map((n) => (n >= 4 && n <= 120 ? "Vrai" : "Faux")),
         [
           "A full array is valid. A 121st employee would need another cell.",
           "Un tableau plein est valide. Un 121e employé nécessiterait une case supplémentaire.",
@@ -333,8 +333,12 @@ const staffChecks = unit(
           "Pour chaque couple grade et assurance, écris Vrai si les deux sont valides, Faux sinon.",
         ],
         "G1 … G4 · O / N",
-        ["G" + (v + 1) + " · O", "G" + (v + 2) + " · N", "G3 · 0"],
-        ["Vrai", v === 3 ? "Faux" : "Vrai", "Faux"],
+        [
+          "G" + (v + 1) + " · O",
+          "G" + (v + 2) + " · N",
+          v === 1 ? "G3 · O" : "G3 · 0",
+        ],
+        ["Vrai", v === 3 ? "Faux" : "Vrai", v === 1 ? "Vrai" : "Faux"],
         [
           "Both fields must pass their own checks.",
           "Les deux champs doivent réussir leurs contrôles.",
