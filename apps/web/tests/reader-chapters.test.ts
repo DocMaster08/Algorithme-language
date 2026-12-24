@@ -35,6 +35,7 @@ it.each([
   "revisionReview",
   "bacFileReview",
   "bacSortReview",
+  "recursionReview",
   "moduleReview",
 ] as const)(
   "keeps %s independent and tests both variants in the school editor",
@@ -351,4 +352,36 @@ it("grades the insertMark worked solution and retry", async () => {
       "school",
     ),
   ).toEqual([]);
+});
+
+it("grades the recursiveSum worked solution and retry", async () => {
+  const base = solutions.recursiveSum.replace(
+    "Algorithme Chiffres\nDébut",
+    "Algorithme Chiffres\nvar\nx: entier\nDébut",
+  );
+  const retry = base.replace("n MOD 10 +", "n MOD 10 *");
+  expect(
+    await assess(
+      "project",
+      "recursiveSum",
+      base,
+      projectCases.recursiveSum,
+      "school",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "recursiveSum",
+      retry,
+      followUp("recursiveSum")!.tests,
+      "school",
+    ),
+  ).toEqual([]);
+});
+
+it("requires a recursive factorial step inside the supplied Sinon branch", () => {
+  const q = pages.calls.concepts[1]!.questions[0];
+  expect(checkAnswer(q, ["Retourner n * (n-1)"])).toBeDefined();
+  expect(checkAnswer(q, ["Retourner n * Fact(n-1)"])).toBeUndefined();
 });

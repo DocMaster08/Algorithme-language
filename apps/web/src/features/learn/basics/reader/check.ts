@@ -286,6 +286,11 @@ function checkCode(q: Question, raw: string): Issue | undefined {
           s.kind === "RepeatStatement"
         )
           result.push(...inserted(s.body));
+        else if (s.kind === "IfStatement") {
+          for (const branch of s.branches)
+            result.push(...inserted(branch.body));
+          if (s.elseBranch) result.push(...inserted(s.elseBranch));
+        }
       }
       return result;
     }
@@ -301,8 +306,8 @@ function checkCode(q: Question, raw: string): Issue | undefined {
     if (method === "Fact") {
       if (s.kind !== "ReturnStatement" || !s.value || !usesFact(s.value))
         return error(
-          "Return the combination using calls to Fact.",
-          "Renvoie la combinaison en appelant Fact.",
+          "Use Retourner with a call to Fact.",
+          "Utilise Retourner avec un appel à Fact.",
         );
     } else if (method === "Partager") {
       if (

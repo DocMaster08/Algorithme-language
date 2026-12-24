@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  recursiveSum:
+    "Fonction Somme(n: entier): entier\nDébut\n    Si n < 10 Alors\n        Retourner n\n    Sinon\n        Retourner n MOD 10 + Somme(n DIV 10)\n    Fin Si\nFin\n\nAlgorithme Chiffres\nDébut\n    Lire(x)\n    Écrire(Somme(x))\nFin",
   insertMark:
     "Algorithme Insertion\nDébut\n    Pour i de 0 à 3 Faire\n        Lire(T[i])\n    Fin Pour\n    Lire(v)\n    j ← 4\n    Tant que (j > 0) ET (T[j-1] > v) Faire\n        T[j] ← T[j-1]\n        j ← j-1\n    Fin Tant que\n    T[j] ← v\n    Pour i de 0 à 4 Faire\n        Écrire(T[i])\n    Fin Pour\nFin",
   honours:
@@ -77,6 +79,45 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  recursiveSum: {
+    title: ["Recursive digit product", "Produit récursif des chiffres"],
+    prompt: [
+      "Read an integer from 0 to 999999. Recursively multiply its decimal digits and print only the product. For 0 print 0.",
+      "Lis un entier de 0 à 999999. Multiplie récursivement ses chiffres décimaux et affiche seulement le produit. Pour 0 affiche 0.",
+    ],
+    tests: [
+      ["234", "24"],
+      ["0", "0"],
+      ["7", "7"],
+      ["102", "0"],
+      ["999999", "531441"],
+    ],
+    help: assisted("recursiveSum", {
+      source: solutions.recursiveSum,
+      declarations: [
+        "TDO · Declare x as Entier in the main program. The function takes n of type Entier and returns Entier.",
+        "TDO · Déclare x de type Entier dans le programme principal. La fonction reçoit n entier et renvoie un entier.",
+      ],
+      explanation: [
+        "One digit is its own sum. For each longer number, add its last digit to the recursive result on the remaining prefix.",
+        "Un chiffre seul vaut sa propre somme. Pour un nombre plus long, ajoute le dernier chiffre au résultat récursif sur le préfixe.",
+      ],
+      hint: [
+        "DIV 10 drops the digit extracted with MOD 10.",
+        "DIV 10 retire le chiffre extrait par MOD 10.",
+      ],
+      retryHints: [
+        [
+          "Return a single digit unchanged.",
+          "Renvoie un chiffre seul sans le modifier.",
+        ],
+        [
+          "A zero anywhere makes the product zero.",
+          "Un zéro à toute position annule le produit.",
+        ],
+      ],
+    }),
+  },
   insertMark: {
     title: ["Insert into a longer list", "Insérer dans une liste plus longue"],
     prompt: [

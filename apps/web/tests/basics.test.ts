@@ -158,7 +158,7 @@ it("continues after the new chapter, with distinct chapter recaps and stable URL
     new Set(path.filter((k) => chapterFor(k).track === "course")).size,
   ).toBe(79);
   expect(new Set(path.filter((k) => chapterFor(k).track !== "fac")).size).toBe(
-    128,
+    129,
   );
   expect(chapterFor("skillsReview")).toBe(first);
   expect(chapterFor("boundaries")).toBe(second);
