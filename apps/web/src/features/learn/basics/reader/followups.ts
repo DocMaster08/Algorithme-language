@@ -30,6 +30,20 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  areaEstimate:
+    "Algorithme Aire\nDébut\n    Lire(n)\n    h ← 2/n\n    s ← 0\n    Pour i de 0 à n-1 Faire\n        x ← i*h\n        y ← (i+1)*h\n        u ← 1/(1+x*x)\n        v ← 1/(1+y*y)\n        s ← s+h*(u+v)/2\n    Fin Pour\n    Écrire(Arrondi(1000*s))\nFin",
+  toBinary:
+    'Algorithme Binaire\nDébut\n    Lire(n)\n    ch ← ""\n    Répéter\n        ch ← ConvCh(n MOD 2)+ch\n        n ← n DIV 2\n    Jusqu\'à n = 0\n    Écrire(ch)\nFin',
+  fiboTerm:
+    "Algorithme Suite\nDébut\n    Lire(n)\n    a ← 1\n    b ← 1\n    Pour i de 3 à n Faire\n        c ← a+b\n        a ← b\n        b ← c\n    Fin Pour\n    Écrire(b)\nFin",
+  recursiveSum:
+    "Fonction Somme(n: entier): entier\nDébut\n    Si n < 10 Alors\n        Retourner n\n    Sinon\n        Retourner n MOD 10 + Somme(n DIV 10)\n    Fin Si\nFin\n\nAlgorithme Chiffres\nDébut\n    Lire(x)\n    Écrire(Somme(x))\nFin",
+  insertMark:
+    "Algorithme Insertion\nDébut\n    Pour i de 0 à 3 Faire\n        Lire(T[i])\n    Fin Pour\n    Lire(v)\n    j ← 4\n    Tant que (j > 0) ET (T[j-1] > v) Faire\n        T[j] ← T[j-1]\n        j ← j-1\n    Fin Tant que\n    T[j] ← v\n    Pour i de 0 à 4 Faire\n        Écrire(T[i])\n    Fin Pour\nFin",
+  honours:
+    'Algorithme Mentions\nDébut\n    Ouvrir("notes.dat", f, "wb")\n    Pour i de 1 à 4 Faire\n        Lire(x)\n        Écrire(f,x)\n    Fin Pour\n    Fermer(f)\n    Ouvrir("notes.dat", f, "rb")\n    nb ← 0\n    Tant que Non Fin_fichier(f) Faire\n        Lire(f,x)\n        Si x >= 15 Alors\n            nb ← nb + 1\n        Fin Si\n    Fin Tant que\n    Fermer(f)\n    Écrire(nb)\nFin',
+  diagonalSums:
+    "Algorithme Diagonales\nDébut\n    Pour i de 0 à 2 Faire\n        Pour j de 0 à 2 Faire\n            Lire(M[i,j])\n        Fin Pour\n    Fin Pour\n    p ← 0\n    s ← 0\n    Pour i de 0 à 2 Faire\n        p ← p + M[i,i]\n        s ← s + M[i,2-i]\n    Fin Pour\n    Écrire(p)\n    Écrire(s)\nFin",
   lastEntry:
     'Algorithme Dernier\nDébut\n    Ouvrir("valeurs.FCH", f, "wb")\n    Lire(v)\n    Tant que v >= 0 Faire\n        Écrire(f,v)\n        Lire(v)\n    Fin Tant que\n    Fermer(f)\n    Ouvrir("valeurs.FCH", f, "rb")\n    n ← Taille_fichier(f)\n    Écrire(n)\n    Si n > 0 Alors\n        Pointer(f,n-1)\n        Lire(f,v)\n        Écrire(v)\n    Sinon\n        Écrire(-1)\n    Fin Si\n    Fermer(f)\nFin',
   weightedMark:
@@ -71,6 +85,269 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  areaEstimate: {
+    title: ["A shorter interval", "Un intervalle plus court"],
+    prompt: [
+      "Read n from 1 to 100. Use n equal trapezoids to approximate the area under f(x) = 1/(1+x²) on [0,1]. Print only the area multiplied by 1000 and rounded with Arrondi.",
+      "Lis n de 1 à 100. Utilise n trapèzes de même largeur pour approcher l’aire sous f(x) = 1/(1+x²) sur [0,1]. Affiche seulement l’aire multipliée par 1000 et arrondie avec Arrondi.",
+    ],
+    tests: [
+      ["1", "750"],
+      ["2", "775"],
+      ["4", "783"],
+      ["10", "785"],
+      ["100", "785"],
+    ],
+    help: assisted("areaEstimate", {
+      source: solutions.areaEstimate,
+      declarations: [
+        "TDO · Declare n and i as Entier. Declare h, s, x, y, u and v as Réel.",
+        "TDO · Déclare n et i de type Entier. Déclare h, s, x, y, u et v de type Réel.",
+      ],
+      explanation: [
+        "Each strip joins the two endpoint heights. Its width times their mean is its area. Scale the final sum by 1000 before rounding.",
+        "Chaque bande relie les deux hauteurs aux extrémités. Sa largeur multipliée par leur moyenne donne son aire. Multiplie la somme finale par 1000 avant l’arrondi.",
+      ],
+      hint: [
+        "For n = 1 use both heights 1 and 0.2.",
+        "Pour n = 1 utilise les deux hauteurs 1 et 0.2.",
+      ],
+      retryHints: [
+        [
+          "Recalculate the width from the new endpoints.",
+          "Recalcule la largeur avec les nouvelles bornes.",
+        ],
+        [
+          "The rightmost sample is now 1.",
+          "La dernière abscisse vaut maintenant 1.",
+        ],
+      ],
+    }),
+  },
+  toBinary: {
+    title: ["Octal display", "Affichage octal"],
+    prompt: [
+      "Read an integer from 0 to 65535. Print its octal digits without leading zeros using successive divisions. For zero print 0.",
+      "Lis un entier de 0 à 65535. Affiche ses chiffres octaux sans zéros initiaux par divisions successives. Pour zéro affiche 0.",
+    ],
+    tests: [
+      ["0", "0"],
+      ["7", "7"],
+      ["8", "10"],
+      ["31", "37"],
+      ["65", "101"],
+      ["65535", "177777"],
+    ],
+    help: assisted("toBinary", {
+      source: solutions.toBinary,
+      declarations: [
+        "TDO · Declare n as Entier and ch as Chaîne.",
+        "TDO · Déclare n de type Entier et ch de type Chaîne.",
+      ],
+      explanation: [
+        "Prepending each bit reverses the order of extraction. Répéter handles zero in one pass.",
+        "Chaque bit placé en tête inverse l’ordre d’extraction. Répéter traite zéro en un tour.",
+      ],
+      hint: [
+        "Use the quotient as the new value of n.",
+        "Utilise le quotient comme nouvelle valeur de n.",
+      ],
+      retryHints: [
+        ["Octal digits run from 0 to 7.", "Les chiffres octaux vont de 0 à 7."],
+        [
+          "Use the same base for DIV and MOD.",
+          "Utilise la même base pour DIV et MOD.",
+        ],
+      ],
+    }),
+  },
+  fiboTerm: {
+    title: ["A different starting pair", "Un autre couple de départ"],
+    prompt: [
+      "Read n from 1 to 30 and print Uₙ for U₁ = 2, U₂ = 3 and Uₙ = Uₙ₋₁ + Uₙ₋₂. Use a loop with two previous terms.",
+      "Lis n de 1 à 30 et affiche Uₙ avec U₁ = 2, U₂ = 3 et Uₙ = Uₙ₋₁ + Uₙ₋₂. Utilise une boucle et les deux termes précédents.",
+    ],
+    tests: [
+      ["1", "2"],
+      ["2", "3"],
+      ["3", "5"],
+      ["6", "21"],
+      ["10", "144"],
+      ["30", "2178309"],
+    ],
+    help: assisted("fiboTerm", {
+      source: solutions.fiboTerm,
+      declarations: [
+        "TDO · Declare n, i, a, b, c as Entier.",
+        "TDO · Déclare n, i, a, b, c de type Entier.",
+      ],
+      explanation: [
+        "Both first terms equal one. From the third term onward, store the sum before shifting the pair.",
+        "Les deux premiers termes valent un. À partir du troisième, conserve la somme avant de décaler le couple.",
+      ],
+      hint: [
+        "At rank 3 combine the two initial terms.",
+        "Au rang 3 combine les deux termes initiaux.",
+      ],
+      retryHints: [
+        [
+          "The two base values differ this time.",
+          "Cette fois les valeurs initiales diffèrent.",
+        ],
+        [
+          "Handle n = 1 separately at output.",
+          "Traite n = 1 séparément à l’affichage.",
+        ],
+      ],
+    }),
+  },
+  recursiveSum: {
+    title: ["Recursive digit product", "Produit récursif des chiffres"],
+    prompt: [
+      "Read an integer from 0 to 999999. Recursively multiply its decimal digits and print only the product. For 0 print 0.",
+      "Lis un entier de 0 à 999999. Multiplie récursivement ses chiffres décimaux et affiche seulement le produit. Pour 0 affiche 0.",
+    ],
+    tests: [
+      ["234", "24"],
+      ["0", "0"],
+      ["7", "7"],
+      ["102", "0"],
+      ["999999", "531441"],
+    ],
+    help: assisted("recursiveSum", {
+      source: solutions.recursiveSum,
+      declarations: [
+        "TDO · Declare x as Entier in the main program. The function takes n of type Entier and returns Entier.",
+        "TDO · Déclare x de type Entier dans le programme principal. La fonction reçoit n entier et renvoie un entier.",
+      ],
+      explanation: [
+        "One digit is its own sum. For each longer number, add its last digit to the recursive result on the remaining prefix.",
+        "Un chiffre seul vaut sa propre somme. Pour un nombre plus long, ajoute le dernier chiffre au résultat récursif sur le préfixe.",
+      ],
+      hint: [
+        "DIV 10 drops the digit extracted with MOD 10.",
+        "DIV 10 retire le chiffre extrait par MOD 10.",
+      ],
+      retryHints: [
+        [
+          "Return a single digit unchanged.",
+          "Renvoie un chiffre seul sans le modifier.",
+        ],
+        [
+          "A zero anywhere makes the product zero.",
+          "Un zéro à toute position annule le produit.",
+        ],
+      ],
+    }),
+  },
+  insertMark: {
+    title: ["Insert into a longer list", "Insérer dans une liste plus longue"],
+    prompt: [
+      "Read five sorted integers in ascending order and a sixth integer, one per line. Insert it by right shifts and print the six values in ascending order, one per line. Keep ties.",
+      "Lis cinq entiers triés par ordre croissant puis un sixième entier, un par ligne. Insère-le par décalages à droite et affiche les six valeurs en ordre croissant, une par ligne. Garde les doublons.",
+    ],
+    tests: [
+      ["1\n2\n3\n4\n5\n0", "0\n1\n2\n3\n4\n5"],
+      ["1\n2\n4\n4\n5\n4", "1\n2\n4\n4\n4\n5"],
+      ["0\n1\n2\n3\n4\n9", "0\n1\n2\n3\n4\n9"],
+      ["-2\n0\n2\n4\n6\n1", "-2\n0\n1\n2\n4\n6"],
+    ],
+    help: assisted("insertMark", {
+      source: solutions.insertMark,
+      declarations: [
+        "TDO · T is an array of five integers. Declare i, j and v as Entier.",
+        "TDO · T est un tableau de cinq entiers. Déclare i, j et v de type Entier.",
+      ],
+      explanation: [
+        "The free cell starts at 4. Each copy moves that space to the left. Store v after the final shift.",
+        "La case libre commence à 4. Chaque copie déplace cet espace à gauche. Range v après le dernier décalage.",
+      ],
+      hint: [
+        "Test the boundary first to protect T[j−1].",
+        "Teste la borne en premier pour protéger T[j−1].",
+      ],
+      retryHints: [
+        ["Reserve one extra cell.", "Réserve une case de plus."],
+        [
+          "Use the first free index as the initial j.",
+          "Initialise j au premier indice libre.",
+        ],
+      ],
+    }),
+  },
+  honours: {
+    title: ["Passes below honours", "Admis sans mention"],
+    prompt: [
+      "Save four integer marks from 0 to 20 in a binary file, one input per line. Reopen it and print only the number of marks from 10 inclusive to 15 exclusive.",
+      "Enregistre quatre notes entières de 0 à 20 dans un fichier binaire, une saisie par ligne. Rouvre-le et affiche uniquement le nombre de notes entre 10 inclus et 15 exclu.",
+    ],
+    tests: [
+      ["10\n15\n14\n9", "2"],
+      ["0\n9\n15\n20", "0"],
+      ["14\n10\n10\n11", "4"],
+      ["12\n17\n8\n20", "1"],
+    ],
+    help: assisted("honours", {
+      source: solutions.honours,
+      declarations: [
+        "TDO · f is a Fichier de entier. Declare i, x and nb as Entier.",
+        "TDO · f est un Fichier de entier. Déclare i, x et nb de type Entier.",
+      ],
+      explanation: [
+        "Reopen in rb and count after reading each stored mark. A mark of 15 qualifies.",
+        "Rouvre en rb puis compte après la lecture de chaque note. La note 15 convient.",
+      ],
+      hint: [
+        "Check the end before each read.",
+        "Vérifie la fin avant chaque lecture.",
+      ],
+      retryHints: [
+        ["Read every stored value back.", "Relis chaque valeur enregistrée."],
+        [
+          "Combine both boundaries with ET.",
+          "Combine les deux bornes avec ET.",
+        ],
+      ],
+    }),
+  },
+  diagonalSums: {
+    title: ["A single cross", "Une seule croix"],
+    prompt: [
+      "Read nine integers into a 3 × 3 matrix in row order, one per line. Print a single sum of the cells on either diagonal, counting the center once.",
+      "Lis neuf entiers dans une matrice 3 × 3 ligne par ligne, un entier par ligne. Affiche une seule somme des cases des deux diagonales en comptant le centre une fois.",
+    ],
+    tests: [
+      ["1\n2\n3\n4\n5\n6\n7\n8\n9", "25"],
+      ["0\n0\n0\n0\n8\n0\n0\n0\n0", "8"],
+      ["-5\n0\n2\n0\n0\n0\n-1\n0\n1", "-3"],
+      ["0\n1\n0\n1\n0\n1\n0\n1\n0", "0"],
+    ],
+    help: assisted("diagonalSums", {
+      source: solutions.diagonalSums,
+      declarations: [
+        "TDO · M is a 3 × 3 matrix of integers. Declare i, j, p and s as Entier.",
+        "TDO · M est une matrice 3 × 3 d’entiers. Déclare i, j, p et s de type Entier.",
+      ],
+      explanation: [
+        "Read each row before summing. The two formulas both reach M[1,1].",
+        "Lis chaque ligne avant le calcul. Les deux formules passent par M[1,1].",
+      ],
+      hint: [
+        "Keep one accumulator per diagonal.",
+        "Garde un accumulateur par diagonale.",
+      ],
+      retryHints: [
+        [
+          "Start with both diagonal sums.",
+          "Commence avec les deux sommes diagonales.",
+        ],
+        [
+          "The center contributes twice when you add them.",
+          "Le centre contribue deux fois quand tu les additionnes.",
+        ],
+      ],
+    }),
+  },
   lastEntry: {
     title: ["Read the penultimate number", "Lire l’avant-dernier nombre"],
     prompt: [

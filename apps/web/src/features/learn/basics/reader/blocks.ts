@@ -92,7 +92,7 @@ export function readPage(id: PageId, href: string) {
   const page = pages[id];
   return (
     '<section class="book-text book-print"><h2>' +
-    chapterFor(id).number +
+    chapterFor(id).part +
     "." +
     (chapterFor(id).steps.indexOf(id) + 1) +
     " · " +

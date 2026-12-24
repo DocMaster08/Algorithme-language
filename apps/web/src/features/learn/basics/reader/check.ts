@@ -18,6 +18,15 @@ const error = (en: string, fr: string, line?: number): Issue => ({
   message: [en, fr],
   ...(line ? { line } : {}),
 });
+// Accept a French decimal comma in numeric fields only. Bit strings and digit
+// groups must retain all their zeros.
+function decimal(s: string) {
+  return s
+    .replace("−", "-")
+    .replace(",", ".")
+    .replace(/(\.\d*?)0+$/, "$1")
+    .replace(/\.$/, "");
+}
 export function checkAnswer(q: Question, values: string[]): Issue | undefined {
   if (q.code) return checkCode(q, values[0] ?? "");
   for (const [field, expected] of q.answer.entries()) {
@@ -40,7 +49,11 @@ export function checkAnswer(q: Question, values: string[]): Issue | undefined {
           ],
         };
     } else if (
-      q.caseSensitive ? value !== expected : fold(value) !== fold(expected)
+      q.numericFields?.[field]
+        ? decimal(value) !== expected
+        : q.caseSensitive
+          ? value !== expected
+          : fold(value) !== fold(expected)
     ) {
       const label = q.labels?.[field];
       if (q.trace && field > 0)
@@ -286,6 +299,11 @@ function checkCode(q: Question, raw: string): Issue | undefined {
           s.kind === "RepeatStatement"
         )
           result.push(...inserted(s.body));
+        else if (s.kind === "IfStatement") {
+          for (const branch of s.branches)
+            result.push(...inserted(branch.body));
+          if (s.elseBranch) result.push(...inserted(s.elseBranch));
+        }
       }
       return result;
     }
@@ -301,8 +319,8 @@ function checkCode(q: Question, raw: string): Issue | undefined {
     if (method === "Fact") {
       if (s.kind !== "ReturnStatement" || !s.value || !usesFact(s.value))
         return error(
-          "Return the combination using calls to Fact.",
-          "Renvoie la combinaison en appelant Fact.",
+          "Use Retourner with a call to Fact.",
+          "Utilise Retourner avec un appel à Fact.",
         );
     } else if (method === "Partager") {
       if (

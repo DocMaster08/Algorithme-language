@@ -158,7 +158,7 @@ it("continues after the new chapter, with distinct chapter recaps and stable URL
     new Set(path.filter((k) => chapterFor(k).track === "course")).size,
   ).toBe(79);
   expect(new Set(path.filter((k) => chapterFor(k).track !== "fac")).size).toBe(
-    121,
+    132,
   );
   expect(chapterFor("skillsReview")).toBe(first);
   expect(chapterFor("boundaries")).toBe(second);
@@ -378,7 +378,11 @@ it("keeps Bac order and progress independent from the 3ème SI journal", () => {
   const fourth = loadProgress("bac");
   expect(resume(fourth)).toBe("cubes");
   fourth.last = "diagonals";
-  fourth.attempts.diagonals = { ...fresh(), position: 5, input: "12" };
+  fourth.attempts.diagonals = {
+    ...fresh(),
+    position: 1,
+    study: { values: ["12"], hints: 1, variant: 0 },
+  };
   fourth.attempts.areaEstimate = {
     ...fresh(),
     draft: { source: "Algorithme Aire", input: "4", declarations: [] },
@@ -387,8 +391,8 @@ it("keeps Bac order and progress independent from the 3ème SI journal", () => {
   const restored = loadProgress("bac");
   expect(resume(restored)).toBe("diagonals");
   expect(restored.attempts.diagonals).toMatchObject({
-    position: 5,
-    input: "12",
+    position: 1,
+    study: { values: ["12"], hints: 1, variant: 0 },
   });
   expect(restored.attempts.areaEstimate?.draft?.input).toBe("4");
   expect(restored.attempts.assignment).toBeUndefined();
@@ -424,4 +428,45 @@ it("isolates Faculté's seven chapters, partial answers and projects from both s
   expect(restored.attempts.facPay?.draft?.source).toBe("Algorithme Salaires");
   expect(loadProgress().attempts.facText).toBeUndefined();
   expect(loadProgress("bac").attempts.facPay).toBeUndefined();
+});
+
+it("keeps the previous Bac practice position separate from the new assessment and preserves projects", () => {
+  store.set(
+    "algo.learn.4si.v1",
+    JSON.stringify({
+      last: "diagonals",
+      attempts: {
+        diagonals: { position: 5, completed: true, input: "93" },
+        cubes: { position: 3, completed: true, example: ["9"] },
+        honours: { position: 1, completed: true },
+        fiboTerm: {
+          position: 0,
+          draft: { source: "Algorithme Suite", input: "7", declarations: [] },
+        },
+      },
+    }),
+  );
+  const p = loadProgress("bac");
+  expect(p.attempts.diagonals).toMatchObject({
+    ...fresh(),
+    guided: 5,
+    input: "93",
+  });
+  expect(p.attempts.cubes).toMatchObject({
+    ...fresh(),
+    guided: 3,
+    example: ["9"],
+  });
+  expect(p.attempts.honours?.completed).toBe(true);
+  expect(p.attempts.fiboTerm?.draft?.source).toBe("Algorithme Suite");
+  p.attempts.diagonals!.study = {
+    values: ["1", "2"],
+    variant: 1,
+    hints: 2,
+    revealed: true,
+  };
+  saveProgress(p);
+  const saved = loadProgress("bac");
+  expect(saved.attempts.diagonals).toMatchObject(p.attempts.diagonals!);
+  expect(resume(saved)).toBe("diagonals");
 });

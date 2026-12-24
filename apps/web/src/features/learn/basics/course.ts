@@ -1,3 +1,4 @@
+import { bacBooks, type BacId } from "./reader/bac/index.js";
 import { parts, units } from "./syllabus.js";
 import type { ReadingId } from "./readings.js";
 import { unitSteps } from "./chapters.js";
@@ -28,6 +29,9 @@ export interface Step {
   // Button indices in the expected order. The free-text declaration has a separate check.
   answer: readonly number[];
 }
+function book(project: keyof typeof bacBooks) {
+  return Object.keys(bacBooks[project]) as BacId[];
+}
 export const steps = {
   ...pageSteps(foundationIds),
   duration: projectSteps.duration,
@@ -50,11 +54,14 @@ export const steps = {
   ...pageSteps(fileIds),
   lastEntry: projectSteps.lastEntry,
   ...(Object.fromEntries(
-    parts.flatMap((p) => [
-      ...p.ids.map((k) => [k, unitSteps[k]]),
+    parts.flatMap((p): [string, Step][] => [
+      ...(p.track === "bac"
+        ? Object.entries(pageSteps(book(p.project)))
+        : p.ids.map((k): [string, Step] => [k, unitSteps[k]])),
       [p.project, projectSteps[p.project]],
     ]),
   ) as typeof unitSteps &
+    Record<BacId, Step> &
     Pick<typeof projectSteps, (typeof parts)[number]["project"]>),
 } satisfies Record<string, Step>;
 export type StepId = keyof typeof steps;
@@ -156,15 +163,17 @@ export const chapters = [
     chapter(
       11 + i,
       p.title,
-      [
-        ...p.ids.map((id): Lesson => ({
-          id,
-          title: units[id].topic,
-          goal: units[id].reading.question,
-          steps: [id],
-        })),
-        project(p.project),
-      ],
+      p.track === "bac"
+        ? readerLessons(book(p.project), p.project)
+        : [
+            ...p.ids.map((id): Lesson => ({
+              id,
+              title: units[id].topic,
+              goal: units[id].reading.question,
+              steps: [id],
+            })),
+            project(p.project),
+          ],
       p.track,
       p.part,
     ),

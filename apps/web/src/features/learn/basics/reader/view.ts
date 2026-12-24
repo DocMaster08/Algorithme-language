@@ -42,7 +42,7 @@ export function overviewChapter(progress: Progress, chapter: Chapter) {
   const ids = chapter.steps;
   const count = done(progress, ids);
   return `<details class="book-overview" ${count === ids.length ? "" : "open"}>
- <summary><strong>${t("Chapter", "Chapitre") + " " + chapter.number + " · " + local(chapter.title)}</strong><span>${count} / ${ids.length}</span></summary>
+ <summary><strong>${t("Chapter", "Chapitre") + " " + chapter.part + " · " + local(chapter.title)}</strong><span>${count} / ${ids.length}</span></summary>
  <div class="book-quick"><a href="#read/${chapter.number}">${t("Read chapter", "Lire le chapitre")}</a>
  <a href="${stepRoute(ids.find(isReview)!)}">${t("Test your knowledge", "Teste tes acquis")} →</a>
  ${count === ids.length ? '<a href="' + chapter.recap + '">' + t("Recap", "Bilan") + "</a>" : ""}</div>
@@ -123,14 +123,14 @@ export function renderPage(
       ? `<div class="book-success" role="status"><strong>✓ ${t("Correct", "Bonne réponse")}</strong> ${esc(feedback)}</div>`
       : "";
     root.innerHTML = `<div class="crumb-line book-crumb">
-  <a class="overview-link" href="#course">← ${t("Course overview", "Sommaire du cours")}</a>
+  <a class="overview-link" href="#${chapter.track}">← ${t("Course overview", "Sommaire du cours")}</a>
   <a class="read-link" href="#read/${chapter.number}">${t("Read chapter", "Lire le chapitre")}</a></div>
   <div class="book-layout">
   <details class="book-menu" ${matchMedia("(min-width: 901px)").matches ? "open" : ""}>
-  <summary>${chapter.number + " · " + local(chapter.title)}<small>${done(progress, ids)} / ${ids.length}</small></summary>
+  <summary>${chapter.part + " · " + local(chapter.title)}<small>${done(progress, ids)} / ${ids.length}</small></summary>
   <nav aria-label="${t("Chapter lessons", "Leçons du chapitre")}">${index(progress, ids, id)}</nav></details>
   <article class="book-text book-page">
-  <header><div class="book-kicker">3ème SI &nbsp; / &nbsp; ${review ? t("Review", "Bilan") : t("Lesson", "Leçon") + " " + chapter.number + "." + (n + 1)}</div>
+  <header><div class="book-kicker">${chapter.level} &nbsp; / &nbsp; ${review ? t("Review", "Bilan") : t("Lesson", "Leçon") + " " + chapter.part + "." + (n + 1)}</div>
   <h1 tabindex="-1">${title(id)}</h1><p>${esc(local(page.goal))}</p></header>
   ${selected.map((c) => "<section>" + explanation(c) + "</section>").join("")}
   <div class="book-current" tabindex="-1">${message}

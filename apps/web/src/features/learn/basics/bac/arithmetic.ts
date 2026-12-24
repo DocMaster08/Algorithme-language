@@ -80,8 +80,8 @@ export const numberMethods = {
       "Comment conserver le nombre initial ?",
     ],
     [
-      "Write the range on the first line of decomp.txt. Factor a copy of each integer from p through q, separating prime factors with dots. Try the same divisor again after an exact division.",
-      "Inscris les bornes en première ligne de decomp.txt. Décompose une copie de chaque entier de p à q inclus. Sépare les facteurs premiers par des points et réessaie le même diviseur après une division exacte.",
+      "Choose 10 < p < q < 100000. Write the range on the first line of decomp.txt and display each factorization as you save it. Factor a copy of each integer from p through q, separating prime factors with dots. Try the same divisor again after an exact division.",
+      "Choisis 10 < p < q < 100000. Inscris les bornes en première ligne de decomp.txt et affiche chaque décomposition en l’enregistrant. Décompose une copie de chaque entier de p à q inclus. Sépare les facteurs premiers par des points et réessaie le même diviseur après une division exacte.",
     ],
     [
       "For 18 the successive quotients are 9, 3, 1. Write 18=2.3.3.",
