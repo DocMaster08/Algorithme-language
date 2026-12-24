@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  facLength:
+    "Algorithme Taille\nTypes\n  Cellule = Structure\n    Elem : Entier\n    Suiv : ^Cellule\n  Fin Structure\n  Liste = ^Cellule\nVar\n  Tete,p : Liste\n  n,i : Entier\nFonction Longueur(L : Liste) : Entier\nDébut\n  Si L = Nil Alors\n    Longueur ← 0\n  Sinon\n    Longueur ← 1 + Longueur(L^.Suiv)\n  FinSi\nFin\nProcédure Retirer(Var L : Liste)\nVar q : Liste\nDébut\n  q ← L\n  L ← q^.Suiv\n  Libérer(q)\nFin\nDébut\n  Lire(n)\n  Tete ← Nil\n  Pour i De 1 à n Faire\n    Allouer(p)\n    Lire(p^.Elem)\n    p^.Suiv ← Tete\n    Tete ← p\n  FinPour\n  Si Tete # Nil Alors\n    Retirer(Tete)\n  FinSi\n  Écrire(Longueur(Tete))\n  TantQue Tete # Nil Faire\n    Retirer(Tete)\n  FinTQ\nFin",
   facFib:
     "Algorithme Suite\nVar rang : Entier\nFonction F(n : Entier) : Entier\nDébut\n    Si n <= 1 Alors\n        Retourner 1\n    FinSi\n    F ← F(n-1)+F(n-2)\nFin\nDébut\n    Lire(rang)\n    Écrire(F(rang))\nFin",
   facPay:
@@ -95,6 +97,45 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  facLength: {
+    title: ["Remove up to two heads", "Retirer jusqu’à deux têtes"],
+    prompt: [
+      "Read n (0–20) then n integers, one per line. Prepend each to a linked list. Remove and release up to two heads. Print the recursive length of the rest and release all remaining nodes.",
+      "Lis n (0–20) puis n entiers, un par ligne. Insère chacun en tête d’une liste chaînée. Retire et libère jusqu’à deux têtes. Affiche la longueur récursive du reste et libère les maillons restants.",
+    ],
+    tests: [
+      ["0", "0"],
+      ["1\n5", "0"],
+      ["2\n4\n6", "0"],
+      ["4\n7\n7\n2\n0", "2"],
+      ["5\n7\n0\n1\n3\n8", "3"],
+    ],
+    help: assisted("facLength", {
+      source: solutions.facLength,
+      declarations: [
+        "Use a pointer type Liste and a node type Cellule.",
+        "Déclare le type pointeur Liste et le type Cellule.",
+      ],
+      explanation: [
+        "Save the old head and advance before releasing. Recursive length ends at Nil. A final loop frees the remaining cells.",
+        "Conserve l’ancienne tête et avance avant de la libérer. La longueur récursive s’arrête à Nil. Une boucle finale libère le reste.",
+      ],
+      hint: [
+        "Test empty and singleton lists first.",
+        "Teste d’abord une liste vide puis une liste à un maillon.",
+      ],
+      retryHints: [
+        [
+          "Check the head before each removal.",
+          "Vérifie la tête avant chaque retrait.",
+        ],
+        [
+          "Call Longueur only after both attempts.",
+          "Appelle Longueur après les deux tentatives.",
+        ],
+      ],
+    }),
+  },
   facFib: {
     title: ["Lucas numbers", "Nombres de Lucas"],
     prompt: [
