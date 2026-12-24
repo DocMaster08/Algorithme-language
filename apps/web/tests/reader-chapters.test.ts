@@ -36,6 +36,7 @@ it.each([
   "bacFileReview",
   "bacSortReview",
   "recursionReview",
+  "sequenceReview",
   "moduleReview",
 ] as const)(
   "keeps %s independent and tests both variants in the school editor",
@@ -384,4 +385,30 @@ it("requires a recursive factorial step inside the supplied Sinon branch", () =>
   const q = pages.calls.concepts[1]!.questions[0];
   expect(checkAnswer(q, ["Retourner n * (n-1)"])).toBeDefined();
   expect(checkAnswer(q, ["Retourner n * Fact(n-1)"])).toBeUndefined();
+});
+
+it("grades the fiboTerm worked solution and retry", async () => {
+  const base = solutions.fiboTerm.replace(
+    "Début",
+    "var\na,b,c,i,n: entier\nDébut",
+  );
+  const retry = base
+    .replace("a ← 1", "a ← 2")
+    .replace("b ← 1", "b ← 3")
+    .replace(
+      "Écrire(b)",
+      "Si n = 1 Alors\n        Écrire(a)\n    Sinon\n        Écrire(b)\n    Fin Si",
+    );
+  expect(
+    await assess("project", "fiboTerm", base, projectCases.fiboTerm, "school"),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "fiboTerm",
+      retry,
+      followUp("fiboTerm")!.tests,
+      "school",
+    ),
+  ).toEqual([]);
 });

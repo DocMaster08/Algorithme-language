@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  fiboTerm:
+    "Algorithme Suite\nDébut\n    Lire(n)\n    a ← 1\n    b ← 1\n    Pour i de 3 à n Faire\n        c ← a+b\n        a ← b\n        b ← c\n    Fin Pour\n    Écrire(b)\nFin",
   recursiveSum:
     "Fonction Somme(n: entier): entier\nDébut\n    Si n < 10 Alors\n        Retourner n\n    Sinon\n        Retourner n MOD 10 + Somme(n DIV 10)\n    Fin Si\nFin\n\nAlgorithme Chiffres\nDébut\n    Lire(x)\n    Écrire(Somme(x))\nFin",
   insertMark:
@@ -79,6 +81,46 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  fiboTerm: {
+    title: ["A different starting pair", "Un autre couple de départ"],
+    prompt: [
+      "Read n from 1 to 30 and print Uₙ for U₁ = 2, U₂ = 3 and Uₙ = Uₙ₋₁ + Uₙ₋₂. Use a loop with two previous terms.",
+      "Lis n de 1 à 30 et affiche Uₙ avec U₁ = 2, U₂ = 3 et Uₙ = Uₙ₋₁ + Uₙ₋₂. Utilise une boucle et les deux termes précédents.",
+    ],
+    tests: [
+      ["1", "2"],
+      ["2", "3"],
+      ["3", "5"],
+      ["6", "21"],
+      ["10", "144"],
+      ["30", "2178309"],
+    ],
+    help: assisted("fiboTerm", {
+      source: solutions.fiboTerm,
+      declarations: [
+        "TDO · Declare n, i, a, b, c as Entier.",
+        "TDO · Déclare n, i, a, b, c de type Entier.",
+      ],
+      explanation: [
+        "Both first terms equal one. From the third term onward, store the sum before shifting the pair.",
+        "Les deux premiers termes valent un. À partir du troisième, conserve la somme avant de décaler le couple.",
+      ],
+      hint: [
+        "At rank 3 combine the two initial terms.",
+        "Au rang 3 combine les deux termes initiaux.",
+      ],
+      retryHints: [
+        [
+          "The two base values differ this time.",
+          "Cette fois les valeurs initiales diffèrent.",
+        ],
+        [
+          "Handle n = 1 separately at output.",
+          "Traite n = 1 séparément à l’affichage.",
+        ],
+      ],
+    }),
+  },
   recursiveSum: {
     title: ["Recursive digit product", "Produit récursif des chiffres"],
     prompt: [
