@@ -34,6 +34,7 @@ it.each([
   "fileReview",
   "revisionReview",
   "bacFileReview",
+  "bacSortReview",
   "moduleReview",
 ] as const)(
   "keeps %s independent and tests both variants in the school editor",
@@ -317,6 +318,36 @@ it("grades the honours worked solution and retry", async () => {
       "honours",
       retry,
       followUp("honours")!.tests,
+      "school",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the insertMark worked solution and retry", async () => {
+  const base = solutions.insertMark.replace(
+    "Début",
+    "var\nT: Tableau[0..4] de entier\ni,j,v: entier\nDébut",
+  );
+  const retry = base
+    .replace("0..4", "0..5")
+    .replace("0 à 4", "0 à 5")
+    .replace("0 à 3", "0 à 4")
+    .replace("j ← 4", "j ← 5");
+  expect(
+    await assess(
+      "project",
+      "insertMark",
+      base,
+      projectCases.insertMark,
+      "school",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "insertMark",
+      retry,
+      followUp("insertMark")!.tests,
       "school",
     ),
   ).toEqual([]);

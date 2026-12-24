@@ -1,5 +1,10 @@
 import { book as revision } from "./revision.js";
 import { book as files } from "./files.js";
-export const bacBooks = { diagonalSums: revision, honours: files };
-export const bacPages = { ...revision, ...files };
+import { book as sorts } from "./sorts.js";
+export const bacBooks = {
+  diagonalSums: revision,
+  honours: files,
+  insertMark: sorts,
+};
+export const bacPages = { ...revision, ...files, ...sorts };
 export type BacId = keyof typeof bacPages;

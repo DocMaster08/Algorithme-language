@@ -1,5 +1,5 @@
 import type { Text } from "../../../course.js";
-import { unit, skill } from "../practice.js";
+import { unit, skill, predict } from "../practice.js";
 import { note, type Question, type Block } from "../model.js";
 import type { unit as activity } from "../../bac/activities.js";
 
@@ -29,3 +29,16 @@ export function topic(
 }
 export const bool = (ok: boolean) => (ok ? "Vrai" : "Faux");
 export const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+type Case = [string, ...(number | string)[]];
+export function trace(
+  task: Text,
+  labels: (Text | string)[],
+  cases: [Case, Case, Case, Case],
+  why: Text,
+) {
+  return (variant: number) => {
+    const [sample, ...answers] = cases[variant]!;
+    return predict(task, sample, labels, answers, why);
+  };
+}

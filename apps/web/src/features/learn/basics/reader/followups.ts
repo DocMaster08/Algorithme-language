@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  insertMark:
+    "Algorithme Insertion\nDébut\n    Pour i de 0 à 3 Faire\n        Lire(T[i])\n    Fin Pour\n    Lire(v)\n    j ← 4\n    Tant que (j > 0) ET (T[j-1] > v) Faire\n        T[j] ← T[j-1]\n        j ← j-1\n    Fin Tant que\n    T[j] ← v\n    Pour i de 0 à 4 Faire\n        Écrire(T[i])\n    Fin Pour\nFin",
   honours:
     'Algorithme Mentions\nDébut\n    Ouvrir("notes.dat", f, "wb")\n    Pour i de 1 à 4 Faire\n        Lire(x)\n        Écrire(f,x)\n    Fin Pour\n    Fermer(f)\n    Ouvrir("notes.dat", f, "rb")\n    nb ← 0\n    Tant que Non Fin_fichier(f) Faire\n        Lire(f,x)\n        Si x >= 15 Alors\n            nb ← nb + 1\n        Fin Si\n    Fin Tant que\n    Fermer(f)\n    Écrire(nb)\nFin',
   diagonalSums:
@@ -75,6 +77,41 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  insertMark: {
+    title: ["Insert into a longer list", "Insérer dans une liste plus longue"],
+    prompt: [
+      "Read five sorted integers in ascending order and a sixth integer, one per line. Insert it by right shifts and print the six values in ascending order, one per line. Keep ties.",
+      "Lis cinq entiers triés par ordre croissant puis un sixième entier, un par ligne. Insère-le par décalages à droite et affiche les six valeurs en ordre croissant, une par ligne. Garde les doublons.",
+    ],
+    tests: [
+      ["1\n2\n3\n4\n5\n0", "0\n1\n2\n3\n4\n5"],
+      ["1\n2\n4\n4\n5\n4", "1\n2\n4\n4\n4\n5"],
+      ["0\n1\n2\n3\n4\n9", "0\n1\n2\n3\n4\n9"],
+      ["-2\n0\n2\n4\n6\n1", "-2\n0\n1\n2\n4\n6"],
+    ],
+    help: assisted("insertMark", {
+      source: solutions.insertMark,
+      declarations: [
+        "TDO · T is an array of five integers. Declare i, j and v as Entier.",
+        "TDO · T est un tableau de cinq entiers. Déclare i, j et v de type Entier.",
+      ],
+      explanation: [
+        "The free cell starts at 4. Each copy moves that space to the left. Store v after the final shift.",
+        "La case libre commence à 4. Chaque copie déplace cet espace à gauche. Range v après le dernier décalage.",
+      ],
+      hint: [
+        "Test the boundary first to protect T[j−1].",
+        "Teste la borne en premier pour protéger T[j−1].",
+      ],
+      retryHints: [
+        ["Reserve one extra cell.", "Réserve une case de plus."],
+        [
+          "Use the first free index as the initial j.",
+          "Initialise j au premier indice libre.",
+        ],
+      ],
+    }),
+  },
   honours: {
     title: ["Passes below honours", "Admis sans mention"],
     prompt: [
