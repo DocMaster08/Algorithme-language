@@ -48,6 +48,7 @@ it.each([
   "facModulesReview",
   "facStringsReview",
   "facRecordsReview",
+  "facCallsReview",
   "moduleReview",
 ] as const)(
   "keeps %s independent and tests both variants in the correct edition",
@@ -611,6 +612,27 @@ it("grades the facPay worked solution and retry", async () => {
       "facPay",
       retry,
       followUp("facPay")!.tests,
+      "university",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the facFib worked solution and retry", async () => {
+  const base = solutions.facFib;
+  const retry = base.replace(
+    "Si n <= 1 Alors",
+    "Si n = 0 Alors\n        Retourner 2\n    FinSi\n    Si n = 1 Alors",
+  );
+  await expectDifferentTask(base, followUp("facFib")!.tests, "university");
+  expect(
+    await assess("project", "facFib", base, projectCases.facFib, "university"),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "facFib",
+      retry,
+      followUp("facFib")!.tests,
       "university",
     ),
   ).toEqual([]);

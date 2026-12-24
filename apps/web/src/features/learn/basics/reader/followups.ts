@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  facFib:
+    "Algorithme Suite\nVar rang : Entier\nFonction F(n : Entier) : Entier\nDébut\n    Si n <= 1 Alors\n        Retourner 1\n    FinSi\n    F ← F(n-1)+F(n-2)\nFin\nDébut\n    Lire(rang)\n    Écrire(F(rang))\nFin",
   facPay:
     "Algorithme Personnel\nTypes\n    Employe = Structure\n        nom : Chaine\n        sal : Entier\n    Fin Structure\n    Tab = Tableau[1..50] de Employe\nVar equipe : Tab\n    n,i : Entier\nFonction Compter(T : Tab, taille : Entier) : Entier\nVar j : Entier\nDébut\n    Compter ← 0\n    Pour j de 1 à taille Faire\n        Si (T[j].sal >= 500) et (T[j].sal < 700) Alors\n            Compter ← Compter+1\n        FinSi\n    FinPour\nFin\nDébut\n    Lire(n)\n    Pour i de 1 à n Faire\n        Lire(equipe[i].nom)\n        Lire(equipe[i].sal)\n    FinPour\n    Écrire(Compter(equipe,n))\nFin",
   facMirror:
@@ -93,6 +95,37 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  facFib: {
+    title: ["Lucas numbers", "Nombres de Lucas"],
+    prompt: [
+      "Read n from 0 to 12. Write recursive F with F(0)=2, F(1)=1 and F(n)=F(n−1)+F(n−2) for n ≥ 2. Print F(n).",
+      "Lis n de 0 à 12. Écris F récursive avec F(0)=2, F(1)=1 et F(n)=F(n−1)+F(n−2) pour n ≥ 2. Affiche F(n).",
+    ],
+    tests: [
+      ["0", "2"],
+      ["1", "1"],
+      ["2", "3"],
+      ["4", "7"],
+      ["8", "47"],
+      ["12", "322"],
+    ],
+    help: assisted("facFib", {
+      source: solutions.facFib,
+      declarations: [
+        "The parameter n belongs to each call.",
+        "Chaque appel possède son paramètre n.",
+      ],
+      explanation: [
+        "Return at both bases before branching. For 4 the two subtrees give 3 and 2.",
+        "Renvoie les deux bases avant la ramification. Pour 4 les deux sous-arbres donnent 3 et 2.",
+      ],
+      hint: ["Draw the calls for F(2).", "Dessine les appels de F(2)."],
+      retryHints: [
+        ["The base cases now differ.", "Les cas de base diffèrent maintenant."],
+        ["Handle zero before one.", "Traite zéro avant un."],
+      ],
+    }),
+  },
   facPay: {
     title: ["Beyond the salary band", "Hors de la tranche"],
     prompt: [
