@@ -24,7 +24,16 @@ import {
   snippet,
 } from "../src/features/learn/basics/reader/check.js";
 
-it.each(["loopReview", "arrayReview", "moduleReview"] as const)(
+it.each([
+  "loopReview",
+  "arrayReview",
+  "sortReview",
+  "searchReview",
+  "arithmeticReview",
+  "recordReview",
+  "fileReview",
+  "moduleReview",
+] as const)(
   "keeps %s independent and tests both variants in the school editor",
   async (id) => {
     const p = loadProgress();
@@ -33,7 +42,19 @@ it.each(["loopReview", "arrayReview", "moduleReview"] as const)(
     expect(chapter.steps).toHaveLength(7);
     expect(pages[id].concepts).toHaveLength(10);
     expect(stepRoute(id)).toBe(
-      "#" + ["loops", "arrays", "modules"][chapter.number - 3] + "/" + id,
+      "#" +
+        [
+          "loops",
+          "arrays",
+          "modules",
+          "sorting",
+          "search",
+          "arithmetic",
+          "records",
+          "files",
+        ][chapter.number - 3] +
+        "/" +
+        id,
     );
     for (let i = 0; i < 9; i++) advanceStudy(p, id, true);
     expect(Object.keys(p.attempts)).toEqual([id]);
@@ -103,4 +124,146 @@ it("rejects shortcuts even when a supplied frame already contains the requested 
   expect(checkAnswer(repeat, ["Lire(n)"])?.message[0]).toContain("Répéter");
   const teams = pages.teams.concepts[1]!.questions[0];
   expect(checkAnswer(teams, ["Retourner 10"])?.message[0]).toContain("Fact");
+});
+
+it("grades the orderFive worked solution and retry", async () => {
+  const base = solutions.orderFive.replace(
+    "Début",
+    "var\nT: Tableau[0..4] de entier\ni,p,x: entier\nDébut",
+  );
+  const retry = base.replace("> T[i+1]", "< T[i+1]");
+  expect(
+    await assess(
+      "project",
+      "orderFive",
+      base,
+      projectCases.orderFive,
+      "school",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "orderFive",
+      retry,
+      followUp("orderFive")!.tests,
+      "school",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the firstMatch worked solution and retry", async () => {
+  const base = solutions.firstMatch.replace(
+    "Début",
+    "var\nT: Tableau[0..4] de entier\ni,x,pos: entier\nDébut",
+  );
+  const retry = base.replace(" ET (pos = -1)", "");
+  expect(
+    await assess(
+      "project",
+      "firstMatch",
+      base,
+      projectCases.firstMatch,
+      "school",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "firstMatch",
+      retry,
+      followUp("firstMatch")!.tests,
+      "school",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the reduceFraction worked solution and retry", async () => {
+  const base = solutions.reduceFraction.replace(
+    "Début",
+    "var\na,b,x,y,r: entier\nDébut",
+  );
+  const retry = base.replace(
+    "Écrire(a DIV x)\n    Écrire(b DIV x)",
+    "Écrire(b DIV x)\n    Écrire(a DIV x)",
+  );
+  expect(
+    await assess(
+      "project",
+      "reduceFraction",
+      base,
+      projectCases.reduceFraction,
+      "school",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "reduceFraction",
+      retry,
+      followUp("reduceFraction")!.tests,
+      "school",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the weightedMark worked solution and retry", async () => {
+  const base = solutions.weightedMark.replace(
+    "Début",
+    "type\nNote = Enregistrement\nmatiere: chaîne\nvaleur, coefficient: entier\nFin Note\nvar\nresultat: Note\nDébut",
+  );
+  const retry = base
+    .replace("resultat: Note", "resultat, autre: Note")
+    .replace(
+      "Écrire(resultat.matiere)",
+      "Lire(autre.matiere)\n    Lire(autre.valeur,autre.coefficient)",
+    )
+    .replace(
+      "* resultat.coefficient)",
+      "* resultat.coefficient + autre.valeur * autre.coefficient)",
+    );
+  expect(
+    await assess(
+      "project",
+      "weightedMark",
+      base,
+      projectCases.weightedMark,
+      "school",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "weightedMark",
+      retry,
+      followUp("weightedMark")!.tests,
+      "school",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the lastEntry worked solution and retry", async () => {
+  const base = solutions.lastEntry.replace(
+    "Début",
+    "var\nf: fichier de entier\nv,n: entier\nDébut",
+  );
+  const retry = base.replace("n > 0", "n >= 2").replace("n-1", "n-2");
+  expect(
+    await assess(
+      "project",
+      "lastEntry",
+      base,
+      projectCases.lastEntry,
+      "school",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "lastEntry",
+      retry,
+      followUp("lastEntry")!.tests,
+      "school",
+    ),
+  ).toEqual([]);
 });

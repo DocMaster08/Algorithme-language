@@ -1,18 +1,6 @@
 import { parts, units } from "./syllabus.js";
 import type { ReadingId } from "./readings.js";
-import {
-  arithmeticSteps,
-  unitSteps,
-  recordSteps,
-  fileSteps,
-  arithmeticLessons,
-  recordLessons,
-  fileLessons,
-  sortSteps,
-  searchSteps,
-  sortLessons,
-  searchLessons,
-} from "./chapters.js";
+import { unitSteps } from "./chapters.js";
 import { projectSteps, type ProjectId } from "./projects.js";
 import {
   foundationIds,
@@ -20,6 +8,11 @@ import {
   loopIds,
   arrayIds,
   moduleIds,
+  fileIds,
+  recordIds,
+  arithmeticIds,
+  searchIds,
+  sortIds,
   pageSteps,
   pages,
 } from "./reader/curriculum.js";
@@ -46,15 +39,15 @@ export const steps = {
   reverseWeek: projectSteps.reverseWeek,
   ...pageSteps(moduleIds),
   factorialSum: projectSteps.factorialSum,
-  ...sortSteps,
+  ...pageSteps(sortIds),
   orderFive: projectSteps.orderFive,
-  ...searchSteps,
+  ...pageSteps(searchIds),
   firstMatch: projectSteps.firstMatch,
-  ...arithmeticSteps,
+  ...pageSteps(arithmeticIds),
   reduceFraction: projectSteps.reduceFraction,
-  ...recordSteps,
+  ...pageSteps(recordIds),
   weightedMark: projectSteps.weightedMark,
-  ...fileSteps,
+  ...pageSteps(fileIds),
   lastEntry: projectSteps.lastEntry,
   ...(Object.fromEntries(
     parts.flatMap((p) => [
@@ -141,28 +134,24 @@ export const chapters = [
   chapter(
     6,
     ["Sorting algorithms", "Les algorithmes de tri"],
-    [...sortLessons, project("orderFive")],
+    readerLessons(sortIds, "orderFive"),
   ),
   chapter(
     7,
     ["Search algorithms", "Les algorithmes de recherche"],
-    [...searchLessons, project("firstMatch")],
+    readerLessons(searchIds, "firstMatch"),
   ),
   chapter(
     8,
     ["Arithmetic", "Calcul arithmétique"],
-    [...arithmeticLessons, project("reduceFraction")],
+    readerLessons(arithmeticIds, "reduceFraction"),
   ),
   chapter(
     9,
     ["Records", "Les enregistrements"],
-    [...recordLessons, project("weightedMark")],
+    readerLessons(recordIds, "weightedMark"),
   ),
-  chapter(
-    10,
-    ["Files", "Les fichiers"],
-    [...fileLessons, project("lastEntry")],
-  ),
+  chapter(10, ["Files", "Les fichiers"], readerLessons(fileIds, "lastEntry")),
   ...parts.map((p, i) =>
     chapter(
       11 + i,

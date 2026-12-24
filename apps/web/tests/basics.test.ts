@@ -78,29 +78,40 @@ it("offers every step exactly once, in course order, with both translations", ()
     "teams",
     "moduleReview",
     "project",
-    "ordering",
-    "bubbles",
-    "selection",
+    "orderRule",
+    "exchange",
+    "bubblePass",
+    "cleanPass",
+    "sortRace",
+    "sortReview",
     "project",
-    "sequential",
-    "binary",
+    "linearScan",
+    "firstIndex",
+    "sortedInput",
+    "narrowRange",
+    "searchRace",
+    "searchReview",
     "project",
-    "pgcd",
-    "ppcm",
-    "primes",
-    "factorials",
-    "factors",
+    "euclidCode",
+    "multiples",
+    "primeStop",
+    "product",
+    "factorTree",
+    "arithmeticReview",
     "project",
-    "note",
-    "student",
-    "class",
-    "staff",
+    "markFields",
+    "studentCardData",
+    "studentDate",
+    "staffChecks",
+    "gradeCount",
+    "recordReview",
     "project",
-    "access",
-    "textFile",
-    "average",
-    "carnet",
-    "numbers",
+    "fileAccess",
+    "readWhole",
+    "averageFile",
+    "countBoys",
+    "seekFile",
+    "fileReview",
     "project",
   ]);
   expect(path).toEqual(Object.keys(steps));
@@ -145,9 +156,9 @@ it("continues after the new chapter, with distinct chapter recaps and stable URL
   expect(second!.steps).toHaveLength(8);
   expect(
     new Set(path.filter((k) => chapterFor(k).track === "course")).size,
-  ).toBe(94);
+  ).toBe(79);
   expect(new Set(path.filter((k) => chapterFor(k).track !== "fac")).size).toBe(
-    136,
+    121,
   );
   expect(chapterFor("skillsReview")).toBe(first);
   expect(chapterFor("boundaries")).toBe(second);
@@ -264,27 +275,47 @@ it("continues a complete four-chapter journal and saves a half-finished search",
   progress.last = "reverseWeek";
   saveProgress(progress);
   expect(resume(loadProgress())).toBe("decompose");
-  const attempt = fresh();
-  pick("halve", attempt, 3);
-  pick("halve", attempt, 2);
-  pick("halve", attempt, 6);
-  progress.attempts.halve = attempt;
-  progress.last = "halve";
-  progress.attempts.sortRace = {
+  progress.attempts.narrowRange = {
+    ...fresh(),
     position: 1,
+    study: { values: ["d ← mil"], variant: 0, hints: 1 },
+  };
+  progress.last = "narrowRange";
+  progress.attempts.sortRace = {
+    position: 2,
     completed: true,
     lab: ["8 2 6 1 4", ""],
   };
   saveProgress(progress);
   const restored = loadProgress();
-  expect(resume(restored)).toBe("halve");
-  expect(restored.attempts.halve).toMatchObject({
-    position: 2,
-    completed: false,
-    mistake: 6,
-  });
+  expect(resume(restored)).toBe("narrowRange");
+  expect(restored.attempts.narrowRange).toMatchObject(
+    progress.attempts.narrowRange,
+  );
   expect(restored.attempts.sortRace?.lab).toEqual(["8 2 6 1 4", ""]);
   expect(restored.attempts.reverseWeek?.completed).toBe(true);
+});
+
+it("keeps legacy example data without counting clicks as solved reader questions", () => {
+  store.set(
+    "algo.learn.3si.v1",
+    JSON.stringify({
+      attempts: {
+        sortRace: { position: 2, completed: true },
+        averageFile: { position: 8, completed: true, example: ["10"] },
+        positiveFile: { position: 2, completed: true, example: ["8 0 -1"] },
+        lastEntry: { position: 1, completed: true },
+      },
+    }),
+  );
+  const p = loadProgress();
+  expect(p.attempts.sortRace).toMatchObject(fresh());
+  expect(p.attempts.averageFile).toMatchObject({ ...fresh(), example: ["10"] });
+  expect(p.attempts.seekFile?.input).toBe("8 0 -1");
+  expect(p.attempts.lastEntry?.completed).toBe(true);
+  p.attempts.sortRace = { position: 2, completed: true };
+  saveProgress(p);
+  expect(loadProgress().attempts.sortRace?.completed).toBe(true);
 });
 
 it("continues at arithmetic after chapter 7 and preserves editable file examples and the final draft", () => {
@@ -296,10 +327,10 @@ it("continues at arithmetic after chapter 7 and preserves editable file examples
     };
   progress.last = "firstMatch";
   saveProgress(progress);
-  expect(resume(loadProgress())).toBe("commonDivisor");
+  expect(resume(loadProgress())).toBe("euclidCode");
   progress.attempts.averageFile = {
     completed: true,
-    position: steps.averageFile.answer.length,
+    position: lengthOf("averageFile"),
     example: ["12.5\n14"],
   };
   progress.attempts.lastEntry = {

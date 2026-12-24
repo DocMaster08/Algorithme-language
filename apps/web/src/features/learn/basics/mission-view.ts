@@ -177,8 +177,7 @@ export function missionView(id: MissionId, a: Attempt) {
     : choices
       ? `<div class="lab-options decision-options trace-options ${choices.some((c) => label(c).length > 14) ? "stacked" : ""}">${choices.map((c, i) => `<button data-pick="${i}" class="token ${a.mistake === i ? "miss" : ""}">${label(c)}</button>`).join("")}</div>`
       : "";
-  const lab =
-    !move && (hasExample(id) || id === "sortRace" || id === "searchRace");
+  const lab = !move && hasExample(id);
   return (
     (row ||
     slots ||
@@ -203,30 +202,6 @@ export function missionFeedback(id: MissionId, a: Attempt) {
   if (a.mistake !== undefined) {
     if (move.miss) return local(move.miss);
     const { row } = move;
-    if (row && id === "neighbors") {
-      const [i, j] = row.active as [number, number];
-      const left = row.values[i]!,
-        right = row.values[j]!;
-      return left > right
-        ? t(
-            `${left} is greater than ${right}. Move the larger value to the right.`,
-            `${left} est supérieur à ${right}. Déplace la plus grande valeur vers la droite.`,
-          )
-        : t(
-            `${left} already comes before ${right}. Keep this pair.`,
-            `${left} est déjà avant ${right}. Garde cette paire.`,
-          );
-    }
-    if (row && id === "stopBubble" && a.position > 0)
-      return row.sorted
-        ? t(
-            "No swaps this time. The row is sorted.",
-            "Aucune permutation cette fois. Le tableau est trié.",
-          )
-        : t(
-            "A swap set b to Faux. Make one more pass.",
-            "Une permutation a mis b à Faux. Fais un autre passage.",
-          );
     if (row && move.target !== undefined && move.trail && move.choices) {
       if (row.low > row.high)
         return t(

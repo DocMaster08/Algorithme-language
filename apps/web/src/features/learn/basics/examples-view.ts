@@ -4,7 +4,12 @@ import { describeRunFailure } from "../../../editor/text.js";
 import { runCase } from "../assessment.js";
 import type { Attempt } from "./progress.js";
 import { lessonRequest, type ExampleId } from "./course-examples.js";
-import { gradeRows } from "./records.js";
+const gradeRows = [
+  ["Lina Ben Ali", "G2", "101", "O"],
+  ["Amir Salem", "G1", "102", "N"],
+  ["Nour Saïd", "G2", "103", "O"],
+  ["Rami Kefi", "G4", "104", "O"],
+];
 import { escapeText } from "./mission-view.js";
 
 type Field = {

@@ -3,8 +3,8 @@ import { describeRunFailure } from "../../../editor/text.js";
 import { runCase } from "../assessment.js";
 import type { Attempt } from "./progress.js";
 import { demoRequest, type Method } from "./programs.js";
-import { ordered } from "./searching.js";
-import { sortedSample } from "./sorting.js";
+const ordered = [2, 4, 6, 8, 10, 12, 14];
+const sortedSample = [1, 2, 3, 4, 5, 6];
 import {
   bubbleTrace,
   selectionTrace,

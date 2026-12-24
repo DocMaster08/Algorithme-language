@@ -58,18 +58,35 @@ export function loadProgress(track: Track = "course"): Progress {
     if (ids.includes(saved.last)) result.last = saved.last;
     for (const id of ids) {
       const entry = saved.attempts?.[id];
+      // The older 3ème activities reused some IDs but measured progress in clicks.
+      const legacy =
+        saved.readerVersion !== 2 &&
+        isPage(id) &&
+        chapterFor(id).number >= 6 &&
+        !entry?.study;
+      const numbers =
+        id === "seekFile" && legacy
+          ? saved.attempts?.positiveFile?.example?.[0]
+          : undefined;
+      if (!entry && typeof numbers === "string") {
+        result.attempts[id] = { ...fresh(), input: numbers.slice(0, 240) };
+        continue;
+      }
       if (
         !entry ||
         !Number.isInteger(entry.position) ||
         entry.position < 0 ||
-        entry.position > lengthOf(id)
+        (!legacy && entry.position > lengthOf(id))
       )
         continue;
       const attempt: Attempt = {
-        position: entry.position,
-        completed: entry.completed === true || entry.position === lengthOf(id),
+        position: legacy ? 0 : entry.position,
+        completed:
+          !legacy &&
+          (entry.completed === true || entry.position === lengthOf(id)),
       };
       if (
+        !legacy &&
         Number.isInteger(entry.mistake) &&
         entry.mistake >= 0 &&
         entry.mistake <= (id === "facBishop" ? 63 : track !== "course" ? 34 : 6)
@@ -94,10 +111,12 @@ export function loadProgress(track: Track = "course"): Progress {
       if (track !== "course" && typeof entry.input === "string")
         attempt.input = entry.input.slice(0, 30);
       if (
-        ["perfectTrace", "positiveInput", "removeSpaces"].includes(id) &&
+        ["perfectTrace", "positiveInput", "removeSpaces", "seekFile"].includes(
+          id,
+        ) &&
         typeof entry.input === "string"
       )
-        attempt.input = entry.input.slice(0, 160);
+        attempt.input = entry.input.slice(0, id === "seekFile" ? 240 : 160);
       if (
         (id === "sortRace" || id === "searchRace" || id === "teams") &&
         Array.isArray(entry.lab) &&
@@ -135,7 +154,8 @@ export function loadProgress(track: Track = "course"): Progress {
           attempt.retryDraft = restoreDraft(entry.retryDraft);
         if (entry.methodChecked === true) attempt.methodChecked = true;
       }
-      attempt.hint = entry.hint === true;
+      if (typeof numbers === "string") attempt.input = numbers.slice(0, 240);
+      attempt.hint = !legacy && entry.hint === true;
       result.attempts[id] = attempt;
     }
   } catch {
@@ -145,7 +165,14 @@ export function loadProgress(track: Track = "course"): Progress {
 }
 export function saveProgress(progress: Progress) {
   try {
-    progressStore.setItem(storageKey(progress.track), JSON.stringify(progress));
+    progressStore.setItem(
+      storageKey(progress.track),
+      JSON.stringify(
+        progress.track === "course" || !progress.track
+          ? { ...progress, readerVersion: 2 }
+          : progress,
+      ),
+    );
   } catch {
     /* The learner can still finish in this tab. */
   }
