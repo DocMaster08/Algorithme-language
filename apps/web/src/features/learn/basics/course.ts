@@ -8,19 +8,18 @@ import {
   arithmeticLessons,
   recordLessons,
   fileLessons,
-  moduleSteps,
   sortSteps,
   searchSteps,
-  moduleLessons,
   sortLessons,
   searchLessons,
 } from "./chapters.js";
-import { arraySteps } from "./array-steps.js";
-import { loopSteps } from "./loop-steps.js";
 import { projectSteps, type ProjectId } from "./projects.js";
 import {
   foundationIds,
   decisionIds,
+  loopIds,
+  arrayIds,
+  moduleIds,
   pageSteps,
   pages,
 } from "./reader/curriculum.js";
@@ -41,11 +40,11 @@ export const steps = {
   duration: projectSteps.duration,
   ...pageSteps(decisionIds),
   ticket: projectSteps.ticket,
-  ...loopSteps,
+  ...pageSteps(loopIds),
   tally: projectSteps.tally,
-  ...arraySteps,
+  ...pageSteps(arrayIds),
   reverseWeek: projectSteps.reverseWeek,
-  ...moduleSteps,
+  ...pageSteps(moduleIds),
   factorialSum: projectSteps.factorialSum,
   ...sortSteps,
   orderFive: projectSteps.orderFive,
@@ -99,87 +98,8 @@ function readerLessons(
 }
 const foundations = readerLessons(foundationIds, "duration");
 const decisions = readerLessons(decisionIds, "ticket");
-const loops: Lesson[] = [
-  {
-    id: "for",
-    title: [
-      "Activity 1 · Perfect numbers",
-      "Activité 1 · Les nombres parfaits",
-    ],
-    goal: [
-      "Follow a Pour loop and trace the divisors of 5 and 6.",
-      "Suis une boucle Pour et déroule les calculs pour 5 et 6.",
-    ],
-    steps: ["counter", "divisor", "perfect", "traceFive", "traceSix"],
-  },
-  {
-    id: "repeat",
-    title: [
-      "Activity 2 · Positive input",
-      "Activité 2 · Saisir un entier positif",
-    ],
-    goal: [
-      "Use Répéter to read until the input is valid.",
-      "Utilise Répéter pour lire les valeurs jusqu’à une saisie valide.",
-    ],
-    steps: ["firstRead", "positive", "stopTest"],
-  },
-  {
-    id: "while",
-    title: [
-      "Activity 3 · Removing spaces",
-      "Activité 3 · Supprimer les espaces",
-    ],
-    goal: [
-      "Use Tant que to find and remove one space at a time.",
-      "Utilise Tant que pour trouver et effacer un espace à chaque tour.",
-    ],
-    steps: ["whileTest", "spaces", "eraseRange", "clean"],
-  },
-  project("tally"),
-];
-const arrays: Lesson[] = [
-  {
-    id: "arrays",
-    title: ["One-dimensional arrays", "Les tableaux à une dimension"],
-    goal: [
-      "Find a cell by its index and declare an array in two ways.",
-      "Repère une case par son indice et découvre deux façons de déclarer un tableau.",
-    ],
-    steps: ["elementType", "arrayIndex", "directArray", "namedArray"],
-  },
-  {
-    id: "week",
-    title: [
-      "Activity 1 · Weekly prices",
-      "Activité 1 · Les prix de la semaine",
-    ],
-    goal: [
-      "Fill seven cells and calculate the total for one product.",
-      "Remplis sept cases et calcule la somme des prix d’un produit.",
-    ],
-    steps: ["weekRange", "fillWeek", "weekSum", "weekProgram"],
-  },
-  {
-    id: "matrices",
-    title: ["Two-dimensional arrays", "Les tableaux à deux dimensions"],
-    goal: [
-      "Use a row and a column to locate a cell in a matrix.",
-      "Retrouve une case dans une matrice grâce à sa ligne et sa colonne.",
-    ],
-    steps: ["coordinates", "directMatrix", "namedMatrix"],
-  },
-  {
-    id: "products",
-    title: ["Activity 2 · Five products", "Activité 2 · Cinq produits"],
-    goal: [
-      "Trace nested loops and total a 5 × 7 grid of prices.",
-      "Suis deux boucles imbriquées et additionne les prix d’une grille de 5 × 7 cases.",
-    ],
-    steps: ["nestedBounds", "nextRow", "grandTotal", "matrixProgram"],
-  },
-  project("reverseWeek"),
-];
+const loops = readerLessons(loopIds, "tally");
+const arrays = readerLessons(arrayIds, "reverseWeek");
 export type Track = "course" | "bac" | "fac";
 function chapter(
   number: number,
@@ -216,7 +136,7 @@ export const chapters = [
   chapter(
     5,
     ["Subprograms", "Les sous-programmes"],
-    [...moduleLessons, project("factorialSum")],
+    readerLessons(moduleIds, "factorialSum"),
   ),
   chapter(
     6,

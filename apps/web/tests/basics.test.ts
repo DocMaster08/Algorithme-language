@@ -57,19 +57,26 @@ it("offers every step exactly once, in course order, with both translations", ()
     "numberSign",
     "decisionReview",
     "project",
-    "for",
-    "repeat",
-    "while",
+    "counted",
+    "divisorSum",
+    "perfectTrace",
+    "positiveInput",
+    "removeSpaces",
+    "loopReview",
     "project",
-    "arrays",
-    "week",
-    "matrices",
-    "products",
+    "cells",
+    "arrayTypes",
+    "weekTotal",
+    "gridCells",
+    "productTotal",
+    "arrayReview",
     "project",
-    "modules",
-    "returns",
-    "procedures",
-    "combination",
+    "decompose",
+    "functionValue",
+    "outputParameter",
+    "factorialCall",
+    "teams",
+    "moduleReview",
     "project",
     "ordering",
     "bubbles",
@@ -138,9 +145,9 @@ it("continues after the new chapter, with distinct chapter recaps and stable URL
   expect(second!.steps).toHaveLength(8);
   expect(
     new Set(path.filter((k) => chapterFor(k).track === "course")).size,
-  ).toBe(111);
+  ).toBe(94);
   expect(new Set(path.filter((k) => chapterFor(k).track !== "fac")).size).toBe(
-    153,
+    136,
   );
   expect(chapterFor("skillsReview")).toBe(first);
   expect(chapterFor("boundaries")).toBe(second);
@@ -200,7 +207,7 @@ it("restores independent projects without overwriting course exercises", () => {
     ...fresh(),
     draft: { source: "Algorithme Prix", input: "12", declarations: [] },
   };
-  progress.attempts.traceSix = { ...fresh(), position: 3 };
+  progress.attempts.perfectTrace = { ...fresh(), position: 1 };
   progress.last = "ticket";
   saveProgress(progress);
   const restored = loadProgress();
@@ -210,7 +217,7 @@ it("restores independent projects without overwriting course exercises", () => {
   expect(restored.attempts.ticket?.draft).toEqual(
     progress.attempts.ticket.draft,
   );
-  expect(restored.attempts.traceSix?.position).toBe(3);
+  expect(restored.attempts.perfectTrace?.position).toBe(1);
   expect(resume(restored)).toBe("ticket");
   pick("ticket", restored.attempts.ticket!, 0);
   expect(restored.attempts.ticket!.completed).toBe(false);
@@ -225,25 +232,25 @@ it("resumes at arrays after the first three chapters and restores matrix work", 
     };
   progress.last = "tally";
   saveProgress(progress);
-  expect(resume(loadProgress())).toBe("elementType");
+  expect(resume(loadProgress())).toBe("cells");
   const prices = Array(35).fill("1");
   prices[34] = "92";
-  progress.last = "matrixProgram";
-  progress.attempts.matrixProgram = {
+  progress.last = "productTotal";
+  progress.attempts.productTotal = {
     ...fresh(),
     prices,
     expressions: ["T[i,j]", "s + T"],
   };
-  progress.attempts.coordinates = { ...fresh(), position: 1, mistake: 34 };
-  progress.attempts.weekProgram = { ...fresh(), prices };
+  progress.attempts.gridCells = { ...fresh(), position: 1, mistake: 2 };
+  progress.attempts.weekTotal = { ...fresh(), prices };
   saveProgress(progress);
   const saved = loadProgress();
-  expect(resume(saved)).toBe("matrixProgram");
-  expect(saved.attempts.coordinates?.mistake).toBe(34);
-  expect(saved.attempts.matrixProgram).toMatchObject(
-    progress.attempts.matrixProgram,
+  expect(resume(saved)).toBe("productTotal");
+  expect(saved.attempts.gridCells?.mistake).toBe(2);
+  expect(saved.attempts.productTotal).toMatchObject(
+    progress.attempts.productTotal,
   );
-  expect(saved.attempts.weekProgram?.prices).toBeUndefined();
+  expect(saved.attempts.weekTotal?.prices).toBeUndefined();
   expect(saved.attempts.tally?.completed).toBe(true);
 });
 
@@ -256,7 +263,7 @@ it("continues a complete four-chapter journal and saves a half-finished search",
     };
   progress.last = "reverseWeek";
   saveProgress(progress);
-  expect(resume(loadProgress())).toBe("splitTask");
+  expect(resume(loadProgress())).toBe("decompose");
   const attempt = fresh();
   pick("halve", attempt, 3);
   pick("halve", attempt, 2);

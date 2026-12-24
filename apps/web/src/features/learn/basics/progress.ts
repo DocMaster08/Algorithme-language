@@ -1,9 +1,7 @@
 import { isPage, pages } from "./reader/curriculum.js";
 import { progressStore } from "../../challenges/storage.js";
 import { hasExample } from "./course-examples.js";
-import { isPriceProgram, isArrayStep } from "./array-steps.js";
 import { restoreDraft, isProject, type Draft } from "./projects.js";
-import { isDemo } from "./loop-steps.js";
 import { path, chapterFor, steps, type Track, type StepId } from "./course.js";
 
 // Existing Practice journals, including the original Find 9 puzzle, stay independent.
@@ -74,12 +72,7 @@ export function loadProgress(track: Track = "course"): Progress {
       if (
         Number.isInteger(entry.mistake) &&
         entry.mistake >= 0 &&
-        entry.mistake <=
-          (id === "facBishop"
-            ? 63
-            : isArrayStep(id) || track !== "course"
-              ? 34
-              : 6)
+        entry.mistake <= (id === "facBishop" ? 63 : track !== "course" ? 34 : 6)
       )
         attempt.mistake = entry.mistake;
       if (isPage(id) && entry.study) {
@@ -100,10 +93,13 @@ export function loadProgress(track: Track = "course"): Progress {
       }
       if (track !== "course" && typeof entry.input === "string")
         attempt.input = entry.input.slice(0, 30);
-      if (isDemo(id) && typeof entry.input === "string")
+      if (
+        ["perfectTrace", "positiveInput", "removeSpaces"].includes(id) &&
+        typeof entry.input === "string"
+      )
         attempt.input = entry.input.slice(0, 160);
       if (
-        (id === "sortRace" || id === "searchRace" || id === "combine") &&
+        (id === "sortRace" || id === "searchRace" || id === "teams") &&
         Array.isArray(entry.lab) &&
         entry.lab.length === 2 &&
         entry.lab.every((v: unknown) => typeof v === "string" && v.length <= 40)
@@ -118,7 +114,7 @@ export function loadProgress(track: Track = "course"): Progress {
         )
       )
         attempt.example = entry.example;
-      if (isPriceProgram(id)) {
+      if (id === "weekTotal" || id === "productTotal") {
         attempt.expressions = [0, 1].map((i) =>
           typeof entry.expressions?.[i] === "string"
             ? entry.expressions[i].slice(0, 72)
@@ -126,7 +122,7 @@ export function loadProgress(track: Track = "course"): Progress {
         );
         if (
           Array.isArray(entry.prices) &&
-          entry.prices.length === (id === "weekProgram" ? 7 : 35) &&
+          entry.prices.length === (id === "weekTotal" ? 7 : 35) &&
           entry.prices.every(
             (v: unknown) => typeof v === "string" && v.length <= 8,
           )
@@ -135,7 +131,7 @@ export function loadProgress(track: Track = "course"): Progress {
       }
       if (isProject(id)) {
         attempt.draft = restoreDraft(entry.draft);
-        if ((id === "duration" || id === "ticket") && entry.retryDraft)
+        if (entry.retryDraft)
           attempt.retryDraft = restoreDraft(entry.retryDraft);
         if (entry.methodChecked === true) attempt.methodChecked = true;
       }

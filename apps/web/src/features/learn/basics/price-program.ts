@@ -3,7 +3,7 @@ import { describeRunFailure } from "../../../editor/text.js";
 import { runCase } from "../assessment.js";
 import { journal, t } from "../journal.js";
 import type { Attempt } from "./progress.js";
-import type { PriceId } from "./array-steps.js";
+export type PriceId = "weekProgram" | "matrixProgram";
 
 export const weekly = [12500, 5410, 3000, 4320, 10235, 44500, 2000];
 // The book specifies the shape but no individual prices for Activity 2.
@@ -113,7 +113,6 @@ export function mountPrices(
   a: Attempt,
   signal: AbortSignal,
   save: () => void,
-  complete: () => void,
 ) {
   const fields = Array.from(
     root.querySelectorAll<HTMLInputElement>(".prices .predicate"),
@@ -150,7 +149,6 @@ export function mountPrices(
   }
   bind(fields, code);
   bind(cells, prices);
-  if (a.position === 1) fields.forEach((field) => (field.readOnly = true));
   root.querySelector<HTMLButtonElement>("#restore-prices")!.onclick = () => {
     cancel();
     example(id).forEach((v, i) => {
@@ -213,12 +211,10 @@ export function mountPrices(
           return;
         }
       }
-      if (!a.position) complete();
-      else
-        output.textContent = t(
-          "All three tests passed.",
-          "Les trois tests ont réussi.",
-        );
+      output.textContent = t(
+        "All three tests passed.",
+        "Les trois tests ont réussi.",
+      );
     } catch {
       if (!controller.signal.aborted)
         output.textContent = t(

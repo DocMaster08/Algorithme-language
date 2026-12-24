@@ -1,3 +1,4 @@
+import { extraPractice } from "./labs.js";
 import { t, local } from "../../journal.js";
 import { chapterFor, type Chapter, steps, type StepId } from "../course.js";
 import { stepRoute } from "../route.js";
@@ -139,7 +140,7 @@ export function renderPage(
   ${review ? `<div class="book-kicker">Question ${pos + 1} / ${page.concepts.length}</div><h2>${esc(local(current.heading))}</h2>` : explanation(current)}
   ${exercise(current, state)}</section>`
       : `<div class="book-end"><h2>${state.tested ? t("Passed in the review", "Validé au bilan") : review ? t("Ready for your project", "Place au projet") : t("Lesson complete", "Leçon terminée")}</h2>
-  <p>${review ? (id === "decisionReview" ? t("You’ve traced all three forms of Si. Now write the ticket program from scratch.", "Tu as suivi les trois formes de Si. Écris maintenant tout le programme de la billetterie.") : t("You’ve checked all ten skills. Write the duration converter from scratch to finish the chapter.", "Tu as validé les dix compétences. Écris le convertisseur de durée en autonomie pour terminer le chapitre.")) : esc(local(page.goal))}</p>
+  <p>${review ? t("You’ve passed the review. Write the full program for the project to finish this chapter.", "Tu as réussi le bilan. Écris le programme complet du projet pour terminer ce chapitre.") : esc(local(page.goal))}</p>
   <div class="book-actions"><button type="button" data-again>${t("Practise again", "Refaire les exercices")}</button>
   <a class="book-primary" id="next-step" href="${stepRoute(next)}">${title(next)} →</a></div></div>`
   }
@@ -167,6 +168,14 @@ export function renderPage(
         draw();
         root.querySelector("h1")!.scrollIntoView({ block: "start" });
       };
+    if (!current)
+      extraPractice(
+        id,
+        root.querySelector<HTMLElement>(".book-end")!,
+        attempt,
+        signal,
+        save,
+      );
     const active = root.querySelector<HTMLElement>(
       '.book-menu [aria-current="step"]',
     )!;

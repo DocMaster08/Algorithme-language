@@ -82,11 +82,14 @@ it.each(pageIds)(
           );
           if (!result.ok) throw Error(result.diagnostic.message);
           const output: string[] = [];
+          const inputs = q.practice?.tests[0]![0].split("\n") ?? [];
           const execution = await run(result.value.program, {
-            readLine: async () => "3",
+            readLine: async () => inputs.shift() ?? "3",
             writeLine: (s) => output.push(s),
           });
           expect(execution.ok).toBe(true);
+          if (q.practice)
+            expect(output.join("\n")).toBe(q.practice.tests[0]![1]);
           if (q.code === "body")
             expect(output).toEqual([q === c.questions[0] ? "14" : "18"]);
         }
