@@ -8,8 +8,6 @@ import {
   arithmeticLessons,
   recordLessons,
   fileLessons,
-  searchSteps,
-  searchLessons,
 } from "./chapters.js";
 import { projectSteps, type ProjectId } from "./projects.js";
 import {
@@ -17,7 +15,7 @@ import {
   decisionIds,
   loopIds,
   arrayIds,
-  moduleIds, sortIds,
+  moduleIds, searchIds, sortIds,
   pageSteps,
   pages,
 } from "./reader/curriculum.js";
@@ -46,7 +44,7 @@ export const steps = {
   factorialSum: projectSteps.factorialSum,
   ...pageSteps(sortIds),
   orderFive: projectSteps.orderFive,
-  ...searchSteps,
+  ...pageSteps(searchIds),
   firstMatch: projectSteps.firstMatch,
   ...arithmeticSteps,
   reduceFraction: projectSteps.reduceFraction,
@@ -144,7 +142,7 @@ export const chapters = [
   chapter(
     7,
     ["Search algorithms", "Les algorithmes de recherche"],
-    [...searchLessons, project("firstMatch")],
+    readerLessons(searchIds,"firstMatch"),
   ),
   chapter(
     8,

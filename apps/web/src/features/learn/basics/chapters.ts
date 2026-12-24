@@ -3,7 +3,6 @@ import type { ReadingId } from "./readings.js";
 import type { Text } from "../course.js";
 import type { Lesson, StepId } from "./course.js";
 import { missionSteps, type Mission } from "./mission.js";
-import { searching } from "./searching.js";
 
 import { arithmetic } from "./arithmetic.js";
 import { records } from "./records.js";
@@ -11,11 +10,9 @@ import { files } from "./files.js";
 export const arithmeticSteps = missionSteps(arithmetic);
 export const recordSteps = missionSteps(records);
 export const fileSteps = missionSteps(files);
-export const searchSteps = missionSteps(searching);
 export const unitSteps = missionSteps(units);
 const missions = {
   ...units,
-  ...searching,
   ...arithmetic,
   ...records,
   ...files,
@@ -36,26 +33,6 @@ function lesson(
 ): Lesson {
   return { id, title, goal, steps };
 }
-export const searchLessons = [
-  lesson(
-    "sequential",
-    ["Sequential search", "La recherche séquentielle"],
-    [
-      "Reveal one cell at a time and decide when to stop.",
-      "Découvre les cases une à une et décide quand t’arrêter.",
-    ],
-    ["uncover", "searchPlan", "exhausted", "firstCell"],
-  ),
-  lesson(
-    "binary",
-    ["Binary search", "La recherche dichotomique"],
-    [
-      "Narrow the interval and compare the two searches.",
-      "Réduis l’intervalle et compare les deux recherches.",
-    ],
-    ["sortedOnly", "halve", "crossed", "searchRace"],
-  ),
-];
 export const arithmeticLessons = [
   lesson(
     "pgcd",

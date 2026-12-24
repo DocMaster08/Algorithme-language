@@ -24,7 +24,7 @@ import {
   snippet,
 } from "../src/features/learn/basics/reader/check.js";
 
-it.each(["loopReview", "arrayReview", "sortReview","moduleReview"] as const)(
+it.each(["loopReview", "arrayReview", "sortReview","searchReview","moduleReview"] as const)(
   "keeps %s independent and tests both variants in the school editor",
   async (id) => {
     const p = loadProgress();
@@ -110,4 +110,11 @@ it("grades the orderFive worked solution and retry",async()=>{
  const retry=base.replace("> T[i+1]","< T[i+1]")
  expect(await assess("project","orderFive",base,projectCases.orderFive,"school")).toEqual([])
  expect(await assess("project","orderFive",retry,followUp("orderFive")!.tests,"school")).toEqual([])
+})
+
+it("grades the firstMatch worked solution and retry",async()=>{
+ const base=solutions.firstMatch.replace("Début","var\nT: Tableau[0..4] de entier\ni,x,pos: entier\nDébut")
+ const retry=base.replace(" ET (pos = -1)","")
+ expect(await assess("project","firstMatch",base,projectCases.firstMatch,"school")).toEqual([])
+ expect(await assess("project","firstMatch",retry,followUp("firstMatch")!.tests,"school")).toEqual([])
 })

@@ -130,6 +130,7 @@ const review = lesson(
   },
 );
 import { sortPages } from "./sorting.js";
+import { searchPages } from "./searching.js";
 import { loopPages } from "./iterations.js";
 import { arrayPages } from "./collections.js";
 import { modulePages } from "./routines.js";
@@ -140,7 +141,7 @@ export const pages = {
   ...decisions,
   ...loopPages,
   ...arrayPages,
-  ...modulePages,...sortPages,
+  ...modulePages,...searchPages,...sortPages,
 } satisfies Record<string, Page>;
 export type PageId = keyof typeof pages;
 export const pageIds = Object.keys(pages) as PageId[];
@@ -157,6 +158,7 @@ export const moduleIds = Object.keys(
   modulePages,
 ) as (keyof typeof modulePages)[];
 export const sortIds=Object.keys(sortPages) as (keyof typeof sortPages)[];
+export const searchIds=Object.keys(searchPages) as (keyof typeof searchPages)[];
 export function isReview(id: string) {
   return isPage(id) && id.endsWith("Review");
 }

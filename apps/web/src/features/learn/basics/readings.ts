@@ -11,31 +11,6 @@ function reading(question: Text, explanation: Text, example: Text) {
 export const readings = {
   ...unitReadings,
   ...pageReadings,
-  sequential: reading(
-    ["When can a search stop?", "Quand arrêter la recherche ?"],
-    [
-      "A sequential search compares the target with each cell in order. It works even if the array is unsorted. Stop on the first match. If all n cells from 0 to n − 1 fail, the target is absent.",
-      "La recherche séquentielle compare la valeur cherchée à chaque case dans l’ordre, même si le tableau n’est pas trié. On s’arrête dès la première égalité. Si les n cases de 0 à n − 1 ont été examinées sans succès, la valeur est absente.",
-    ],
-    [
-      "Looking for 6 in [9, 6, 6] takes two comparisons. The first match is at index 1.",
-      "Pour chercher 6 dans [9, 6, 6], deux comparaisons suffisent. La première occurrence est à l’indice 1.",
-    ],
-  ),
-  binary: reading(
-    [
-      "When is it safe to discard half the array?",
-      "Quand peut-on écarter la moitié du tableau ?",
-    ],
-    [
-      "In an ascending array, d and f are the first and last possible indices. Compare the target to T[mil], where mil = (d + f) div 2. On a mismatch, the order rules out the middle and one entire side. When d > f, no cell remains.",
-      "Dans un tableau trié par ordre croissant, d et f délimitent les indices encore possibles, bornes incluses. On compare la cible à T[mil], avec mil = (d + f) div 2. En cas d’inégalité, l’ordre permet d’éliminer le milieu et tout un côté. Dès que d > f, il ne reste aucune case.",
-    ],
-    [
-      "Find 8 in [2, 5, 8, 9]. With d = 0 and f = 3, mil = 1. Since 5 < 8, the next range starts at index 2.",
-      "Cherchons 8 dans [2, 5, 8, 9]. Avec d = 0 et f = 3, mil = 1. Comme 5 < 8, le nouvel intervalle commence à l’indice 2.",
-    ],
-  ),
   pgcd: reading(
     [
       "How can we cut equal pieces without waste?",

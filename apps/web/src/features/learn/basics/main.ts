@@ -8,7 +8,6 @@ import { mountExample } from "./examples-view.js";
 import mathArt from "./math.svg?url";
 import recordArt from "./record.svg?url";
 import fileArt from "./file.svg?url";
-import { mountLab } from "./method-lab.js";
 import modulesArt from "./modules.svg?url";
 import searchArt from "./search.svg?url";
 import sortArt from "./sort.svg?url";
@@ -313,16 +312,6 @@ function lessonView(id: StepId) {
         animateMove(root, id, current.position);
       }
     };
-  }
-  if (done && id === "searchRace") {
-    running = new AbortController();
-    mountLab(
-      root.querySelector(".method-lab")!,
-      id,
-      current,
-      running.signal,
-      () => saveProgress(progress),
-    );
   }
   if (done && hasExample(id)) {
     running = new AbortController();
