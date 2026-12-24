@@ -50,7 +50,8 @@ it("counts each Learn track separately and links to an incomplete step", () => {
     getItem: (k: string) =>
       k === "algo.learn.fac.v1"
         ? JSON.stringify({
-            attempts: { [first]: { completed: true, position: 1 } },
+            readerVersion: 2,
+            attempts: { [first]: { completed: true, position: 2 } },
           })
         : null,
   });

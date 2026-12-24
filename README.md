@@ -13,7 +13,7 @@ npm run playground
 
 The CLI checks a program by default. Use `--run` to execute it, `--tokens` to inspect its tokens, or `--ast` to inspect its syntax tree. The playground can open a local `.algo` file and takes one input value per line for `lire`.
 
-Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** for inline declarations. The browser remembers the edition. Try **Weekly prices** and run it in both modes. Open **Syntax guide** in any section for runnable examples.
+Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** (`learn.html#fac`) has 41 bilingual lessons with 82 checks, 33 optional guided activities and nine editable examples. The opening chapter builds on the original V2 activities. S8 through S11 each form a chapter. S12 and the linked list, stack and queue exercises inform the final two. Each chapter has a ten-question review that can validate its lessons and a separately graded project starting in a blank editor. Exercises and projects use inline V2 declarations regardless of the Playground setting. Revealing a project solution keeps the draft and opens a different assignment for credit.
 
 ### Test a routine in the playground
 
@@ -51,10 +51,10 @@ After a failed run, **Go to error** selects the reported location in the editor.
 | Declarations through matrices | Update bank balances and trace a bishop’s diagonals | Count marks above the mean              |
 | Procedures and functions      | Swap by reference and filter matrix rows            | Compute PGCD and PPCM                   |
 | Characters and strings        | Decode letters and repair a label                   | Check a palindrome                      |
-| Structures                    | Copy addresses and multiply complex numbers         | Count salaries in a band                |
+| Structures                    | Copy records and multiply complex numbers           | Count salaries in a band                |
 | Recursion                     | Trace calls and solve Hanoi in seven moves          | Compute Fibonacci with two initial ones |
-| Pointers and lists            | Share an address, follow links and detach a cell    | Measure a list after removing its head  |
-| Stacks and queues             | Undo edits and empty a queue                        | Simulate a printer                      |
+| Pointers and lists            | Traverse circular and doubly linked lists           | Measure a list after removing its head  |
+| Stacks and queues             | Undo edits and evaluate postfix expressions         | Simulate a printer                      |
 
 **4ème SI · Bac** (`learn.html#bac`) follows the seven parts of Anis Elbahi’s 2022–2023 4ème SI manual, version 2. The 39 bilingual lessons include 78 checks and retain 35 illustrated activities as optional practice. Each chapter has a separate ten-question review. Passing the review validates the lessons and leaves the project to solve. Revealing a solution preserves the original draft and opens a different assignment for credit. Each chapter ends with an empty editor and a project checked against multiple inputs. The checker verifies both output and the method requirements shown above the editor.
 
@@ -74,7 +74,7 @@ Chapter 8 covers Euclid’s algorithm, common multiples, primes, factorials and 
 
 **Read chapter** opens the explanations and worked examples together, in English or French. For instance, `learn.html#read/6` covers sorting. Reading leaves your exercise progress and saved place unchanged. Each lesson also opens with its own explanation. In 3ème SI, each check follows the explanation and worked example. Use a hint for guidance or reveal the solution and try a different question for credit.
 
-For a 3ème SI or 4ème SI lesson, define a bilingual page in `apps/web/src/features/learn/basics/reader/` and register it in the chapter’s page collection. Include two versions of each lesson question and a separate pair for the chapter review. For an optional illustrated Bac activity or a Faculté lesson, add a unit under `basics/bac` or `basics/fac` and register its icon in `basics/syllabus.ts`. Ask a concrete question, explain the idea, then work through a different example before the exercise. Write prompts that state the goal, the controls to use and how to tell when the task is finished. Define new symbols and give all constraints before asking for a prediction. For a sequence of instructions, give each turn its own question about what the next line should accomplish. Chapter projects keep their independent brief and empty editor.
+For a 3ème SI, 4ème SI or Faculté lesson, define a bilingual page in `apps/web/src/features/learn/basics/reader/` and register it in the chapter’s page collection. Include two versions of each lesson question and a separate pair for the chapter review. For optional illustrated activities, keep the same lesson ID in `basics/bac` or `basics/fac` and register the activity in `basics/syllabus.ts`. Use `reader/fac/v2.ts` for inline V2 code questions. Ask a concrete question, explain the idea, then work through a different example before the exercise. Write prompts that state the goal, the controls to use and how to tell when the task is finished. Define new symbols and give all constraints before asking for a prediction. For a sequence of instructions, give each turn its own question about what the next line should accomplish. Chapter projects keep their independent brief and empty editor.
 
 The 3ème SI course includes 59 lessons across ten chapters. Each chapter also offers a ten-question review and a separate project. Passing the review validates the lessons. Revealing a project solution saves your draft and opens a different assignment for credit. Write the entire program and its declarations in an empty editor. **Run code** uses your own input. **Check all cases** tests your program and shows the first mismatch. Your source, input and declaration tables are saved locally. You can switch languages, resume an unfinished step or retry a completed one without losing credit. The course guide uses Lycée declarations and leaves your Playground edition unchanged.
 
