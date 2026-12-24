@@ -314,7 +314,7 @@ const fileRanking = topic(
     "Décale uniquement les moyennes strictement inférieures.",
   ],
   (v) => {
-    const x = [15, 19, 12, 10][v]!,
+    const x = [15, 19, 12, 18][v]!,
       p = Number(18 >= x) + Number(12 >= x);
     return predict(
       [
@@ -343,23 +343,25 @@ const fileRanking = topic(
     ],
     ["Count every file write.", "Compte toutes les écritures dans le fichier."],
     ["Include 15 on the screen.", "Inclus 15 à l’écran."],
-    (v) =>
-      predict(
+    (v) => {
+      const marks = [19, 15, [13, 15, 14, 16][v]!, 10].sort((a, b) => b - a);
+      return predict(
         [
           "How many records remain in the file and how many students appear on screen?",
           "Combien de fiches restent dans le fichier et combien d’élèves apparaissent à l’écran ?",
         ],
-        `mg ≥ 15   [19, 15, ${v + 13}, 10]`,
+        `mg ≥ 15   [${marks.join(", ")}]`,
         [
           ["File", "Fichier"],
           ["Screen", "Écran"],
         ],
-        [4, v < 2 ? 2 : 3],
+        [marks.length, marks.filter((mark) => mark >= 15).length],
         [
           "The filter never removes a file record.",
           "Le filtre ne supprime aucune fiche du fichier.",
         ],
-      ),
+      );
+    },
   ),
 );
 const topics = {

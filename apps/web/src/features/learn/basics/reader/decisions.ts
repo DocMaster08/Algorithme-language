@@ -34,14 +34,15 @@ const truth = (n: number, reverse = false) =>
           "Ici, seul <= accepte l’égalité. Le symbole <> signifie différent.",
         ],
   );
-function range(lo: number, hi: number) {
+function range(lo: number, hi: number, retry = false) {
+  const inputs = retry ? [hi - 1, hi, lo - 1, lo] : [lo - 1, lo, hi - 1, hi];
   return fields(
     [
       "Enter Vrai or Faux for each value of n.",
       "Écris Vrai ou Faux pour chaque valeur de n.",
     ],
-    [lo - 1, lo, hi - 1, hi].map((n) => same("n = " + n)),
-    ["Faux", "Vrai", "Vrai", "Faux"],
+    inputs.map((n) => same("n = " + n)),
+    inputs.map((n) => (n >= lo && n < hi ? "Vrai" : "Faux")),
     [
       "The first accepted integer is " +
         lo +
@@ -104,38 +105,43 @@ function optional(n: number) {
 Fin Si`,
   );
 }
-function price(limit: number) {
+function price(limit: number, full = 8) {
   return fields(
     [
       "What price is displayed for each age?",
       "Quel prix s’affiche pour chaque âge ?",
     ],
     [limit - 1, limit, limit + 1].map((n) => same("age = " + n)),
-    ["4", "8", "8"],
+    ["4", String(full), String(full)],
     [
       "At " +
         limit +
-        " the strict test fails. Sinon assigns 8 before the shared display.",
+        " the strict test fails. Sinon assigns " +
+        full +
+        " before the shared display.",
       "À " +
         limit +
-        " ans, le test strict échoue. Sinon affecte 8 avant l’affichage commun.",
+        " ans, le test strict échoue. Sinon affecte " +
+        full +
+        " avant l’affichage commun.",
     ],
     `Si age < ${limit} Alors
     prix ← 4
 Sinon
-    prix ← 8
+    prix ← ${full}
 Fin Si
 Écrire(prix)`,
   );
 }
-function ordered(a: number, b: number) {
+function ordered(a: number, b: number, retry = false) {
+  const inputs = retry ? [b, a - 1, a, b - 1] : [a - 1, a, b - 1, b];
   return fields(
     [
       "Which number is printed? Follow the tests in order.",
       "Quel nombre s’affiche ? Suis les tests dans l’ordre.",
     ],
-    [a - 1, a, b - 1, b].map((n) => same("n = " + n)),
-    ["1", "2", "2", "3"],
+    inputs.map((n) => same("n = " + n)),
+    inputs.map((n) => (n < a ? "1" : n < b ? "2" : "3")),
     [
       "Below " +
         a +
@@ -301,7 +307,7 @@ const boundaries = lesson(
       "Inclus la borne inférieure. Exclus la borne supérieure.",
     ],
     range(4, 9),
-    range(10, 16),
+    range(10, 16, true),
   ),
 );
 const optionalAction = lesson(
@@ -388,7 +394,7 @@ const alternatives = lesson(
       "En cas d’égalité, suis la deuxième affectation.",
     ],
     price(14),
-    price(18),
+    price(18, 12),
   ),
 );
 
@@ -485,7 +491,7 @@ const orderedTests = lesson(
       "Il faut deux tests faux pour arriver au dernier Sinon.",
     ],
     ordered(3, 7),
-    ordered(5, 12),
+    ordered(5, 12, true),
   ),
 );
 const numberSign = lesson(
@@ -579,13 +585,13 @@ export const decisions = {
       "Réponds à dix questions pour valider ces six leçons. Si tu connais déjà les conditionnelles, commence ici. La billetterie reste un projet indépendant.",
     ],
     review("boundaries", 0, truth(20), truth(30, true)),
-    review("boundaries", 1, range(2, 6), range(15, 21)),
+    review("boundaries", 1, range(2, 6), range(15, 21, true)),
     review("optionalAction", 0, optional(6), optional(12)),
     review("optionalAction", 1, bonus(12, 5), bonus(20, 2)),
-    review("alternatives", 0, price(12), price(9)),
+    review("alternatives", 0, price(12), price(9, 6)),
     review("evenOdd", 0, parity(10), parity(5)),
     review("evenOdd", 1, checkParity(4), checkParity(7)),
-    review("orderedTests", 0, ordered(6, 10), ordered(8, 15)),
+    review("orderedTests", 0, ordered(6, 10), ordered(8, 15, true)),
     review("numberSign", 0, traceSign(7), traceSign(-2)),
     review("numberSign", 1, classify(5), classify(20)),
   ),

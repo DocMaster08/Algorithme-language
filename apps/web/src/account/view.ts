@@ -229,8 +229,8 @@ function open(result: string | null = null) {
     const backups = document.createElement("button");
     const note = document.createElement("p");
     note.textContent = t(
-      "Two versions changed at once. Your device’s version stays active. The download contains the other edits.",
-      "Deux versions ont changé en même temps. La version de cet appareil reste active. Le fichier contient les autres modifications.",
+      "Two versions changed at once. Download the alternate versions to recover any edits missing from your current work.",
+      "Deux versions ont changé en même temps. Télécharge les autres versions pour récupérer les modifications qui manquent à ton travail actuel.",
     );
     main.querySelector(".notice")!.before(note);
     backups.className = "plain";

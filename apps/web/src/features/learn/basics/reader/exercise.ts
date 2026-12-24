@@ -1,5 +1,5 @@
 import { stepRoute } from "../route.js";
-import { isPage } from "./curriculum.js";
+import { pages, reviewTargets } from "./curriculum.js";
 import { splitDeclarations } from "@algo/core";
 import { indentation } from "../../../../editor/indent.js";
 import { describeRunFailure } from "../../../../editor/text.js";
@@ -11,7 +11,25 @@ import { esc, listing } from "./blocks.js";
 import type { Concept, Question } from "./model.js";
 
 type Study = NonNullable<Attempt["study"]>;
-export const startStudy = (): Study => ({ values: [], hints: 0, variant: 0 });
+export const startStudy = (tested = false): Study => ({
+  values: [],
+  hints: 0,
+  variant: 0,
+  ...(tested ? { tested: true } : {}),
+});
+export function revisionLinks(c: Concept) {
+  return reviewTargets(c)
+    .map(
+      (id) =>
+        '<p><a class="read-link" href="' +
+        stepRoute(id) +
+        '">' +
+        t("Revisit ", "Revoir ") +
+        esc(local(pages[id].title)) +
+        " →</a></p>",
+    )
+    .join("");
+}
 export function solution(q: Question) {
   if (q.choices) return esc(local(q.choices[Number(q.answer[0])]!.text));
   if (q.code) return listing(q.answer[0]!);
@@ -119,10 +137,12 @@ export function bindExercise(
       : controls.map((el) => el.value);
     save();
   };
-  function showHints() {
+  function showHints(mistake = false) {
     help.textContent =
       state.hints === 2
-        ? t("Show solution", "Voir la solution")
+        ? state.revealed
+          ? t("Review previous solution", "Revoir la correction précédente")
+          : t("Show solution", "Voir la solution")
         : state.hints === 1
           ? t("Another hint", "Autre indice")
           : t("Hint", "Indice");
@@ -131,14 +151,8 @@ export function bindExercise(
         .slice(0, state.hints)
         .map((h) => "<p>" + esc(local(h)) + "</p>")
         .join("") +
-      (state.hints && c.reviewLesson && isPage(c.reviewLesson)
-        ? '<a class="read-link" href="' +
-          stepRoute(c.reviewLesson) +
-          '">' +
-          t("Revisit this lesson", "Revoir cette leçon") +
-          " →</a>"
-        : "") +
-      (state.hints === 2
+      (state.hints || mistake ? revisionLinks(c) : "") +
+      (state.hints === 2 && !state.revealed
         ? "<p>" +
           t(
             "Seeing the solution gives you a new example to solve.",
@@ -150,6 +164,13 @@ export function bindExercise(
   showHints();
   help.onclick = () => {
     if (state.hints === 2) {
+      if (state.revealed) {
+        const solution = get<HTMLDetailsElement>(".book-solved");
+        solution.open = true;
+        solution.querySelector("summary")!.focus();
+        solution.scrollIntoView({ block: "nearest" });
+        return;
+      }
       advance(false);
       return;
     }
@@ -289,6 +310,7 @@ export function bindExercise(
                     : t("Run interrupted.", "Exécution interrompue.")) +
                 "\n" +
                 local(c.hints[state.hints ? 1 : 0]);
+              showHints(true);
               feedback.scrollIntoView({ block: "nearest" });
               return;
             }
@@ -304,6 +326,7 @@ export function bindExercise(
       (issue.line ? t("Line ", "Ligne ") + issue.line + " · " : "") +
       local(issue.message);
     feedback.className = "book-feedback invalid";
+    showHints(true);
     const control = controls[issue.field ?? 0]!;
     control.setAttribute("aria-invalid", "true");
     control.focus({ preventScroll: true });

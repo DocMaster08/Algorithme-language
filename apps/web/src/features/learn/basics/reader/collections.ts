@@ -390,33 +390,34 @@ const productTotal = unit(
     ],
     ["Use both i and j.", "Utilise i et j."],
     [
-      "Read one cell with T[i,j] and add it to s.",
-      "Lis une case avec T[i,j] et ajoute-la à s.",
+      "Multiply T[i,j] by the quantity before adding to s.",
+      "Multiplie T[i,j] par la quantité avant de l’ajouter à s.",
     ],
     (v) => {
       const n = [5, 3, 2, 4][v]!,
         m = [7, 4, 5, 3][v]!,
+        quantity = [1, 2, 1, 3][v]!,
         loop = (s: string) =>
           `Pour i de 0 à ${n - 1} Faire\n    Pour j de 0 à ${m - 1} Faire\n        ${s}\n    Fin Pour\nFin Pour`;
       return practice(
         "←",
         [
-          `The ${n} × ${m} integer matrix T is filled. Replace … with one assignment that updates s.`,
-          `La matrice T de ${n} × ${m} entiers est remplie. Remplace … par une affectation qui met à jour s.`,
+          `The ${n} × ${m} integer matrix T contains unit prices. Buy ${quantity} of each item. Replace … with one assignment that updates the total cost s.`,
+          `La matrice T de ${n} × ${m} entiers contient les prix unitaires. On achète ${quantity} exemplaire${quantity === 1 ? "" : "s"} de chaque article. Remplace … par une affectation qui actualise le coût total s.`,
         ],
         body(
           `T: Tableau[0..${n - 1},0..${m - 1}] de Entier\ni,j,s: entier`,
           loop("Lire(T[i,j])") + "\ns ← 0\n" + loop("□") + "\nÉcrire(s)",
         ),
-        "s ← s + T[i,j]",
+        quantity === 1 ? "s ← s + T[i,j]" : `s ← s + ${quantity} * T[i,j]`,
         [
           products.slice(0, n * m),
           seq(n * m),
           seq(n * m).map((i) => (i === n * m - 1 ? 15 : 0)),
-        ].map((a) => [a.join("\n"), String(sum(a))]),
+        ].map((a) => [a.join("\n"), String(quantity * sum(a))]),
         [
-          "Each pass adds one price to the same accumulator.",
-          "Chaque tour ajoute un prix au même accumulateur.",
+          "Each pass adds one item’s cost to the same accumulator.",
+          "Chaque tour ajoute le coût d’un article au même accumulateur.",
         ],
       );
     },

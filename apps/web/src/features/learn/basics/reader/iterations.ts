@@ -198,7 +198,7 @@ const perfectTrace = unit(
       "Ajoute i seulement si le reste est nul.",
     ],
     (v) => {
-      const n = [5, 4, 7, 3][v]!;
+      const n = [5, 4, 7, 6][v]!;
       return predict(
         [
           "Record sd after every pass, including passes when it stays the same.",
@@ -208,8 +208,8 @@ const perfectTrace = unit(
         seq(n - 1, 1).map((i) => "i = " + i),
         divisorTrace(n).map((x) => x.sd),
         [
-          "Only 1 contributes when n is prime. For 4, include 2 too.",
-          "Pour un nombre premier, seul 1 contribue. Pour 4, ajoute aussi 2.",
+          "Only 1 contributes when n is prime. Include every divisor smaller than n.",
+          "Pour un nombre premier, seul 1 contribue. Ajoute tous les diviseurs strictement inférieurs à n.",
         ],
       );
     },

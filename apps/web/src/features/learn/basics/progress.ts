@@ -1,4 +1,10 @@
-import { isPage, pages } from "./reader/curriculum.js";
+import {
+  isPage,
+  isReview,
+  reviewTargets,
+  pages,
+  type PageId,
+} from "./reader/curriculum.js";
 import { progressStore } from "../../challenges/storage.js";
 import { hasExample } from "./course-examples.js";
 import { restoreDraft, isProject, type Draft } from "./projects.js";
@@ -46,6 +52,26 @@ export function lengthOf(id: StepId) {
 }
 export function finished(id: StepId, attempt: Attempt) {
   return attempt.position === lengthOf(id);
+}
+
+// Review credit is independent of the practice cursor. Never replace a
+// learner's answers, optional activity or project with a blank attempt.
+export function creditReview(progress: Progress, id: PageId) {
+  if (!isReview(id) || !progress.attempts[id]?.completed) return;
+  const chapter = chapterFor(id);
+  const covered = new Set(pages[id].concepts.flatMap(reviewTargets));
+  for (const key of covered) {
+    if (isReview(key) || !chapter.steps.includes(key)) continue;
+    const attempt = (progress.attempts[key] ??= {
+      position: lengthOf(key),
+      completed: true,
+    });
+    attempt.completed = true;
+    attempt.study = {
+      ...(attempt.study ?? { values: [], hints: 0, variant: 0 }),
+      tested: true,
+    };
+  }
 }
 
 export function loadProgress(track: Track = "course"): Progress {
@@ -103,7 +129,15 @@ export function loadProgress(track: Track = "course"): Progress {
         attempt.study = {
           values: Array.isArray(study.values)
             ? study.values
-                .slice(0, 6)
+                .slice(
+                  0,
+                  Math.max(
+                    6,
+                    pages[id].concepts[attempt.position]?.questions[
+                      study.variant === 1 ? 1 : 0
+                    ].answer.length ?? 0,
+                  ),
+                )
                 .map((v: unknown) =>
                   typeof v === "string" ? v.slice(0, 600) : "",
                 )
@@ -164,6 +198,9 @@ export function loadProgress(track: Track = "course"): Progress {
       attempt.hint = !legacy && entry.hint === true;
       result.attempts[id] = attempt;
     }
+    // Backfill credit for lessons completed before a saved review.
+    for (const id of ids)
+      if (isPage(id) && isReview(id)) creditReview(result, id);
   } catch {
     /* Use a fresh in-memory course if storage is unavailable. */
   }

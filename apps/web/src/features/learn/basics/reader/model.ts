@@ -34,6 +34,8 @@ export interface Question {
       | "Partager"
       | "Retourner"
       | "Fact"
+      | "recursiveSum"
+      | "writeThroughQ"
       | "Si"
       | "Écrire"
       | "←";
@@ -47,6 +49,7 @@ export interface Question {
 }
 export interface Concept {
   reviewLesson?: string;
+  alsoReviews?: string[];
   heading: Text;
   explanation: Text;
   blocks: Block[];

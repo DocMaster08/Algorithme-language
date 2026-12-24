@@ -35,6 +35,122 @@ const equal = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 const numeric = (x: unknown) => (typeof x === "number" ? x : 0);
 
+// A cursor and its inputs describe one activity. Merge independent edits
+// within it, but never carry answers over to a different question.
+type KeepCopy = (side?: "local" | "remote") => void;
+function learnAttempt(base: Item, l: Item, r: Item, keep: KeepCopy) {
+  const result: Item = { ...r, ...l };
+  function choose(before: unknown, left: unknown, right: unknown) {
+    if (equal(left, right) || equal(right, before)) return left;
+    if (equal(left, before)) return right;
+    keep();
+    return left;
+  }
+  function cells(before: unknown, left: unknown, right: unknown) {
+    if (
+      !Array.isArray(left) ||
+      !Array.isArray(right) ||
+      left.length !== right.length
+    )
+      return choose(before, left, right);
+    const previous = Array.isArray(before) ? before : [];
+    // A form initially stores []. Its first edit saves every control,
+    // including untouched empty strings on the other device.
+    return left.map((value, i) => choose(previous[i] ?? "", value, right[i]));
+  }
+  if (l.completed || r.completed) result.completed = true;
+  if (l.draft || r.draft || l.retryDraft || r.retryDraft) {
+    for (const key of ["draft", "retryDraft"])
+      result[key] = choose(base[key], l[key], r[key]);
+    // A pass belongs to the active source and declarations. Historical
+    // completion can be kept even when today's draft needs checking.
+    const active = result.retryDraft ?? result.draft;
+    const matching = [l, r].filter(
+      (x) =>
+        equal(x.retryDraft ?? x.draft, active) &&
+        !!x.retryDraft === !!result.retryDraft,
+    );
+    const checked = matching.find(
+      (x) => x.methodChecked === true && x.position === 1,
+    );
+    result.position = checked?.position ?? matching[0]?.position ?? 0;
+    result.methodChecked = !!checked;
+    return result;
+  }
+  for (const key of ["lab", "example", "expressions", "prices"])
+    result[key] = cells(base[key], l[key], r[key]);
+  if (l.guided === r.guided) {
+    result.input = choose(base.input, l.input, r.input);
+  } else {
+    const current =
+      l.guided === base.guided
+        ? r
+        : r.guided === base.guided
+          ? l
+          : numeric(r.guided) > numeric(l.guided)
+            ? r
+            : l;
+    const previous = current === l ? r : l;
+    if (previous.input !== undefined && !equal(previous.input, base.input))
+      keep(previous === l ? "local" : "remote");
+    result.guided = current.guided;
+    result.input = current.input;
+  }
+  const old = object(base.study),
+    a = object(l.study),
+    b = object(r.study);
+  const tested = a.tested === true || b.tested === true;
+  if (
+    l.position !== r.position ||
+    numeric(a.variant) !== numeric(b.variant) ||
+    !!a.revealed !== !!b.revealed
+  ) {
+    // A newly created placement credit has no learner-entered answers.
+    const creditOnly = (s: Item) =>
+      base.position === undefined &&
+      s.tested === true &&
+      !numeric(s.hints) &&
+      !s.revealed &&
+      Array.isArray(s.values) &&
+      !s.values.length;
+    // A restart moves backwards. Use the cursor that changed since the
+    // common save before falling back to the furthest of two new cursors.
+    const unchanged = (attempt: Item, s: Item) =>
+      attempt.position === base.position &&
+      numeric(s.variant) === numeric(old.variant) &&
+      !!s.revealed === !!old.revealed;
+    function preferRemote() {
+      if (creditOnly(a) !== creditOnly(b)) return !!creditOnly(a);
+      if (unchanged(l, a)) return true;
+      if (unchanged(r, b)) return false;
+      if (l.position !== r.position)
+        return numeric(r.position) > numeric(l.position);
+      if (!!a.revealed !== !!b.revealed) return !!b.revealed;
+      return numeric(b.variant) > numeric(a.variant);
+    }
+    const useRight = preferRemote();
+    const current = useRight ? r : l,
+      previous = useRight ? a : b;
+    if (
+      Array.isArray(previous.values) &&
+      previous.values.length &&
+      !equal(previous.values, old.values)
+    )
+      keep(useRight ? "local" : "remote");
+    result.position = current.position;
+    result.study = current.study;
+  } else if (l.study || r.study) {
+    result.study = {
+      ...b,
+      ...a,
+      values: cells(old.values, a.values, b.values),
+      hints: Math.max(numeric(a.hints), numeric(b.hints)),
+    };
+  }
+  if (tested) result.study = { ...object(result.study), tested: true };
+  return result;
+}
+
 // Merge a lesson at a time. A simultaneous draft edit keeps the current
 // device's draft active and retains the other version for download.
 function combine(
@@ -42,7 +158,7 @@ function combine(
   base: string | undefined,
   left: string,
   right: string,
-  conflict: () => void,
+  conflict: KeepCopy,
 ) {
   if (
     key.startsWith("algo.private.lastOpened") ||
@@ -61,6 +177,8 @@ function combine(
     if (equal(y, before) || y === undefined || equal(x, y)) return x;
     const l = object(x),
       r = object(y);
+    if (/^algo\.learn\.(3si|4si|fac)\.v1$/.test(key))
+      return learnAttempt(object(before), l, r, conflict);
     const result: Item = { ...l };
     if (!equal(l.draft, r.draft) && r.draft !== undefined) {
       if (equal(l.draft, object(before).draft) || l.draft === undefined) {
@@ -100,6 +218,8 @@ function combine(
     joined[id] = work(object(old[field])[id], joined[id], value);
   }
   const result: Item = { ...b, ...a, [field]: joined };
+  if (!practice && a.last === old.last && b.last !== undefined)
+    result.last = b.last;
   if (practice) {
     const attempts = [a.attempts, b.attempts].flatMap((v) =>
       Array.isArray(v) ? v : [],
@@ -186,23 +306,23 @@ export function merge(base: Data, local: Data, remote: Data): Data {
       else result.set(key, b);
       continue;
     }
-    let conflict = false;
+    const copies = new Set<string | null>();
     if (a !== undefined && b !== undefined) {
       try {
         result.set(
           key,
-          combine(key, before, a, b, () => {
-            conflict = true;
+          combine(key, before, a, b, (side) => {
+            copies.add(side === "local" ? a : b);
           }),
         );
       } catch {
-        conflict = true;
+        copies.add(b);
       }
-    } else conflict = true;
-    if (conflict)
+    } else copies.add(b ?? null);
+    for (const other of copies)
       result.set(
         "conflict." + newId(),
-        JSON.stringify({ key, time: Date.now(), other: b ?? null }),
+        JSON.stringify({ key, time: Date.now(), other }),
       );
   }
   return result;
