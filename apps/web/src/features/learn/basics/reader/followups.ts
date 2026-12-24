@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  facPrint:
+    "Algorithme Imprimante\nTypes\n  Cellule = Structure\n    Elem : Entier\n    Suiv : ^Cellule\n  Fin Structure\n  Liste = ^Cellule\n  File = Structure\n    Tete,Queue : Liste\n  FinStructure\nVar\n  f : File\n  p : Liste\n  n,i,x : Entier\nDébut\n  f.Tete ← Nil\n  f.Queue ← Nil\n  Lire(n)\n  Pour i De 1 à n Faire\n    Lire(x)\n    Si x > 0 Alors\n      Allouer(p)\n      p^.Elem ← x\n      p^.Suiv ← Nil\n      Si f.Tete = Nil Alors\n        f.Tete ← p\n      Sinon\n        f.Queue^.Suiv ← p\n      FinSi\n      f.Queue ← p\n    Sinon\n      Si f.Tete = Nil Alors\n        Écrire(-1)\n      Sinon\n        p ← f.Tete\n        Écrire(p^.Elem)\n        f.Tete ← p^.Suiv\n        Si f.Tete = Nil Alors\n          f.Queue ← Nil\n        FinSi\n        Libérer(p)\n      FinSi\n    FinSi\n  FinPour\n  TantQue f.Tete # Nil Faire\n    p ← f.Tete\n    f.Tete ← p^.Suiv\n    Libérer(p)\n  FinTQ\n  f.Queue ← Nil\nFin",
   facLength:
     "Algorithme Taille\nTypes\n  Cellule = Structure\n    Elem : Entier\n    Suiv : ^Cellule\n  Fin Structure\n  Liste = ^Cellule\nVar\n  Tete,p : Liste\n  n,i : Entier\nFonction Longueur(L : Liste) : Entier\nDébut\n  Si L = Nil Alors\n    Longueur ← 0\n  Sinon\n    Longueur ← 1 + Longueur(L^.Suiv)\n  FinSi\nFin\nProcédure Retirer(Var L : Liste)\nVar q : Liste\nDébut\n  q ← L\n  L ← q^.Suiv\n  Libérer(q)\nFin\nDébut\n  Lire(n)\n  Tete ← Nil\n  Pour i De 1 à n Faire\n    Allouer(p)\n    Lire(p^.Elem)\n    p^.Suiv ← Tete\n    Tete ← p\n  FinPour\n  Si Tete # Nil Alors\n    Retirer(Tete)\n  FinSi\n  Écrire(Longueur(Tete))\n  TantQue Tete # Nil Faire\n    Retirer(Tete)\n  FinTQ\nFin",
   facFib:
@@ -97,6 +99,41 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  facPrint: {
+    title: ["Print a pair of copies", "Imprimer deux exemplaires"],
+    prompt: [
+      "Read n (1–20) then n commands, one per line. Queue positive job numbers in linked cells. For each zero remove the oldest job and print its number twice on separate lines, or print −1 once if empty. Free pending jobs silently.",
+      "Lis n (1–20) puis n commandes, une par ligne. Enfile les numéros positifs dans des maillons. À chaque zéro retire la tâche la plus ancienne et affiche deux fois son numéro sur deux lignes, ou −1 une seule fois si la file est vide. Libère le reste sans affichage.",
+    ],
+    tests: [
+      ["1\n0", "-1"],
+      ["6\n8\n2\n0\n7\n0\n0", "8\n8\n2\n2\n7\n7"],
+      ["5\n9\n0\n0\n1\n0", "9\n9\n-1\n1\n1"],
+      ["4\n3\n5\n4\n0", "3\n3"],
+    ],
+    help: assisted("facPrint", {
+      source: solutions.facPrint,
+      declarations: [
+        "File holds the two ends of the linked queue.",
+        "File contient les deux extrémités de la file chaînée.",
+      ],
+      explanation: [
+        "Link at the rear and serve at the front. Reset the rear after the last removal. Free pending jobs silently.",
+        "Enfile à l’arrière et sers en tête. Remets la queue à Nil après le dernier retrait. Libère les tâches restantes sans affichage.",
+      ],
+      hint: [
+        "Try 7, 0, 0, 3, 0 to test an empty queue and a restart.",
+        "Essaie 7, 0, 0, 3, 0 pour tester la file vide et le redémarrage.",
+      ],
+      retryHints: [
+        ["Each job occupies one cell.", "Chaque tâche occupe une cellule."],
+        [
+          "Print twice before releasing the cell once.",
+          "Affiche deux fois avant de libérer la cellule une seule fois.",
+        ],
+      ],
+    }),
+  },
   facLength: {
     title: ["Remove up to two heads", "Retirer jusqu’à deux têtes"],
     prompt: [

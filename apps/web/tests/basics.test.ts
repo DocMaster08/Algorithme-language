@@ -411,7 +411,7 @@ it("isolates Faculté's seven chapters, partial answers and projects from both s
     "facAlias",
     "facLifo",
   ]);
-  expect(track.flatMap((c) => c.steps)).toHaveLength(52);
+  expect(track.flatMap((c) => c.steps)).toHaveLength(55);
   expect(new Set(path).size).toBe(path.length);
   const university = loadProgress("fac");
   expect(resume(university)).toBe("facDeclare");

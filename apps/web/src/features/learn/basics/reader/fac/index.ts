@@ -4,6 +4,7 @@ import { book as strings } from "./strings.js";
 import { book as structures } from "./structures.js";
 import { book as recursion } from "./recursion.js";
 import { book as lists } from "./lists.js";
+import { book as buffers } from "./buffers.js";
 export const facBooks = {
   facMarks: foundations,
   facPpcm: modules,
@@ -11,6 +12,7 @@ export const facBooks = {
   facPay: structures,
   facFib: recursion,
   facLength: lists,
+  facPrint: buffers,
 };
 export const facPages = {
   ...foundations,
@@ -19,5 +21,6 @@ export const facPages = {
   ...structures,
   ...recursion,
   ...lists,
+  ...buffers,
 };
 export type FacId = keyof typeof facPages;

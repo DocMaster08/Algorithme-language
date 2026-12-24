@@ -1,8 +1,7 @@
 import { facBooks, type FacId } from "./reader/fac/index.js";
 import { bacBooks, type BacId } from "./reader/bac/index.js";
-import { parts, units } from "./syllabus.js";
+import { parts } from "./syllabus.js";
 import type { ReadingId } from "./readings.js";
-import { unitSteps } from "./chapters.js";
 import { projectSteps, type ProjectId } from "./projects.js";
 import {
   foundationIds,
@@ -31,10 +30,8 @@ export interface Step {
   answer: readonly number[];
 }
 const books = { ...bacBooks, ...facBooks };
-function book(project: ProjectId) {
-  return Object.hasOwn(books, project)
-    ? (Object.keys(books[project as keyof typeof books]) as (BacId | FacId)[])
-    : undefined;
+function book(project: (typeof parts)[number]["project"]) {
+  return Object.keys(books[project]) as (BacId | FacId)[];
 }
 export const steps = {
   ...pageSteps(foundationIds),
@@ -59,13 +56,10 @@ export const steps = {
   lastEntry: projectSteps.lastEntry,
   ...(Object.fromEntries(
     parts.flatMap((p): [string, Step][] => [
-      ...(book(p.project)
-        ? Object.entries(pageSteps(book(p.project)!))
-        : p.ids.map((k): [string, Step] => [k, unitSteps[k]])),
+      ...Object.entries(pageSteps(book(p.project))),
       [p.project, projectSteps[p.project]],
     ]),
-  ) as typeof unitSteps &
-    Record<BacId | FacId, Step> &
+  ) as Record<BacId | FacId, Step> &
     Pick<typeof projectSteps, (typeof parts)[number]["project"]>),
 } satisfies Record<string, Step>;
 export type StepId = keyof typeof steps;
@@ -167,17 +161,7 @@ export const chapters = [
     chapter(
       11 + i,
       p.title,
-      book(p.project)
-        ? readerLessons(book(p.project)!, p.project)
-        : [
-            ...p.ids.map((id): Lesson => ({
-              id,
-              title: units[id].topic,
-              goal: units[id].reading.question,
-              steps: [id],
-            })),
-            project(p.project),
-          ],
+      readerLessons(book(p.project), p.project),
       p.track,
       p.part,
     ),
