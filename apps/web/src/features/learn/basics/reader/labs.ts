@@ -1,4 +1,4 @@
-import { guidedLab } from "./bac/guided.js";
+import { guidedLab } from "./guided.js";
 import { hasExample } from "../course-examples.js";
 import { mountExample } from "../examples-view.js";
 import { mountLab } from "../method-lab.js";

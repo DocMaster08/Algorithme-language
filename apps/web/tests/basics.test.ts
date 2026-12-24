@@ -406,12 +406,12 @@ it("isolates Faculté's seven chapters, partial answers and projects from both s
     "facDeclare",
     "facDecompose",
     "facAscii",
-    "facCopy",
+    "facProduct",
     "facFrames",
     "facAlias",
     "facLifo",
   ]);
-  expect(track.flatMap((c) => c.steps)).toHaveLength(40);
+  expect(track.flatMap((c) => c.steps)).toHaveLength(55);
   expect(new Set(path).size).toBe(path.length);
   const university = loadProgress("fac");
   expect(resume(university)).toBe("facDeclare");
@@ -469,4 +469,56 @@ it("keeps the previous Bac practice position separate from the new assessment an
   const saved = loadProgress("bac");
   expect(saved.attempts.diagonals).toMatchObject(p.attempts.diagonals!);
   expect(resume(saved)).toBe("diagonals");
+});
+
+it("keeps Faculté walkthroughs and project credit separate from reader questions across reloads", () => {
+  const draft = {
+    source: "Algorithme Personnel",
+    input: "3",
+    declarations: [],
+  };
+  store.set(
+    "algo.learn.fac.v1",
+    JSON.stringify({
+      last: "facText",
+      attempts: {
+        facText: { position: 2, input: "6", completed: true },
+        facDeclare: { position: 3, example: ["20", "7"] },
+        facPay: { position: 1, completed: true, methodChecked: true, draft },
+      },
+    }),
+  );
+  const p = loadProgress("fac");
+  expect(resume(p)).toBe("facText");
+  expect(p.attempts.facText).toMatchObject({
+    position: 0,
+    completed: false,
+    guided: 2,
+    input: "6",
+  });
+  expect(p.attempts.facDeclare).toMatchObject({
+    position: 0,
+    guided: 3,
+    example: ["20", "7"],
+  });
+  p.attempts.facText!.position = 1;
+  p.attempts.facText!.study = {
+    variant: 1,
+    values: ["A"],
+    hints: 1,
+    revealed: true,
+  };
+  saveProgress(p);
+  const restored = loadProgress("fac");
+  expect(restored.attempts.facText).toMatchObject({
+    position: 1,
+    guided: 2,
+    input: "6",
+    study: { variant: 1, values: ["A"], hints: 1, revealed: true },
+  });
+  expect(restored.attempts.facPay).toMatchObject({
+    completed: true,
+    methodChecked: true,
+    draft,
+  });
 });

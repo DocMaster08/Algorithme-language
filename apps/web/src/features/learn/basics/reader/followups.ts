@@ -23,13 +23,27 @@ export const assisted =
     const [first, second] = retry
       ? example.retryHints
       : [projectSteps[id].hint, example.hint];
-    return `<p>${t("Write the entire algorithm and fill in the TDO. Run an example before checking all cases.", "Écris tout l’algorithme et remplis le TDO. Essaie un exemple avant de vérifier tous les cas.")}</p>
+    return `<p>${id.startsWith("fac") ? t("Write the complete V2 algorithm with inline declarations before Début. Run an example before checking all cases.", "Écris tout l’algorithme V2 et déclare les objets dans le code avant Début. Essaie un exemple avant de vérifier tous les cas.") : t("Write the entire algorithm and fill in the TDO. Run an example before checking all cases.", "Écris tout l’algorithme et remplis le TDO. Essaie un exemple avant de vérifier tous les cas.")}</p>
  <details><summary>${t("Hint", "Indice")}</summary><p>${esc(local(first))}</p>
  <details><summary>${t("Another hint", "Autre indice")}</summary><p>${esc(local(second))}</p>
  ${!passed && !retry ? `<p>${t("Your draft will be saved. After viewing this solution you must solve a different problem for credit.", "Ton brouillon sera conservé. Après la correction, résous un autre problème pour valider le projet.")}</p><button class="plain" type="button" id="project-solution">${t("Show solution and try another", "Voir la solution et réessayer")}</button>` : ""}</details></details>
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  facPrint:
+    "Algorithme Imprimante\nTypes\n  Cellule = Structure\n    Elem : Entier\n    Suiv : ^Cellule\n  Fin Structure\n  Liste = ^Cellule\n  File = Structure\n    Tete,Queue : Liste\n  FinStructure\nVar\n  f : File\n  p : Liste\n  n,i,x : Entier\nDébut\n  f.Tete ← Nil\n  f.Queue ← Nil\n  Lire(n)\n  Pour i De 1 à n Faire\n    Lire(x)\n    Si x > 0 Alors\n      Allouer(p)\n      p^.Elem ← x\n      p^.Suiv ← Nil\n      Si f.Tete = Nil Alors\n        f.Tete ← p\n      Sinon\n        f.Queue^.Suiv ← p\n      FinSi\n      f.Queue ← p\n    Sinon\n      Si f.Tete = Nil Alors\n        Écrire(-1)\n      Sinon\n        p ← f.Tete\n        Écrire(p^.Elem)\n        f.Tete ← p^.Suiv\n        Si f.Tete = Nil Alors\n          f.Queue ← Nil\n        FinSi\n        Libérer(p)\n      FinSi\n    FinSi\n  FinPour\n  TantQue f.Tete # Nil Faire\n    p ← f.Tete\n    f.Tete ← p^.Suiv\n    Libérer(p)\n  FinTQ\n  f.Queue ← Nil\nFin",
+  facLength:
+    "Algorithme Taille\nTypes\n  Cellule = Structure\n    Elem : Entier\n    Suiv : ^Cellule\n  Fin Structure\n  Liste = ^Cellule\nVar\n  Tete,p : Liste\n  n,i : Entier\nFonction Longueur(L : Liste) : Entier\nDébut\n  Si L = Nil Alors\n    Longueur ← 0\n  Sinon\n    Longueur ← 1 + Longueur(L^.Suiv)\n  FinSi\nFin\nProcédure Retirer(Var L : Liste)\nVar q : Liste\nDébut\n  q ← L\n  L ← q^.Suiv\n  Libérer(q)\nFin\nDébut\n  Lire(n)\n  Tete ← Nil\n  Pour i De 1 à n Faire\n    Allouer(p)\n    Lire(p^.Elem)\n    p^.Suiv ← Tete\n    Tete ← p\n  FinPour\n  Si Tete # Nil Alors\n    Retirer(Tete)\n  FinSi\n  Écrire(Longueur(Tete))\n  TantQue Tete # Nil Faire\n    Retirer(Tete)\n  FinTQ\nFin",
+  facFib:
+    "Algorithme Suite\nVar rang : Entier\nFonction F(n : Entier) : Entier\nDébut\n    Si n <= 1 Alors\n        Retourner 1\n    FinSi\n    F ← F(n-1)+F(n-2)\nFin\nDébut\n    Lire(rang)\n    Écrire(F(rang))\nFin",
+  facPay:
+    "Algorithme Personnel\nTypes\n    Employe = Structure\n        nom : Chaine\n        sal : Entier\n    Fin Structure\n    Tab = Tableau[1..50] de Employe\nVar equipe : Tab\n    n,i : Entier\nFonction Compter(T : Tab, taille : Entier) : Entier\nVar j : Entier\nDébut\n    Compter ← 0\n    Pour j de 1 à taille Faire\n        Si (T[j].sal >= 500) et (T[j].sal < 700) Alors\n            Compter ← Compter+1\n        FinSi\n    FinPour\nFin\nDébut\n    Lire(n)\n    Pour i de 1 à n Faire\n        Lire(equipe[i].nom)\n        Lire(equipe[i].sal)\n    FinPour\n    Écrire(Compter(equipe,n))\nFin",
+  facMirror:
+    "Algorithme Miroir\nVar ch : Chaine\n    i,n,ecarts : Entier\nDébut\n    Lire(ch)\n    n ← Long(ch)\n    ecarts ← 0\n    Pour i de 1 à n DIV 2 Faire\n        Si ch[i] # ch[n+1-i] Alors\n            ecarts ← ecarts+1\n        FinSi\n    FinPour\n    Si ecarts = 0 Alors\n        Écrire(1)\n    Sinon\n        Écrire(0)\n    FinSi\nFin",
+  facPpcm:
+    "Algorithme Multiples\nVar x,y,d,m : Entier\nProcédure Lecture(Var a,b : Entier)\nDébut\n    Répéter\n        Lire(a)\n    Jusqu'à a > 0\n    Répéter\n        Lire(b)\n    Jusqu'à b > 0\nFin\nFonction PGCD(a,b : Entier) : Entier\nVar r : Entier\nDébut\n    Tant que b # 0 Faire\n        r ← a MOD b\n        a ← b\n        b ← r\n    FinTantQue\n    PGCD ← a\nFin\nProcédure Maximum(Var a,b : Entier)\nVar t : Entier\nDébut\n    Si a < b Alors\n        t ← a\n        a ← b\n        b ← t\n    FinSi\nFin\nFonction PPCM(a,b : Entier) : Entier\nVar c : Entier\nDébut\n    Maximum(a,b)\n    c ← a\n    Tant que c MOD b # 0 Faire\n        c ← c+a\n    FinTantQue\n    PPCM ← c\nFin\nProcédure Affichage(a,b : Entier)\nDébut\n    Écrire(a)\n    Écrire(b)\nFin\nDébut\n    Lecture(x,y)\n    d ← PGCD(x,y)\n    m ← PPCM(x,y)\n    Affichage(d,m)\nFin",
+  facMarks:
+    "Algorithme Notes\nVar\n    T : Tableau[1..20] de Entier\n    i,n,total,nb : Entier\nDébut\n    Lire(n)\n    total ← 0\n    Pour i de 1 à n Faire\n        Lire(T[i])\n        total ← total + T[i]\n    FinPour\n    nb ← 0\n    Pour i de 1 à n Faire\n        Si T[i]*n > total Alors\n            nb ← nb+1\n        FinSi\n    FinPour\n    Écrire(nb)\nFin",
   areaEstimate:
     "Algorithme Aire\nDébut\n    Lire(n)\n    h ← 2/n\n    s ← 0\n    Pour i de 0 à n-1 Faire\n        x ← i*h\n        y ← (i+1)*h\n        u ← 1/(1+x*x)\n        v ← 1/(1+y*y)\n        s ← s+h*(u+v)/2\n    Fin Pour\n    Écrire(Arrondi(1000*s))\nFin",
   toBinary:
@@ -85,6 +99,249 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  facPrint: {
+    title: ["Print a pair of copies", "Imprimer deux exemplaires"],
+    prompt: [
+      "Read n (1–20) then n commands, one per line. Queue positive job numbers in linked cells. For each zero remove the oldest job and print its number twice on separate lines, or print −1 once if empty. Free pending jobs silently.",
+      "Lis n (1–20) puis n commandes, une par ligne. Enfile les numéros positifs dans des maillons. À chaque zéro retire la tâche la plus ancienne et affiche deux fois son numéro sur deux lignes, ou −1 une seule fois si la file est vide. Libère le reste sans affichage.",
+    ],
+    tests: [
+      ["1\n0", "-1"],
+      ["6\n8\n2\n0\n7\n0\n0", "8\n8\n2\n2\n7\n7"],
+      ["5\n9\n0\n0\n1\n0", "9\n9\n-1\n1\n1"],
+      ["4\n3\n5\n4\n0", "3\n3"],
+    ],
+    help: assisted("facPrint", {
+      source: solutions.facPrint,
+      declarations: [
+        "File holds the two ends of the linked queue.",
+        "File contient les deux extrémités de la file chaînée.",
+      ],
+      explanation: [
+        "Link at the rear and serve at the front. Reset the rear after the last removal. Free pending jobs silently.",
+        "Enfile à l’arrière et sers en tête. Remets la queue à Nil après le dernier retrait. Libère les tâches restantes sans affichage.",
+      ],
+      hint: [
+        "Try 7, 0, 0, 3, 0 to test an empty queue and a restart.",
+        "Essaie 7, 0, 0, 3, 0 pour tester la file vide et le redémarrage.",
+      ],
+      retryHints: [
+        ["Each job occupies one cell.", "Chaque tâche occupe une cellule."],
+        [
+          "Print twice before releasing the cell once.",
+          "Affiche deux fois avant de libérer la cellule une seule fois.",
+        ],
+      ],
+    }),
+  },
+  facLength: {
+    title: ["Remove up to two heads", "Retirer jusqu’à deux têtes"],
+    prompt: [
+      "Read n (0–20) then n integers, one per line. Prepend each to a linked list. Remove and release up to two heads. Print the recursive length of the rest and release all remaining nodes.",
+      "Lis n (0–20) puis n entiers, un par ligne. Insère chacun en tête d’une liste chaînée. Retire et libère jusqu’à deux têtes. Affiche la longueur récursive du reste et libère les maillons restants.",
+    ],
+    tests: [
+      ["0", "0"],
+      ["1\n5", "0"],
+      ["2\n4\n6", "0"],
+      ["4\n7\n7\n2\n0", "2"],
+      ["5\n7\n0\n1\n3\n8", "3"],
+    ],
+    help: assisted("facLength", {
+      source: solutions.facLength,
+      declarations: [
+        "Use a pointer type Liste and a node type Cellule.",
+        "Déclare le type pointeur Liste et le type Cellule.",
+      ],
+      explanation: [
+        "Save the old head and advance before releasing. Recursive length ends at Nil. A final loop frees the remaining cells.",
+        "Conserve l’ancienne tête et avance avant de la libérer. La longueur récursive s’arrête à Nil. Une boucle finale libère le reste.",
+      ],
+      hint: [
+        "Test empty and singleton lists first.",
+        "Teste d’abord une liste vide puis une liste à un maillon.",
+      ],
+      retryHints: [
+        [
+          "Check the head before each removal.",
+          "Vérifie la tête avant chaque retrait.",
+        ],
+        [
+          "Call Longueur only after both attempts.",
+          "Appelle Longueur après les deux tentatives.",
+        ],
+      ],
+    }),
+  },
+  facFib: {
+    title: ["Lucas numbers", "Nombres de Lucas"],
+    prompt: [
+      "Read n from 0 to 12. Write recursive F with F(0)=2, F(1)=1 and F(n)=F(n−1)+F(n−2) for n ≥ 2. Print F(n).",
+      "Lis n de 0 à 12. Écris F récursive avec F(0)=2, F(1)=1 et F(n)=F(n−1)+F(n−2) pour n ≥ 2. Affiche F(n).",
+    ],
+    tests: [
+      ["0", "2"],
+      ["1", "1"],
+      ["2", "3"],
+      ["4", "7"],
+      ["8", "47"],
+      ["12", "322"],
+    ],
+    help: assisted("facFib", {
+      source: solutions.facFib,
+      declarations: [
+        "The parameter n belongs to each call.",
+        "Chaque appel possède son paramètre n.",
+      ],
+      explanation: [
+        "Return at both bases before branching. For 4 the two subtrees give 3 and 2.",
+        "Renvoie les deux bases avant la ramification. Pour 4 les deux sous-arbres donnent 3 et 2.",
+      ],
+      hint: ["Draw the calls for F(2).", "Dessine les appels de F(2)."],
+      retryHints: [
+        ["The base cases now differ.", "Les cas de base diffèrent maintenant."],
+        ["Handle zero before one.", "Traite zéro avant un."],
+      ],
+    }),
+  },
+  facPay: {
+    title: ["Beyond the salary band", "Hors de la tranche"],
+    prompt: [
+      "Read n (1–50), then each name and integer salary on separate lines into an array of records. Use Compter to count salaries below 500 or at least 700. Print the count.",
+      "Lis n (1–50) puis chaque nom et salaire entier sur des lignes séparées dans un tableau de structures. Avec Compter, compte les salaires inférieurs à 500 ou supérieurs ou égaux à 700. Affiche le nombre obtenu.",
+    ],
+    tests: [
+      ["3\nLina\n500\nHedi\n699\nAya\n700", "1"],
+      ["2\nRim\n499\nAli\n700", "2"],
+      ["1\nSana\n550", "0"],
+      ["4\nAli\n0\nRim\n501\nAmal\n800\nSana\n905", "3"],
+    ],
+    help: assisted("facPay", {
+      source: solutions.facPay,
+      declarations: [
+        "Declare Employe before the array type Tab.",
+        "Déclare Employe avant le type tableau Tab.",
+      ],
+      explanation: [
+        "Read each field separately. Compter scans only the n occupied rows and returns one count.",
+        "Lis les champs séparément. Compter parcourt uniquement les n lignes remplies et renvoie un seul effectif.",
+      ],
+      hint: ["Test 499, 500, 699 and 700.", "Teste 499, 500, 699 et 700."],
+      retryHints: [
+        [
+          "Separate the two excluded ranges.",
+          "Distingue les deux zones exclues.",
+        ],
+        ["Either condition suffices.", "Une seule condition suffit."],
+      ],
+    }),
+  },
+  facMirror: {
+    title: ["Count mismatched pairs", "Compter les paires différentes"],
+    prompt: [
+      "Read a nonempty uppercase word. Print the number of mirrored pairs with unequal characters, counting each pair once.",
+      "Lis un mot non vide en majuscules. Affiche le nombre de paires symétriques de caractères différents, chaque paire comptée une fois.",
+    ],
+    tests: [
+      ["ABCD", "2"],
+      ["A", "0"],
+      ["ABCA", "1"],
+      ["AZIZA", "0"],
+      ["ABCDEF", "3"],
+    ],
+    help: assisted("facMirror", {
+      source: solutions.facMirror,
+      declarations: [
+        "Use a string and three integer counters.",
+        "Déclare une chaîne et trois entiers.",
+      ],
+      explanation: [
+        "Visit each mirrored pair once. A word is symmetric exactly when no pair differs.",
+        "Visite chaque paire symétrique une fois. Le mot est symétrique si aucune paire ne diffère.",
+      ],
+      hint: [
+        "Check the inner pair of ABCA.",
+        "Vérifie la paire centrale de ABCA.",
+      ],
+      retryHints: [
+        [
+          "Visit all pairs even after a mismatch.",
+          "Parcours toutes les paires même après un désaccord.",
+        ],
+        ["Print the counter itself.", "Affiche le compteur lui-même."],
+      ],
+    }),
+  },
+  facPpcm: {
+    title: ["How many common units?", "Combien d’unités communes ?"],
+    prompt: [
+      "Read two positive integers. Use Euclid in PGCD and compute PPCM. Print PGCD, then the number of times PGCD fits into PPCM on a new line.",
+      "Lis deux entiers strictement positifs. Utilise Euclide dans PGCD et calcule PPCM. Affiche le PGCD puis, à la ligne, combien de fois le PGCD est contenu dans le PPCM.",
+    ],
+    tests: [
+      ["18\n12", "6\n6"],
+      ["7\n7", "7\n1"],
+      ["3\n8", "1\n24"],
+      ["4\n16", "4\n4"],
+    ],
+    help: assisted("facPpcm", {
+      source: solutions.facPpcm,
+      declarations: [
+        "Keep r and c local to their functions.",
+        "Déclare r et c localement dans leurs fonctions.",
+      ],
+      explanation: [
+        "Each function works on its own copies. Euclid reduces the pair while PPCM advances by the larger number.",
+        "Chaque fonction travaille sur ses copies. Euclide réduit le couple et PPCM avance par pas égaux au plus grand nombre.",
+      ],
+      hint: [
+        "Try 8 and 3. The candidates are 8, 16 and 24.",
+        "Essaie 8 et 3. Les candidats sont 8, 16 et 24.",
+      ],
+      retryHints: [
+        ["Store both results.", "Mémorise les deux résultats."],
+        [
+          "Use integer division in the second output.",
+          "Utilise la division entière pour la seconde sortie.",
+        ],
+      ],
+    }),
+  },
+  facMarks: {
+    title: ["Below the mean", "Sous la moyenne"],
+    prompt: [
+      "Read n (1–20), then n integer marks one per line into a one-based array. Print just the number strictly below their mean.",
+      "Lis n (1 à 20), puis n notes entières une par ligne dans un tableau indicé à partir de 1. Affiche uniquement le nombre de notes strictement sous la moyenne.",
+    ],
+    tests: [
+      ["4\n1\n8\n8\n8", "1"],
+      ["1\n9", "0"],
+      ["3\n5\n6\n7", "1"],
+      ["5\n0\n1\n1\n1\n9", "4"],
+    ],
+    help: assisted("facMarks", {
+      source: solutions.facMarks,
+      declarations: [
+        "Reserve 20 integers in Var. The active range is 1 through n.",
+        "Réserve 20 entiers dans Var. La partie utile va de 1 à n.",
+      ],
+      explanation: [
+        "Use two passes. Multiplication by the positive count avoids rounding the mean.",
+        "Utilise deux parcours. Multiplier par l’effectif positif évite d’arrondir la moyenne.",
+      ],
+      hint: [
+        "Equal marks at the mean must be excluded.",
+        "Exclus les notes égales à la moyenne.",
+      ],
+      retryHints: [
+        [
+          "Keep the original marks until the sum is known.",
+          "Garde les notes jusqu’au calcul de la somme.",
+        ],
+        ["Reverse the strict inequality.", "Inverse l’inégalité stricte."],
+      ],
+    }),
+  },
   areaEstimate: {
     title: ["A shorter interval", "Un intervalle plus court"],
     prompt: [

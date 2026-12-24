@@ -59,7 +59,7 @@ export function loadProgress(track: Track = "course"): Progress {
     if (ids.includes(saved.last)) result.last = saved.last;
     for (const id of ids) {
       const entry = saved.attempts?.[id];
-      // The older school activities reused some IDs but measured progress in clicks.
+      // The older guided activities reused some IDs but measured progress in clicks.
       const legacy =
         saved.readerVersion !== 2 &&
         isPage(id) &&
@@ -93,7 +93,7 @@ export function loadProgress(track: Track = "course"): Progress {
         entry.mistake <= (id === "facBishop" ? 63 : track !== "course" ? 34 : 6)
       )
         attempt.mistake = entry.mistake;
-      if (track === "bac" && isPage(id)) {
+      if (track !== "course" && isPage(id)) {
         const index = legacy ? entry.position : entry.guided;
         if (Number.isInteger(index) && index >= 0 && index <= 100)
           attempt.guided = index;
@@ -173,9 +173,7 @@ export function saveProgress(progress: Progress) {
   try {
     progressStore.setItem(
       storageKey(progress.track),
-      JSON.stringify(
-        progress.track !== "fac" ? { ...progress, readerVersion: 2 } : progress,
-      ),
+      JSON.stringify({ ...progress, readerVersion: 2 }),
     );
   } catch {
     /* The learner can still finish in this tab. */

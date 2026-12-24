@@ -1,4 +1,4 @@
-import { topic, trace } from "./topic.js";
+import { topic, trace } from "../topic.js";
 import { skill, unit, assessment, practice, body } from "../practice.js";
 import { code, flow, same } from "../model.js";
 import { advancedSorts as a } from "../../bac/sorts.js";

@@ -1,7 +1,7 @@
-import type { Text } from "../../../course.js";
-import { unit, skill, predict } from "../practice.js";
-import { note, type Question, type Block } from "../model.js";
-import type { unit as activity } from "../../bac/activities.js";
+import type { Text } from "../../course.js";
+import { unit, skill, predict } from "./practice.js";
+import { note, type Question, type Block } from "./model.js";
+import type { unit as activity } from "../bac/activities.js";
 
 // Use the original introduction and example as the first worked explanation.
 export function topic(

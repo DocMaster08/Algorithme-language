@@ -1,10 +1,6 @@
 import { lessonFor, stepRoute as url } from "./route.js";
-import { parts } from "./syllabus.js";
-import { mountStrips } from "./bac/charts.js";
-import { getMission, isMission, reviews } from "./chapters.js";
-import { animateMove, escapeText } from "./mission-view.js";
-import { hasExample } from "./course-examples.js";
-import { mountExample } from "./examples-view.js";
+import { reviews } from "./chapters.js";
+import { escapeText } from "./mission-view.js";
 import mathArt from "./math.svg?url";
 import recordArt from "./record.svg?url";
 import fileArt from "./file.svg?url";
@@ -25,19 +21,16 @@ import { problems } from "../course.js";
 import {
   chapters,
   chapterFor,
-  lessons,
   steps,
   path,
   type StepId,
   type Lesson,
   type Chapter,
 } from "./course.js";
-import { activity, feedback } from "./activities.js";
 import {
   finished,
   fresh,
   loadProgress,
-  pick,
   resume,
   saveProgress,
 } from "./progress.js";
@@ -52,7 +45,7 @@ import "./final.css";
 import "./reading.css";
 import "./bac/bac.css";
 import "./fac/fac.css";
-import { readLink, inlineReading, chapterReading } from "./reading-view.js";
+import { readLink, chapterReading } from "./reading-view.js";
 
 const root = document.querySelector<HTMLElement>("#app")!;
 const third = loadProgress();
@@ -74,17 +67,6 @@ let running: AbortController | undefined;
 const overviewLink = () =>
   `<a class="overview-link" href="${home()}">← ${t("Course overview", "Sommaire du cours")}</a>`;
 
-const chapterIcons: Record<number, string[]> = {
-  2: ["Si", "÷", "±"],
-  3: ["↦", "↻", "⟳"],
-  4: ["[i]", "7", "▦", "Σ"],
-  5: ["↳", "ƒ", "@", "C"],
-  6: ["↗", "⇄", "min"],
-  7: ["→", "½"],
-  8: ["÷", "×", "P", "n!", "∏"],
-  9: ["{}", "·", "[ ]", "%"],
-  10: ["↦", "r", "w", "rb", "wb"],
-};
 function overview() {
   document.title = t("Learn", "Apprendre") + " · Algorithme";
   const bac = progress.track === "bac",
@@ -126,71 +108,15 @@ function overview() {
  <img src="${[tickets, fork, cycle, grid, modulesArt, sortArt, searchArt, mathArt, recordArt, fileArt, grid, fileArt, sortArt, modulesArt, cycle, mathArt, searchArt, grid, modulesArt, compass, recordArt, cycle, searchArt, fileArt][chapter.number - 1]}" alt="">
  </div>
  <div class="contents-title"><h2>${t("Course overview", "Sommaire du cours")}</h2><span>${count(path)} / ${path.length} ${t("steps", "étapes")}<progress max="${path.length}" value="${count(path)}" aria-label="${t("Course progress", "Progression du cours")}"></progress></span></div>
- ${courseChapters
-   .map((c) =>
-     isPage(c.steps[0]!)
-       ? overviewChapter(progress, c)
-       : `<section class="chapter-block"><div class="chapter-title"><h3>${chapterLabel(c)} · ${local(c.title)}</h3><span>${count(c.steps)} / ${c.steps.length}</span>${readLink(c)}${count(c.steps) === c.steps.length ? `<a href="${c.recap}">${t("Recap", "Bilan")} →</a>` : ""}</div>
- <div class="lesson-list">${c.lessons
-   .map((l, index) => {
-     const finished = count(l.steps);
-     const key = l.steps[0]!;
-     const questions = (fac || bac) && l.id !== "project";
-     const total = questions ? steps[key].answer.length : l.steps.length;
-     const position = questions
-       ? (progress.attempts[key]?.position ?? 0)
-       : finished;
-     const done = finished === l.steps.length;
-     const icon =
-       l.id === "project"
-         ? "&lt;/&gt;"
-         : bac || fac
-           ? parts[c.number - 11]!.icons[index]
-           : chapterIcons[c.number]?.[index];
-     return `<a class="lesson-row${l.id === "project" ? " final-project" : ""}" href="${url(resume(progress, l.steps))}">
- <span class="lesson-icon" aria-hidden="true">${icon}</span>
- <span class="row-title"><strong><small>${lessonNumber(l)}</small> ${local(l.title)}</strong><span>${local(l.goal)}</span></span>
- <span class="row-progress">${done ? t("✓ Complete", "✓ Terminée") : l.id === "project" ? t("Write code", "Programmer") : `${position} / ${total} ${questions ? "questions" : t("steps", "étapes")}`}<span class="ticks" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i class="${questions ? (done || i < position ? "passed" : "") : progress.attempts[l.steps[i]!]?.completed ? "passed" : ""}"></i>`).join("")}</span></span>
- <span class="chevron" aria-hidden="true">›</span></a>`;
-   })
-   .join("")}</div></section>`,
-   )
-   .join("")}
+ ${courseChapters.map((c) => overviewChapter(progress, c)).join("")}
  <p class="practice-link">${t("Already know the basics?", "Tu connais déjà les bases ?")} <a href="./practice.html">${t("Practice algorithms", "Entraîne-toi aux algorithmes")} →</a></p>`;
 }
-function outline(current: StepId) {
-  const chapter = chapterFor(current);
-  return `<aside class="outline" aria-label="${chapterLabel(chapter)}">
- ${chapter.lessons
-   .map(
-     (
-       lesson,
-     ) => `<div class="unit"><a class="unit-heading" href="${url(resume(progress, lesson.steps))}"><span>${lessonNumber(lesson)} · ${local(lesson.title)}</span> <small>${count(lesson.steps)}/${lesson.steps.length}</small></a>
- ${
-   lesson.steps.includes(current)
-     ? lesson.steps
-         .map(
-           (
-             id,
-           ) => `<a class="step-link" href="${url(id)}" ${id === current ? 'aria-current="step"' : ""}>
- <span class="step-dot ${progress.attempts[id]?.completed ? "passed" : ""}">${progress.attempts[id]?.completed ? "✓" : lesson.steps.indexOf(id) + 1}</span>${local(steps[id].title)}</a>`,
-         )
-         .join("")
-     : ""
- }</div>`,
-   )
-   .join("")}
- </aside>`;
-}
-
 function lessonView(id: StepId) {
   running?.abort();
-  const lesson = lessonFor(id),
-    index = path.indexOf(id);
+  const index = path.indexOf(id);
   const current = (progress.attempts[id] ??= fresh());
   progress.last = id;
   saveProgress(progress);
-  const done = finished(id, current);
   const chapter = chapterFor(id);
   const previous =
     index > 0 && chapterFor(path[index - 1]!).track === chapter.track
@@ -215,135 +141,7 @@ function lessonView(id: StepId) {
     );
     return;
   }
-  const next = chapter.steps[chapter.steps.indexOf(id) + 1];
-  const nextText = !next
-    ? t("See recap", "Voir le bilan")
-    : lesson.steps.includes(next)
-      ? t("Continue", "Continuer")
-      : local(lessonFor(next).title);
-  const step = steps[id];
-  document.title = local(step.title) + " · Algorithme";
-  const response = feedback(id, current);
-  root.innerHTML = `<div class="crumb-line">${overviewLink()} ${readLink(chapter)} <span>${chapter.level} · ${chapterLabel(chapter)}</span></div>
- <div class="lesson-layout">
- <div class="lesson-area"><article class="student">
- <div class="inner">
- <div class="mini"><span>${lessonNumber(lesson)} &nbsp; ${local(lesson.title)}</span>
- <span class="legend">${
-   chapter.track !== "course"
-     ? done
-       ? t("Complete", "Terminée")
-       : t("Activity", "Activité")
-     : `${t("Step", "Étape")} ${lesson.steps.indexOf(id) + 1} / ${lesson.steps.length}
- ${lesson.steps.map((k) => `<i class="${progress.attempts[k]?.completed ? "passed" : k === id ? "current" : ""}"></i>`).join("")}`
- }
-</span></div>
- <h1 tabindex="-1">${local(step.title)}</h1>
- ${inlineReading(root, lesson, id)}
- <p class="lede"><strong class="caps task-label">${done ? t("Task", "Consigne") : t("Your turn", "À toi")}</strong>${local(step.prompt)}</p>
- <div class="stage">${activity(id, current)}</div></div>
- <div class="footer ${done ? "done" : current.mistake !== undefined ? "wrong" : ""}">
- <p id="response" role="status">${done ? "✓ &nbsp;" : ""}${response}</p>
- ${done ? `<a id="next-step" class="primary" href="${next ? url(next) : chapter.recap}">${nextText} →</a>` : `<button class="light" id="hint">${current.hint ? t("Hide hint", "Masquer l’indice") : t("Hint", "Indice")}</button>`}</div></article>
- <div class="step-actions">${previous ? `<a href="${url(previous)}">← ${t("Previous step", "Étape précédente")}</a>` : ""}
- ${done ? `<button id="retry">↻ ${t("Try again", "Réessayer")}</button>` : ""}</div></div>
- ${outline(id)}</div>`;
-
-  function update(focus?: string) {
-    lessonView(id);
-    const lab =
-      chapter.track !== "course" &&
-      root.querySelector<HTMLElement>(".method-lab, .strip-lab");
-    if (lab) {
-      lab.setAttribute("tabindex", "-1");
-      lab.focus({ preventScroll: true });
-      root.querySelector(".stage")?.scrollIntoView({ block: "start" });
-      return;
-    }
-    const target = root.querySelector<HTMLElement>(
-      focus ??
-        (root.querySelector("#next-step")
-          ? "#next-step"
-          : "#bac-answer, [data-pick]:not(:disabled)"),
-    );
-    target?.setAttribute("aria-describedby", "response");
-    target?.focus({ preventScroll: true });
-    const footer = root.querySelector<HTMLElement>(".footer")!;
-    if (
-      footer.getBoundingClientRect().bottom > window.innerHeight &&
-      !focus?.startsWith("input")
-    )
-      footer.scrollIntoView({ block: "nearest" });
-  }
-  const typed = root.querySelector<HTMLInputElement>("#bac-answer");
-  if (typed && isMission(id)) {
-    const move = getMission(id).moves[current.position]!;
-    typed.value = current.input ?? "";
-    typed.oninput = () => {
-      current.input = typed.value;
-      typed.removeAttribute("aria-invalid");
-      clearMistake();
-      saveProgress(progress);
-    };
-    typed.form!.onsubmit = (e) => {
-      e.preventDefault();
-      const value = typed.value.trim();
-      if (!value) return;
-      const correct = value.toUpperCase() === move.expected;
-      if (correct) delete current.input;
-      pick(id, current, correct ? 0 : 1);
-      update();
-      const nextInput = root.querySelector<HTMLInputElement>("#bac-answer");
-      if (nextInput && !correct) nextInput.select();
-    };
-  }
-  if (done) mountStrips(root);
-  for (const button of root.querySelectorAll<HTMLButtonElement>(
-    "[data-pick]",
-  )) {
-    button.onclick = () => {
-      const index = Number(button.dataset.pick);
-      const before = current.position;
-      pick(id, current, index);
-      update(
-        current.mistake !== undefined ? `[data-pick="${index}"]` : undefined,
-      );
-      if (isMission(id) && before !== current.position) {
-        animateMove(root, id, current.position);
-      }
-    };
-  }
-  if (done && hasExample(id)) {
-    running = new AbortController();
-    mountExample(
-      root.querySelector(".method-lab")!,
-      id,
-      current,
-      running.signal,
-      () => saveProgress(progress),
-    );
-  }
-  function clearMistake() {
-    if (current.mistake === undefined) return;
-    delete current.mistake;
-    root.querySelector(".footer")!.classList.remove("wrong");
-    root.querySelector("#response")!.textContent = feedback(id, current);
-  }
-  const hint = root.querySelector<HTMLButtonElement>("#hint");
-  if (hint)
-    hint.onclick = () => {
-      delete current.mistake;
-      current.hint = !current.hint;
-      update("#hint");
-    };
-  const retry = root.querySelector<HTMLButtonElement>("#retry");
-  if (retry)
-    retry.onclick = () => {
-      progress.attempts[id] = { ...fresh(), completed: true };
-      update();
-    };
 }
-
 function review(number: number) {
   const { title, lines } = reviews[number]!;
   return `<h1 tabindex="-1">${local(title)}</h1><div class="stage summary-code">${lines.map(([code, text]) => `<code>${code}</code><p>${local(text)}</p>`).join("")}</div>`;

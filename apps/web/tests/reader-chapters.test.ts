@@ -1,3 +1,8 @@
+import {
+  exerciseRequest,
+  exercise,
+  startStudy,
+} from "../src/features/learn/basics/reader/exercise.js";
 import { expect, it } from "vitest";
 import {
   assembleDeclarations,
@@ -39,9 +44,16 @@ it.each([
   "sequenceReview",
   "numberReview",
   "approximationReview",
+  "facBasicsReview",
+  "facModulesReview",
+  "facStringsReview",
+  "facRecordsReview",
+  "facCallsReview",
+  "facListsReview",
+  "facBuffersReview",
   "moduleReview",
 ] as const)(
-  "keeps %s independent and tests both variants in the school editor",
+  "keeps %s independent and tests both variants in the correct edition",
   async (id) => {
     const p = loadProgress(chapterFor(id).track);
     p.attempts[id] = fresh();
@@ -53,8 +65,8 @@ it.each([
     );
     expect(pages[id].concepts).toHaveLength(10);
     expect(stepRoute(id)).toBe(
-      chapter.track === "bac"
-        ? "#bac/" + id
+      chapter.track !== "course"
+        ? "#" + chapter.track + "/" + id
         : "#" +
             [
               "loops",
@@ -80,10 +92,24 @@ it.each([
         if (key === id) expect(chapter.steps).toContain(concept.reviewLesson);
         for (const q of concept.questions) {
           if (!q.practice) continue;
-          const split = splitDeclarations(snippet(q, q.answer[0]!).source);
-          const assembled = assembleDeclarations(split.source, split.rows);
-          expect(assembled.issue).toBeUndefined();
-          const compiled = compile(assembled.source, "school");
+          const req = exerciseRequest(q, snippet(q, q.answer[0]!).source, "");
+          const university = chapter.track === "fac";
+          expect("declarations" in req).toBe(!university);
+          let source = req.source;
+          if (req.declarations) {
+            const assembled = assembleDeclarations(source, req.declarations);
+            expect(assembled.issue).toBeUndefined();
+            source = assembled.source;
+          } else {
+            expect(exercise(concept, startStudy())).toContain(
+              "Algorithme · V2",
+            );
+            expect(q.sample).toContain("Var");
+          }
+          const compiled = compile(
+            source,
+            university ? "university" : "school",
+          );
           if (!compiled.ok) throw Error(compiled.diagnostic.message);
           for (const [input, expected] of q.practice.tests) {
             const lines = input.split("\n"),
@@ -477,8 +503,12 @@ it("accepts equivalent French decimals while preserving binary word length", () 
   expect(checkAnswer(bits, ["00011010", "32"])).toBeUndefined();
 });
 
-async function expectDifferentTask(source: string, tests: [string, string][]) {
-  const compiled = compile(source, "school");
+async function expectDifferentTask(
+  source: string,
+  tests: [string, string][],
+  edition: "school" | "university" = "school",
+) {
+  const compiled = compile(source, edition);
   if (!compiled.ok) throw Error(compiled.diagnostic.message);
   for (const [input, expected] of tests) {
     const lines = input.split("\n"),
@@ -492,3 +522,174 @@ async function expectDifferentTask(source: string, tests: [string, string][]) {
   }
   throw Error("The worked solution also passes the follow-up.");
 }
+
+it("grades the facMarks worked solution and retry", async () => {
+  const base = solutions.facMarks;
+  const retry = base.replace("*n > total", "*n < total");
+  await expectDifferentTask(base, followUp("facMarks")!.tests, "university");
+  expect(
+    await assess(
+      "project",
+      "facMarks",
+      base,
+      projectCases.facMarks,
+      "university",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "facMarks",
+      retry,
+      followUp("facMarks")!.tests,
+      "university",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the facPpcm worked solution and retry", async () => {
+  const base = solutions.facPpcm;
+  const retry = base.replace("Affichage(d,m)", "Affichage(d,m DIV d)");
+  await expectDifferentTask(base, followUp("facPpcm")!.tests, "university");
+  expect(
+    await assess(
+      "project",
+      "facPpcm",
+      base,
+      projectCases.facPpcm,
+      "university",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "facPpcm",
+      retry,
+      followUp("facPpcm")!.tests,
+      "university",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the facMirror worked solution and retry", async () => {
+  const base = solutions.facMirror;
+  const retry = base.replace(
+    "Si ecarts = 0 Alors\n        Écrire(1)\n    Sinon\n        Écrire(0)\n    FinSi",
+    "Écrire(ecarts)",
+  );
+  await expectDifferentTask(base, followUp("facMirror")!.tests, "university");
+  expect(
+    await assess(
+      "project",
+      "facMirror",
+      base,
+      projectCases.facMirror,
+      "university",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "facMirror",
+      retry,
+      followUp("facMirror")!.tests,
+      "university",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the facPay worked solution and retry", async () => {
+  const base = solutions.facPay;
+  const retry = base.replace(
+    "(T[j].sal >= 500) et (T[j].sal < 700)",
+    "(T[j].sal < 500) ou (T[j].sal >= 700)",
+  );
+  await expectDifferentTask(base, followUp("facPay")!.tests, "university");
+  expect(
+    await assess("project", "facPay", base, projectCases.facPay, "university"),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "facPay",
+      retry,
+      followUp("facPay")!.tests,
+      "university",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the facFib worked solution and retry", async () => {
+  const base = solutions.facFib;
+  const retry = base.replace(
+    "Si n <= 1 Alors",
+    "Si n = 0 Alors\n        Retourner 2\n    FinSi\n    Si n = 1 Alors",
+  );
+  await expectDifferentTask(base, followUp("facFib")!.tests, "university");
+  expect(
+    await assess("project", "facFib", base, projectCases.facFib, "university"),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "facFib",
+      retry,
+      followUp("facFib")!.tests,
+      "university",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the facLength worked solution and retry", async () => {
+  const base = solutions.facLength;
+  const retry = base.replace(
+    "  Écrire(Longueur(Tete))",
+    "  Si Tete # Nil Alors\n    Retirer(Tete)\n  FinSi\n  Écrire(Longueur(Tete))",
+  );
+  await expectDifferentTask(base, followUp("facLength")!.tests, "university");
+  expect(
+    await assess(
+      "project",
+      "facLength",
+      base,
+      projectCases.facLength,
+      "university",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "facLength",
+      retry,
+      followUp("facLength")!.tests,
+      "university",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the facPrint worked solution and retry", async () => {
+  const base = solutions.facPrint;
+  const retry = base.replace(
+    "Écrire(p^.Elem)",
+    "Écrire(p^.Elem)\n        Écrire(p^.Elem)",
+  );
+  await expectDifferentTask(base, followUp("facPrint")!.tests, "university");
+  expect(
+    await assess(
+      "project",
+      "facPrint",
+      base,
+      projectCases.facPrint,
+      "university",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "facPrint",
+      retry,
+      followUp("facPrint")!.tests,
+      "university",
+    ),
+  ).toEqual([]);
+});

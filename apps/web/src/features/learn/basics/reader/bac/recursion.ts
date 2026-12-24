@@ -1,4 +1,4 @@
-import { topic, trace } from "./topic.js";
+import { topic, trace } from "../topic.js";
 import { skill, assessment, practice } from "../practice.js";
 import { code, flow, note, same } from "../model.js";
 import { recursion as a } from "../../bac/recursion.js";
