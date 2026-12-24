@@ -4,16 +4,13 @@ import type { Text } from "../course.js";
 import type { Lesson, StepId } from "./course.js";
 import { missionSteps, type Mission } from "./mission.js";
 
-import { arithmetic } from "./arithmetic.js";
 import { records } from "./records.js";
 import { files } from "./files.js";
-export const arithmeticSteps = missionSteps(arithmetic);
 export const recordSteps = missionSteps(records);
 export const fileSteps = missionSteps(files);
 export const unitSteps = missionSteps(units);
 const missions = {
   ...units,
-  ...arithmetic,
   ...records,
   ...files,
 };
@@ -33,50 +30,6 @@ function lesson(
 ): Lesson {
   return { id, title, goal, steps };
 }
-export const arithmeticLessons = [
-  lesson(
-    "pgcd",
-    ["Activity 1 · Greatest common divisor", "Activité 1 · Le PGCD"],
-    [
-      "Cut equal lengths and rebuild Euclid’s algorithm.",
-      "Découpe des longueurs égales et reconstruis l’algorithme d’Euclide.",
-    ],
-    ["commonDivisor", "euclid", "euclidCode"],
-  ),
-  lesson(
-    "ppcm",
-    ["Least common multiple", "Le PPCM"],
-    [
-      "Find when two bells ring together.",
-      "Cherche quand deux cloches sonnent ensemble.",
-    ],
-    ["multiples"],
-  ),
-  lesson(
-    "primes",
-    ["Prime numbers", "Les nombres premiers"],
-    [
-      "Compare two ways of testing primality.",
-      "Compare deux méthodes de test de primalité.",
-    ],
-    ["countDivisors", "primeStop"],
-  ),
-  lesson(
-    "factorials",
-    ["Factorials", "La factorielle"],
-    ["Accumulate a product from 1.", "Calcule un produit à partir de 1."],
-    ["product"],
-  ),
-  lesson(
-    "factors",
-    ["Prime factors", "La décomposition en facteurs premiers"],
-    [
-      "Collect repeated prime factors in an array.",
-      "Range les facteurs premiers dans un tableau.",
-    ],
-    ["factorTree"],
-  ),
-];
 export const recordLessons = [
   lesson(
     "note",

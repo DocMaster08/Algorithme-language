@@ -24,7 +24,7 @@ import {
   snippet,
 } from "../src/features/learn/basics/reader/check.js";
 
-it.each(["loopReview", "arrayReview", "sortReview","searchReview","moduleReview"] as const)(
+it.each(["loopReview", "arrayReview", "sortReview","searchReview","arithmeticReview","moduleReview"] as const)(
   "keeps %s independent and tests both variants in the school editor",
   async (id) => {
     const p = loadProgress();
@@ -117,4 +117,11 @@ it("grades the firstMatch worked solution and retry",async()=>{
  const retry=base.replace(" ET (pos = -1)","")
  expect(await assess("project","firstMatch",base,projectCases.firstMatch,"school")).toEqual([])
  expect(await assess("project","firstMatch",retry,followUp("firstMatch")!.tests,"school")).toEqual([])
+})
+
+it("grades the reduceFraction worked solution and retry",async()=>{
+ const base=solutions.reduceFraction.replace("Début","var\na,b,x,y,r: entier\nDébut")
+ const retry=base.replace("Écrire(a DIV x)\n    Écrire(b DIV x)","Écrire(b DIV x)\n    Écrire(a DIV x)")
+ expect(await assess("project","reduceFraction",base,projectCases.reduceFraction,"school")).toEqual([])
+ expect(await assess("project","reduceFraction",retry,followUp("reduceFraction")!.tests,"school")).toEqual([])
 })

@@ -1,11 +1,9 @@
 import { parts, units } from "./syllabus.js";
 import type { ReadingId } from "./readings.js";
 import {
-  arithmeticSteps,
   unitSteps,
   recordSteps,
   fileSteps,
-  arithmeticLessons,
   recordLessons,
   fileLessons,
 } from "./chapters.js";
@@ -15,7 +13,7 @@ import {
   decisionIds,
   loopIds,
   arrayIds,
-  moduleIds, searchIds, sortIds,
+  moduleIds, arithmeticIds, searchIds, sortIds,
   pageSteps,
   pages,
 } from "./reader/curriculum.js";
@@ -46,7 +44,7 @@ export const steps = {
   orderFive: projectSteps.orderFive,
   ...pageSteps(searchIds),
   firstMatch: projectSteps.firstMatch,
-  ...arithmeticSteps,
+  ...pageSteps(arithmeticIds),
   reduceFraction: projectSteps.reduceFraction,
   ...recordSteps,
   weightedMark: projectSteps.weightedMark,
@@ -147,7 +145,7 @@ export const chapters = [
   chapter(
     8,
     ["Arithmetic", "Calcul arithmétique"],
-    [...arithmeticLessons, project("reduceFraction")],
+    readerLessons(arithmeticIds,"reduceFraction"),
   ),
   chapter(
     9,

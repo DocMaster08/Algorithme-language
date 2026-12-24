@@ -75,7 +75,6 @@ it("explains the activities directly without referring to an outside course", ()
 
 it("guides each line of a program sequence with a distinct question in both languages", () => {
   for (const id of [
-    "euclidCode",
     "staffPlan",
     "writeStudent",
   ] as const) {

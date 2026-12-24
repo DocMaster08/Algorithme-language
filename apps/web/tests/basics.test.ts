@@ -82,11 +82,7 @@ it("offers every step exactly once, in course order, with both translations", ()
     "project",
     "linearScan", "firstIndex", "sortedInput", "narrowRange", "searchRace", "searchReview",
     "project",
-    "pgcd",
-    "ppcm",
-    "primes",
-    "factorials",
-    "factors",
+    "euclidCode", "multiples", "primeStop", "product", "factorTree", "arithmeticReview",
     "project",
     "note",
     "student",
@@ -142,9 +138,9 @@ it("continues after the new chapter, with distinct chapter recaps and stable URL
   expect(second!.steps).toHaveLength(8);
   expect(
     new Set(path.filter((k) => chapterFor(k).track === "course")).size,
-  ).toBe(90);
+  ).toBe(88);
   expect(new Set(path.filter((k) => chapterFor(k).track !== "fac")).size).toBe(
-    132,
+    130,
   );
   expect(chapterFor("skillsReview")).toBe(first);
   expect(chapterFor("boundaries")).toBe(second);
@@ -284,7 +280,7 @@ it("continues at arithmetic after chapter 7 and preserves editable file examples
     };
   progress.last = "firstMatch";
   saveProgress(progress);
-  expect(resume(loadProgress())).toBe("commonDivisor");
+  expect(resume(loadProgress())).toBe("euclidCode");
   progress.attempts.averageFile = {
     completed: true,
     position: steps.averageFile.answer.length,
