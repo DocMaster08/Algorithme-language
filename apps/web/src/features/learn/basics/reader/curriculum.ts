@@ -129,6 +129,7 @@ const review = lesson(
     questions: [split(5), split(3)],
   },
 );
+import { bacPages } from "./bac/index.js";
 import { sortPages } from "./sorting.js";
 import { searchPages } from "./searching.js";
 import { arithmeticPages } from "./arithmetic.js";
@@ -150,6 +151,7 @@ export const pages = {
   ...arithmeticPages,
   ...recordPages,
   ...filePages,
+  ...bacPages,
 } satisfies Record<string, Page>;
 export type PageId = keyof typeof pages;
 export const pageIds = Object.keys(pages) as PageId[];

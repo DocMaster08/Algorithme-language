@@ -15,6 +15,7 @@ export interface Attempt {
   position: number;
   completed: boolean;
   methodChecked?: boolean;
+  guided?: number;
   mistake?: number;
   hint?: boolean;
   input?: string;
@@ -58,7 +59,7 @@ export function loadProgress(track: Track = "course"): Progress {
     if (ids.includes(saved.last)) result.last = saved.last;
     for (const id of ids) {
       const entry = saved.attempts?.[id];
-      // The older 3ème activities reused some IDs but measured progress in clicks.
+      // The older school activities reused some IDs but measured progress in clicks.
       const legacy =
         saved.readerVersion !== 2 &&
         isPage(id) &&
@@ -92,6 +93,11 @@ export function loadProgress(track: Track = "course"): Progress {
         entry.mistake <= (id === "facBishop" ? 63 : track !== "course" ? 34 : 6)
       )
         attempt.mistake = entry.mistake;
+      if (track === "bac" && isPage(id)) {
+        const index = legacy ? entry.position : entry.guided;
+        if (Number.isInteger(index) && index >= 0 && index <= 100)
+          attempt.guided = index;
+      }
       if (isPage(id) && entry.study) {
         const study = entry.study;
         attempt.study = {
@@ -168,9 +174,7 @@ export function saveProgress(progress: Progress) {
     progressStore.setItem(
       storageKey(progress.track),
       JSON.stringify(
-        progress.track === "course" || !progress.track
-          ? { ...progress, readerVersion: 2 }
-          : progress,
+        progress.track !== "fac" ? { ...progress, readerVersion: 2 } : progress,
       ),
     );
   } catch {

@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  diagonalSums:
+    "Algorithme Diagonales\nDébut\n    Pour i de 0 à 2 Faire\n        Pour j de 0 à 2 Faire\n            Lire(M[i,j])\n        Fin Pour\n    Fin Pour\n    p ← 0\n    s ← 0\n    Pour i de 0 à 2 Faire\n        p ← p + M[i,i]\n        s ← s + M[i,2-i]\n    Fin Pour\n    Écrire(p)\n    Écrire(s)\nFin",
   lastEntry:
     'Algorithme Dernier\nDébut\n    Ouvrir("valeurs.FCH", f, "wb")\n    Lire(v)\n    Tant que v >= 0 Faire\n        Écrire(f,v)\n        Lire(v)\n    Fin Tant que\n    Fermer(f)\n    Ouvrir("valeurs.FCH", f, "rb")\n    n ← Taille_fichier(f)\n    Écrire(n)\n    Si n > 0 Alors\n        Pointer(f,n-1)\n        Lire(f,v)\n        Écrire(v)\n    Sinon\n        Écrire(-1)\n    Fin Si\n    Fermer(f)\nFin',
   weightedMark:
@@ -71,6 +73,44 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  diagonalSums: {
+    title: ["A single cross", "Une seule croix"],
+    prompt: [
+      "Read nine integers into a 3 × 3 matrix in row order, one per line. Print a single sum of the cells on either diagonal, counting the center once.",
+      "Lis neuf entiers dans une matrice 3 × 3 ligne par ligne, un entier par ligne. Affiche une seule somme des cases des deux diagonales en comptant le centre une fois.",
+    ],
+    tests: [
+      ["1\n2\n3\n4\n5\n6\n7\n8\n9", "25"],
+      ["0\n0\n0\n0\n8\n0\n0\n0\n0", "8"],
+      ["-5\n0\n2\n0\n0\n0\n-1\n0\n1", "-3"],
+      ["0\n1\n0\n1\n0\n1\n0\n1\n0", "0"],
+    ],
+    help: assisted("diagonalSums", {
+      source: solutions.diagonalSums,
+      declarations: [
+        "TDO · M is a 3 × 3 matrix of integers. Declare i, j, p and s as Entier.",
+        "TDO · M est une matrice 3 × 3 d’entiers. Déclare i, j, p et s de type Entier.",
+      ],
+      explanation: [
+        "Read each row before summing. The two formulas both reach M[1,1].",
+        "Lis chaque ligne avant le calcul. Les deux formules passent par M[1,1].",
+      ],
+      hint: [
+        "Keep one accumulator per diagonal.",
+        "Garde un accumulateur par diagonale.",
+      ],
+      retryHints: [
+        [
+          "Start with both diagonal sums.",
+          "Commence avec les deux sommes diagonales.",
+        ],
+        [
+          "The center contributes twice when you add them.",
+          "Le centre contribue deux fois quand tu les additionnes.",
+        ],
+      ],
+    }),
+  },
   lastEntry: {
     title: ["Read the penultimate number", "Lire l’avant-dernier nombre"],
     prompt: [

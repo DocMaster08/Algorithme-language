@@ -1,0 +1,31 @@
+import type { Text } from "../../../course.js";
+import { unit, skill } from "../practice.js";
+import { note, type Question, type Block } from "../model.js";
+import type { unit as activity } from "../../bac/activities.js";
+
+// Use the original introduction and example as the first worked explanation.
+export function topic(
+  base: ReturnType<typeof activity>,
+  blocks: Block[],
+  first: Text,
+  second: Text,
+  ask: (variant: number) => Question,
+  apply: ReturnType<typeof skill>,
+) {
+  const { topic, reading, title } = base;
+  return unit(
+    topic,
+    reading.question,
+    skill(
+      title,
+      reading.explanation,
+      [note(...reading.example), ...blocks],
+      first,
+      second,
+      ask,
+    ),
+    apply,
+  );
+}
+export const bool = (ok: boolean) => (ok ? "Vrai" : "Faux");
+export const range = (n: number) => Array.from({ length: n }, (_, i) => i);

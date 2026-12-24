@@ -1,3 +1,4 @@
+import { guidedLab } from "./bac/guided.js";
 import { hasExample } from "../course-examples.js";
 import { mountExample } from "../examples-view.js";
 import { mountLab } from "../method-lab.js";
@@ -14,6 +15,7 @@ export function extraPractice(
   signal: AbortSignal,
   save: () => void,
 ) {
+  guidedLab(id, root, attempt, save);
   const demo =
     id === "perfectTrace"
       ? "perfect"

@@ -32,29 +32,36 @@ it.each([
   "arithmeticReview",
   "recordReview",
   "fileReview",
+  "revisionReview",
   "moduleReview",
 ] as const)(
   "keeps %s independent and tests both variants in the school editor",
   async (id) => {
-    const p = loadProgress();
+    const p = loadProgress(chapterFor(id).track);
     p.attempts[id] = fresh();
     const chapter = chapterFor(id);
-    expect(chapter.steps).toHaveLength(7);
+    expect(chapter.steps.length).toBeGreaterThanOrEqual(7);
+    const covered = new Set(pages[id].concepts.map((c) => c.reviewLesson));
+    expect(covered).toEqual(
+      new Set(chapter.steps.filter((k) => k !== id && isPage(k))),
+    );
     expect(pages[id].concepts).toHaveLength(10);
     expect(stepRoute(id)).toBe(
-      "#" +
-        [
-          "loops",
-          "arrays",
-          "modules",
-          "sorting",
-          "search",
-          "arithmetic",
-          "records",
-          "files",
-        ][chapter.number - 3] +
-        "/" +
-        id,
+      chapter.track === "bac"
+        ? "#bac/" + id
+        : "#" +
+            [
+              "loops",
+              "arrays",
+              "modules",
+              "sorting",
+              "search",
+              "arithmetic",
+              "records",
+              "files",
+            ][chapter.number - 3] +
+            "/" +
+            id,
     );
     for (let i = 0; i < 9; i++) advanceStudy(p, id, true);
     expect(Object.keys(p.attempts)).toEqual([id]);
@@ -263,6 +270,32 @@ it("grades the lastEntry worked solution and retry", async () => {
       "lastEntry",
       retry,
       followUp("lastEntry")!.tests,
+      "school",
+    ),
+  ).toEqual([]);
+});
+
+it("grades the diagonalSums worked solution and retry", async () => {
+  const base = solutions.diagonalSums.replace(
+    "Début",
+    "var\nM: Tableau[0..2,0..2] de entier\ni,j,p,s: entier\nDébut",
+  );
+  const retry = base.replace("Écrire(p)\n    Écrire(s)", "Écrire(p+s-M[1,1])");
+  expect(
+    await assess(
+      "project",
+      "diagonalSums",
+      base,
+      projectCases.diagonalSums,
+      "school",
+    ),
+  ).toEqual([]);
+  expect(
+    await assess(
+      "project",
+      "diagonalSums",
+      retry,
+      followUp("diagonalSums")!.tests,
       "school",
     ),
   ).toEqual([]);

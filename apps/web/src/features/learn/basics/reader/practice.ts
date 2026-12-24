@@ -30,22 +30,25 @@ export function unit(title: Text, goal: Text, ...concepts: Practice[]) {
 }
 export function assessment(
   topics: Record<string, ReturnType<typeof unit>>,
+  include: (id: string, index: number) => boolean = () => true,
 ): Page {
   return lesson(
     ["Chapter review", "Bilan des acquis"],
     [
-      "Solve ten new problems to validate these five lessons. You may take this test first. The final project is graded separately.",
-      "Résous dix nouveaux problèmes pour valider ces cinq leçons. Tu peux commencer par ce test. Le projet final est évalué séparément.",
+      "Solve ten new problems to validate the lessons in this chapter. You may take this test first. The final project is graded separately.",
+      "Résous dix nouveaux problèmes pour valider les leçons de ce chapitre. Tu peux commencer par ce test. Le projet final est évalué séparément.",
     ],
     ...Object.entries(topics).flatMap(([id, page]) =>
-      page.concepts.map(({ placement, heading, explanation, hints }) => ({
-        reviewLesson: id,
-        heading,
-        explanation,
-        hints,
-        blocks: [],
-        questions: placement,
-      })),
+      page.concepts
+        .filter((_, index) => include(id, index))
+        .map(({ placement, heading, explanation, hints }) => ({
+          reviewLesson: id,
+          heading,
+          explanation,
+          hints,
+          blocks: [],
+          questions: placement,
+        })),
     ),
   );
 }

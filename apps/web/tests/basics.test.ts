@@ -158,7 +158,7 @@ it("continues after the new chapter, with distinct chapter recaps and stable URL
     new Set(path.filter((k) => chapterFor(k).track === "course")).size,
   ).toBe(79);
   expect(new Set(path.filter((k) => chapterFor(k).track !== "fac")).size).toBe(
-    121,
+    122,
   );
   expect(chapterFor("skillsReview")).toBe(first);
   expect(chapterFor("boundaries")).toBe(second);
@@ -378,7 +378,11 @@ it("keeps Bac order and progress independent from the 3ème SI journal", () => {
   const fourth = loadProgress("bac");
   expect(resume(fourth)).toBe("cubes");
   fourth.last = "diagonals";
-  fourth.attempts.diagonals = { ...fresh(), position: 5, input: "12" };
+  fourth.attempts.diagonals = {
+    ...fresh(),
+    position: 1,
+    study: { values: ["12"], hints: 1, variant: 0 },
+  };
   fourth.attempts.areaEstimate = {
     ...fresh(),
     draft: { source: "Algorithme Aire", input: "4", declarations: [] },
@@ -387,8 +391,8 @@ it("keeps Bac order and progress independent from the 3ème SI journal", () => {
   const restored = loadProgress("bac");
   expect(resume(restored)).toBe("diagonals");
   expect(restored.attempts.diagonals).toMatchObject({
-    position: 5,
-    input: "12",
+    position: 1,
+    study: { values: ["12"], hints: 1, variant: 0 },
   });
   expect(restored.attempts.areaEstimate?.draft?.input).toBe("4");
   expect(restored.attempts.assignment).toBeUndefined();
