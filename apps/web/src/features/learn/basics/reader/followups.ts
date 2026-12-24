@@ -30,6 +30,8 @@ export const assisted =
  ${passed || retry ? `<details ${passed ? "" : "open"}><summary>${t("Worked solution", "Correction")} · ${esc(local(projectSteps[id].title))}</summary><div class="book-text"><p>${esc(local(example.declarations))}</p>${listing(example.source)}<p>${esc(local(example.explanation))}</p></div></details>` : ""}`;
   };
 export const solutions = {
+  facPpcm:
+    "Algorithme Multiples\nVar x,y,d,m : Entier\nProcédure Lecture(Var a,b : Entier)\nDébut\n    Répéter\n        Lire(a)\n    Jusqu'à a > 0\n    Répéter\n        Lire(b)\n    Jusqu'à b > 0\nFin\nFonction PGCD(a,b : Entier) : Entier\nVar r : Entier\nDébut\n    Tant que b # 0 Faire\n        r ← a MOD b\n        a ← b\n        b ← r\n    FinTantQue\n    PGCD ← a\nFin\nProcédure Maximum(Var a,b : Entier)\nVar t : Entier\nDébut\n    Si a < b Alors\n        t ← a\n        a ← b\n        b ← t\n    FinSi\nFin\nFonction PPCM(a,b : Entier) : Entier\nVar c : Entier\nDébut\n    Maximum(a,b)\n    c ← a\n    Tant que c MOD b # 0 Faire\n        c ← c+a\n    FinTantQue\n    PPCM ← c\nFin\nProcédure Affichage(a,b : Entier)\nDébut\n    Écrire(a)\n    Écrire(b)\nFin\nDébut\n    Lecture(x,y)\n    d ← PGCD(x,y)\n    m ← PPCM(x,y)\n    Affichage(d,m)\nFin",
   facMarks:
     "Algorithme Notes\nVar\n    T : Tableau[1..20] de Entier\n    i,n,total,nb : Entier\nDébut\n    Lire(n)\n    total ← 0\n    Pour i de 1 à n Faire\n        Lire(T[i])\n        total ← total + T[i]\n    FinPour\n    nb ← 0\n    Pour i de 1 à n Faire\n        Si T[i]*n > total Alors\n            nb ← nb+1\n        FinSi\n    FinPour\n    Écrire(nb)\nFin",
   areaEstimate:
@@ -87,6 +89,41 @@ Début
 Fin`,
 };
 const followups: Partial<Record<ProjectId, FollowUp>> = {
+  facPpcm: {
+    title: ["How many common units?", "Combien d’unités communes ?"],
+    prompt: [
+      "Read two positive integers. Use Euclid in PGCD and compute PPCM. Print PGCD, then the number of times PGCD fits into PPCM on a new line.",
+      "Lis deux entiers strictement positifs. Utilise Euclide dans PGCD et calcule PPCM. Affiche le PGCD puis, à la ligne, combien de fois le PGCD est contenu dans le PPCM.",
+    ],
+    tests: [
+      ["18\n12", "6\n6"],
+      ["7\n7", "7\n1"],
+      ["3\n8", "1\n24"],
+      ["4\n16", "4\n4"],
+    ],
+    help: assisted("facPpcm", {
+      source: solutions.facPpcm,
+      declarations: [
+        "Keep r and c local to their functions.",
+        "Déclare r et c localement dans leurs fonctions.",
+      ],
+      explanation: [
+        "Each function works on its own copies. Euclid reduces the pair while PPCM advances by the larger number.",
+        "Chaque fonction travaille sur ses copies. Euclide réduit le couple et PPCM avance par pas égaux au plus grand nombre.",
+      ],
+      hint: [
+        "Try 8 and 3. The candidates are 8, 16 and 24.",
+        "Essaie 8 et 3. Les candidats sont 8, 16 et 24.",
+      ],
+      retryHints: [
+        ["Store both results.", "Mémorise les deux résultats."],
+        [
+          "Use integer division in the second output.",
+          "Utilise la division entière pour la seconde sortie.",
+        ],
+      ],
+    }),
+  },
   facMarks: {
     title: ["Below the mean", "Sous la moyenne"],
     prompt: [
