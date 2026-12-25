@@ -4,7 +4,7 @@ import { newId } from "../features/challenges/storage.js";
 // Sync only learning data. Never copy credentials, device preferences,
 // unfinished generations or unrelated keys from the origin.
 export const portable = (key: string) =>
-  /^(algo\.learn\.(3si|4si|fac|course|two-cell-search)\.v1$|algo\.challenges\.v1\.[\w.-]+$|algo\.private\.(definitions|source|lastOpened)\.v1(\.[\w.-]+)?$|(collection|passed|attempt|conflict)\.[\w.-]+$)/.test(
+  /^(algo\.learn\.(3si|4si|bac65|fac|course|two-cell-search)\.v1$|algo\.challenges\.v1\.[\w.-]+$|algo\.private\.(definitions|source|lastOpened)\.v1(\.[\w.-]+)?$|(collection|passed|attempt|conflict)\.[\w.-]+$)/.test(
     key,
   );
 export type Data = Map<string, string>;
@@ -188,7 +188,7 @@ function combine(
     if (equal(y, before) || y === undefined || equal(x, y)) return x;
     const l = object(x),
       r = object(y);
-    if (/^algo\.learn\.(3si|4si|fac)\.v1$/.test(key))
+    if (/^algo\.learn\.(3si|4si|bac65|fac)\.v1$/.test(key))
       return learnAttempt(object(before), l, r, conflict);
     const result: Item = { ...l };
     if (!equal(l.draft, r.draft) && r.draft !== undefined) {

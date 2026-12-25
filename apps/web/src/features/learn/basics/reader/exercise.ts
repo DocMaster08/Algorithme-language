@@ -125,7 +125,7 @@ function inputs(q: Question, values: string[]) {
     "</div>"
   );
 }
-function exampleCase([input, output]: [string, string]) {
+function exampleCase([input, output]: [string, string], variable = false) {
   return (
     "<p>" +
     t("Replace □ with your code.", "Remplace □ par ton code.") +
@@ -136,7 +136,9 @@ function exampleCase([input, output]: [string, string]) {
     "</strong>" +
     listing(input || "∅") +
     "<strong>" +
-    t("Expected output", "Sortie attendue") +
+    (variable
+      ? t("One possible output", "Une sortie possible")
+      : t("Expected output", "Sortie attendue")) +
     "</strong>" +
     listing(output || "∅") +
     "</details>"
@@ -149,7 +151,7 @@ export function exercise(concept: Concept, state: Study) {
  ${state.revealed ? `<details class="book-solved" open><summary>${t("Previous solution", "Correction précédente")}</summary>${solution(original)}<p>${esc(local(original.why))}</p></details>` : ""}
  <h3 id="your-turn">${state.revealed ? t("Try a new example", "Essaie un autre exemple") : t("Your turn", "À toi de jouer")}</h3>
  <p>${esc(local(q.task))}</p>${q.sample ? listing(q.sample) : ""}
- ${q.practice?.criteria ? exampleCase(q.practice.tests[0]!) : ""}
+ ${q.practice?.criteria ? exampleCase(q.practice.tests[0]!, !!q.practice.accept) : ""}
  ${inputs(q, state.values)}
  ${q.code === "decision" ? '<label class="book-trial">' + t("Try n = ", "Essayer n = ") + '<input type="number" step="1" value="8" data-trial></label>' : ""}
  <div class="book-feedback" role="status"></div>
@@ -373,14 +375,20 @@ export function bindExercise(
             if (
               !trial ||
               trial.result.kind !== "done" ||
-              trial.output.trimEnd() !== expected
+              !(q.practice.accept
+                ? q.practice.accept(input, trial.output.trimEnd())
+                : trial.output.trimEnd() === expected)
             ) {
               feedback.className = "book-feedback invalid";
               feedback.textContent =
                 t("Input ", "Entrée ") +
                 input.split("\n").join(" · ") +
-                t("\nExpected ", "\nAttendu ") +
-                expected +
+                (q.practice.accept
+                  ? t(
+                      "\nCheck the bounds, number of cells and sum.",
+                      "\nVérifie les bornes, le nombre de cases et la somme.",
+                    )
+                  : t("\nExpected ", "\nAttendu ") + expected) +
                 "\n" +
                 (trial?.result.kind === "done"
                   ? t("Your output ", "Ta sortie ") + trial.output.trimEnd()

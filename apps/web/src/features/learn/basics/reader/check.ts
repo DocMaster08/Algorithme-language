@@ -281,6 +281,7 @@ function checkCode(q: Question, raw: string): Issue | undefined {
   if (
     q.code !== "skeleton" &&
     q.practice?.method !== "routine" &&
+    q.practice?.method !== "declarations" &&
     /^\s*(algorithme|debut|début|var)\b/im.test(text)
   )
     return error(
@@ -384,7 +385,7 @@ function checkCode(q: Question, raw: string): Issue | undefined {
         );
       return;
     }
-    if (method === "implementation") return;
+    if (method === "implementation" || method === "declarations") return;
     const s = statements[0];
     if (statements.length !== 1 || !s)
       return error(

@@ -22,7 +22,7 @@ export interface ExecutionObserver {
     source: "input" | "assignment" | "allocation" | "builtin" | "counter",
   ): void;
   binary(operator: TokenKind, left: Value, right: Value): void;
-  builtin(name: string): void;
+  builtin(name: string, args: readonly Value[]): void;
   file(action: "read" | "write", handle: FileHandle): void;
   output(): void;
   /** Direct invocation exposes caller storage and the return value without Écrire. */

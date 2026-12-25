@@ -173,6 +173,7 @@ function listing(signal: AbortSignal, id?: string) {
  <p>${t("Choose a chapter or search for a problem. Pass the test cases and use the required method to solve it.", "Choisis un chapitre ou cherche un problème. Réussis les tests en utilisant la méthode demandée.")}</p></div>
  <div class="score"><strong></strong> ${t("solved", "résolus")}
  <progress aria-label="${t("Solved", "Résolus")}"></progress></div></header>
+ ${track === "bac" ? '<p><a class="read-link" href="./learn.html#bac/series">' + t("All 65 exercises from the Bac manual", "Les 65 exercices du manuel du Bac") + " →</a></p>" : ""}
  <nav class="tracks" aria-label="${t("Study level", "Cursus")}">${Object.entries(
    tracks,
  )
