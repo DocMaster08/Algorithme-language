@@ -1,3 +1,4 @@
+import type { Summary } from "@algo/grading";
 import { stepRoute } from "../route.js";
 import { pages, reviewTargets } from "./curriculum.js";
 import { splitDeclarations } from "@algo/core";
@@ -29,6 +30,49 @@ export function revisionLinks(c: Concept) {
         " →</a></p>",
     )
     .join("");
+}
+export function scaffold(q: Question) {
+  if (q.scaffold) return listing(q.scaffold);
+  if (q.code) {
+    const lines = q.answer[0]!.split("\n");
+    if (lines.length > 1)
+      return listing(
+        lines.slice(0, Math.ceil(lines.length / 3)).join("\n") + "\n…",
+      );
+    const line = lines[0]!;
+    const match = line.match(/^(.+?(?:←|\(|\s))\s*\S/);
+    return listing(match ? match[1] + "…" : "…");
+  }
+  if (q.choices) {
+    const excluded = q.choices.find((_, i) => String(i) !== q.answer[0]);
+    if (excluded && q.choices.length > 2)
+      return (
+        "<p>" +
+        t("Rule out ", "Écarte ") +
+        esc(local(excluded.text)) +
+        " · " +
+        esc(local(excluded.feedback)) +
+        "</p>"
+      );
+    return (
+      "<p>" +
+      t(
+        "Test the first option against the example before deciding.",
+        "Vérifie la première proposition sur l’exemple avant de choisir.",
+      ) +
+      "</p>"
+    );
+  }
+  if (q.answer.length > 1)
+    return listing(
+      local(q.labels![0]!) +
+        " → " +
+        q.answer[0] +
+        "\n" +
+        local(q.labels![1]!) +
+        " → …",
+    );
+  return listing(local(q.labels![0]!) + " → …");
 }
 export function solution(q: Question) {
   if (q.choices) return esc(local(q.choices[Number(q.answer[0])]!.text));
@@ -67,10 +111,10 @@ function inputs(q: Question, values: string[]) {
       .join("");
   if (q.code)
     return `<div class="book-editor"><div><label for="book-answer">Algorithme · ${q.practice?.edition === "university" ? "V2" : "V1"}</label>${q.practice || q.code === "updates" || q.code === "set" || q.code === "body" ? '<button type="button" data-arrow>' + t("Insert ←", "Insérer ←") + "</button>" : ""}</div>
- <textarea id="book-answer" spellcheck="false" autocomplete="off" maxlength="600" autocapitalize="off" rows="${q.practice ? Math.max(2, q.answer[0]!.split("\n").length) : q.code === "decision" ? q.answer[0]!.split("\n").length : q.answer[0]!.includes("\n") ? 4 : 2}">${esc(values[0] ?? "")}</textarea></div>`;
+ <textarea id="book-answer" spellcheck="false" autocomplete="off" maxlength="${q.practice?.criteria ? 4000 : 600}" autocapitalize="off" rows="${q.practice ? Math.min(18, Math.max(2, q.answer[0]!.split("\n").length)) : q.code === "decision" ? q.answer[0]!.split("\n").length : q.answer[0]!.includes("\n") ? 4 : 2}">${esc(values[0] ?? "")}</textarea></div>`;
   return (
     '<div class="' +
-    (q.tdo ? "book-tdo" : "book-fields") +
+    (q.tdo || q.tdnt ? "book-tdo" : "book-fields") +
     '">' +
     q
       .labels!.map(
@@ -81,6 +125,23 @@ function inputs(q: Question, values: string[]) {
     "</div>"
   );
 }
+function exampleCase([input, output]: [string, string]) {
+  return (
+    "<p>" +
+    t("Replace □ with your code.", "Remplace □ par ton code.") +
+    '</p><details open class="book-case"><summary>' +
+    t("Sample run", "Exemple d’exécution") +
+    "</summary><strong>" +
+    t("Input", "Entrée") +
+    "</strong>" +
+    listing(input || "∅") +
+    "<strong>" +
+    t("Expected output", "Sortie attendue") +
+    "</strong>" +
+    listing(output || "∅") +
+    "</details>"
+  );
+}
 export function exercise(concept: Concept, state: Study) {
   const q = concept.questions[state.variant];
   const original = concept.questions[state.variant === 0 ? 1 : 0];
@@ -88,6 +149,7 @@ export function exercise(concept: Concept, state: Study) {
  ${state.revealed ? `<details class="book-solved" open><summary>${t("Previous solution", "Correction précédente")}</summary>${solution(original)}<p>${esc(local(original.why))}</p></details>` : ""}
  <h3 id="your-turn">${state.revealed ? t("Try a new example", "Essaie un autre exemple") : t("Your turn", "À toi de jouer")}</h3>
  <p>${esc(local(q.task))}</p>${q.sample ? listing(q.sample) : ""}
+ ${q.practice?.criteria ? exampleCase(q.practice.tests[0]!) : ""}
  ${inputs(q, state.values)}
  ${q.code === "decision" ? '<label class="book-trial">' + t("Try n = ", "Essayer n = ") + '<input type="number" step="1" value="8" data-trial></label>' : ""}
  <div class="book-feedback" role="status"></div>
@@ -112,7 +174,13 @@ export function bindExercise(
 ) {
   const q = c.questions[state.variant];
   async function evaluate(text: string, input: string) {
-    return runCase(exerciseRequest(q, snippet(q, text).source, input), signal);
+    return runCase(
+      {
+        ...exerciseRequest(q, snippet(q, text).source, input),
+        ...(q.practice?.criteria ? { trace: true as const } : {}),
+      },
+      signal,
+    );
   }
   const get = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!;
   const help = get<HTMLButtonElement>("[data-help]");
@@ -139,19 +207,21 @@ export function bindExercise(
   };
   function showHints(mistake = false) {
     help.textContent =
-      state.hints === 2
+      state.hints >= 3
         ? state.revealed
           ? t("Review previous solution", "Revoir la correction précédente")
           : t("Show solution", "Voir la solution")
-        : state.hints === 1
-          ? t("Another hint", "Autre indice")
-          : t("Hint", "Indice");
+        : state.hints === 2
+          ? t("Partial solution", "Solution partielle")
+          : state.hints === 1
+            ? t("Another hint", "Autre indice")
+            : t("Hint", "Indice");
     hints.innerHTML =
       c.hints
         .slice(0, state.hints)
         .map((h) => "<p>" + esc(local(h)) + "</p>")
         .join("") +
-      (state.hints === 2 && c.workedHint
+      (state.hints >= 2 && c.workedHint
         ? "<p><strong>" +
           t("Worked step", "Étape expliquée") +
           "</strong> · " +
@@ -159,7 +229,8 @@ export function bindExercise(
           "</p>"
         : "") +
       (state.hints || mistake ? revisionLinks(c) : "") +
-      (state.hints === 2 && !state.revealed
+      (state.hints >= 3 ? scaffold(q) : "") +
+      (state.hints >= 3 && !state.revealed
         ? "<p>" +
           t(
             "Seeing the solution gives you a new example to solve.",
@@ -170,7 +241,7 @@ export function bindExercise(
   }
   showHints();
   help.onclick = () => {
-    if (state.hints === 2) {
+    if (state.hints >= 3) {
       if (state.revealed) {
         const solution = get<HTMLDetailsElement>(".book-solved");
         solution.open = true;
@@ -294,6 +365,7 @@ export function bindExercise(
         feedback.className = "book-feedback";
         feedback.textContent = t("Testing…", "Tests en cours…");
         try {
+          const runs: Summary[] = [];
           for (const [input, expected] of q.practice.tests) {
             const trial = await evaluate(state.values[0]!, input);
             if (version !== revision || signal.aborted || !form.isConnected)
@@ -321,6 +393,19 @@ export function bindExercise(
               feedback.scrollIntoView({ block: "nearest" });
               return;
             }
+            if (trial.result.summary) runs.push(trial.result.summary);
+          }
+          const failed = q.practice.criteria?.find((c) => !c.pass(runs));
+          if (failed) {
+            feedback.className = "book-feedback invalid";
+            feedback.textContent =
+              t(
+                "The output matches. Check the method. ",
+                "Les résultats sont justes. Vérifie la méthode. ",
+              ) + t(...failed.label);
+            showHints(true);
+            feedback.scrollIntoView({ block: "nearest" });
+            return;
           }
         } finally {
           submit.disabled = false;

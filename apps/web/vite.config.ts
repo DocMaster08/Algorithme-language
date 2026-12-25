@@ -38,6 +38,10 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             {
+              name: "lesson-applications",
+              test: /learn[\\/]basics[\\/]reader[\\/](?:applications|application-kit|advanced)\.ts$/,
+            },
+            {
               name: "lesson-guides",
               test: /learn[\\/]basics[\\/](?:reader[\\/](?:\w+Guides|examples|model)|bac[\\/]programs)\.ts$/,
             },

@@ -123,7 +123,7 @@ it("accepts equivalent syntax and rejects shortcut answers or lost updates", () 
     checkAnswer(body, ["Lire(quantite)\ntotal ← 2+4*quantite\nEcrire(total)"]),
   ).toBeUndefined();
   expect(
-    checkAnswer(pages.display.concepts[0]!.questions[0], [
+    checkAnswer(pages.display.concepts[1]!.questions[0], [
       'Écrire("Points",8)',
     ]),
   ).toBeDefined();

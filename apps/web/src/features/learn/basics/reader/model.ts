@@ -28,6 +28,9 @@ export interface Question {
   why: Text;
   sample?: string;
   fieldFeedback?: Text[];
+  exactLine?: boolean;
+  scaffold?: string;
+  tdnt?: boolean;
   labels?: Text[];
   choices?: { text: Text; feedback: Text }[];
   code?:
@@ -42,7 +45,11 @@ export interface Question {
     | "practice";
   practice?: {
     edition?: "university";
+    criteria?: import("@algo/grading").Criterion[];
     method:
+      | "implementation"
+      | "nested"
+      | "routine"
       | "Pour"
       | "Répéter"
       | "Tant que"

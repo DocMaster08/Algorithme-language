@@ -1,3 +1,4 @@
+import { upgradeOutputLesson } from "../features/learn/basics/reader-version.js";
 import { newId } from "../features/challenges/storage.js";
 
 // Sync only learning data. Never copy credentials, device preferences,
@@ -173,6 +174,15 @@ function combine(
   const old = object(JSON.parse(base ?? "{}")),
     a = object(JSON.parse(left)),
     b = object(JSON.parse(right));
+  if (
+    key === "algo.learn.3si.v1" &&
+    (a.readerVersion === 3 || b.readerVersion === 3)
+  ) {
+    for (const state of [old, a, b]) {
+      upgradeOutputLesson(state);
+      state.readerVersion = 3;
+    }
+  }
   function work(before: unknown, x: unknown, y: unknown): unknown {
     if (equal(x, before) || x === undefined) return y;
     if (equal(y, before) || y === undefined || equal(x, y)) return x;

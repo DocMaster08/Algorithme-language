@@ -240,6 +240,9 @@ export class Evidence implements ExecutionObserver {
         const j = this.reads.at(-1)?.at(-1);
         if (source === "assignment" && j !== undefined && j !== i) {
           this.moves++;
+          this.actions.add(
+            Math.abs(i - j) === 1 ? "adjacentMove" : "distantMove",
+          );
           if (i === j + 1) marks.add("shift");
           this.lastMove = { array: parent, from: j, old: cell.value };
         } else if (

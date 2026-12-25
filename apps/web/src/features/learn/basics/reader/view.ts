@@ -172,13 +172,18 @@ export function renderPage(
         draw();
         root.querySelector("h1")!.scrollIntoView({ block: "start" });
       };
-    if (current && state.tested) {
+    if (current && attempt.completed) {
       const optional = document.createElement("div");
       optional.className = "book-end";
-      optional.textContent = t(
-        "Passed in the review. Your saved practice is optional.",
-        "Validé au bilan. Tes exercices enregistrés restent facultatifs.",
-      );
+      optional.textContent = !state.tested
+        ? t(
+            "Your lesson credit is saved. You can practise this check without losing it.",
+            "La leçon reste validée. Tu peux t’entraîner sur cet exercice sans perdre ta validation.",
+          )
+        : t(
+            "Passed in the review. Your saved practice is optional.",
+            "Validé au bilan. Tes exercices enregistrés restent facultatifs.",
+          );
       root.querySelector(".book-current")!.append(optional);
     }
     if (!current)

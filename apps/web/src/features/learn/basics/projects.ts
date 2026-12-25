@@ -192,8 +192,8 @@ export const projectSteps = {
   ticket: project(
     ["The ticket office", "La billetterie"],
     [
-      "Read an age in whole years. The ticket costs 4 dinars for ages under 12, 8 dinars from 12 through 59, and 5 dinars from 60 onwards. Display only the price.",
-      "Lis un âge en années entières. Le billet coûte 4 dinars avant 12 ans, 8 dinars de 12 à 59 ans et 5 dinars à partir de 60 ans. Affiche uniquement le prix.",
+      "Read a nonnegative age in whole years. The ticket costs 4 dinars for ages under 12, 8 dinars from 12 through 59, and 5 dinars from 60 onwards. Display only the price.",
+      "Lis un âge en années entières, positif ou nul. Le billet coûte 4 dinars avant 12 ans, 8 dinars de 12 à 59 ans et 5 dinars à partir de 60 ans. Affiche uniquement le prix.",
     ],
     [
       "Test the ages just below and just above each price change.",
@@ -203,8 +203,8 @@ export const projectSteps = {
   tally: project(
     ["Count the positive readings", "Compte les mesures positives"],
     [
-      "Read a positive integer n, then n integer temperatures, one per line. Use a loop and display only how many temperatures are strictly above zero.",
-      "Lis un entier strictement positif n, puis n températures entières, une par ligne. Utilise une boucle et affiche uniquement le nombre de températures strictement positives.",
+      "Read n (1–100), then n integer temperatures, one per line. Use a loop and display only how many temperatures are strictly above zero.",
+      "Lis n (1 à 100), puis n températures entières, une par ligne. Utilise une boucle et affiche uniquement le nombre de températures strictement positives.",
     ],
     [
       "Keep a separate count of readings above zero. What should the count be before reading the first temperature?",

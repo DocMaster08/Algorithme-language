@@ -809,8 +809,8 @@ const followups: Partial<Record<ProjectId, FollowUp>> = {
   tally: {
     title: ["Count freezing days", "Compter les jours de gel"],
     prompt: [
-      "Read a positive count n, then n integer temperatures, one per line. Use a loop to count the temperatures at or below zero. Print just the count.",
-      "Lis un nombre positif n puis n températures entières, une par ligne. Utilise une boucle pour compter les températures négatives ou nulles. Affiche seulement ce nombre.",
+      "Read n (1–100), then n integer temperatures, one per line. Use a loop to count the temperatures at or below zero. Print just the count.",
+      "Lis n (1 à 100) puis n températures entières, une par ligne. Utilise une boucle pour compter les températures négatives ou nulles. Affiche seulement ce nombre.",
     ],
     tests: [
       ["4\n0\n-2\n3\n1", "2"],

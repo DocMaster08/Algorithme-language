@@ -1,3 +1,5 @@
+import { addApplications } from "./applications.js";
+import { practiceLinks } from "./practice-links.js";
 import { teach } from "./teaching.js";
 import { declaration, firstProgram } from "./first-program.js";
 import { instructions, division, updates } from "./instructions.js";
@@ -208,7 +210,12 @@ export const pages = {
 } satisfies Record<string, Page>;
 export type PageId = keyof typeof pages;
 teach(pages);
+addApplications(pages);
 export const pageIds = Object.keys(pages) as PageId[];
+for (const id of pageIds) {
+  const links = practiceLinks[id];
+  if (links) pages[id].concepts.at(-1)!.blocks.push(...links);
+}
 export function isPage(id: string): id is PageId {
   return Object.hasOwn(pages, id);
 }
