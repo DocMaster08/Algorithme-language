@@ -208,6 +208,27 @@ export function bindTeaching(
   c: Concept,
   signal: AbortSignal,
 ) {
+  for (const walk of root.querySelectorAll<HTMLElement>(".state-walk")) {
+    const steps = walk.querySelectorAll<HTMLElement>("[data-step]");
+    const prev = walk.querySelector<HTMLButtonElement>("[data-prev]")!,
+      next = walk.querySelector<HTMLButtonElement>("[data-next]")!;
+    let i = 0;
+    function move(delta: number) {
+      const target = i + delta;
+      if (!steps[target]) return;
+      steps[i]!.hidden = true;
+      i = target;
+      steps[i]!.hidden = false;
+      walk.querySelector(".book-actions span")!.textContent =
+        i + 1 + " / " + steps.length;
+      prev.disabled = i === 0;
+      next.disabled = i === steps.length - 1;
+      if (next.disabled) prev.focus({ preventScroll: true });
+      if (prev.disabled) next.focus({ preventScroll: true });
+    }
+    prev.onclick = () => move(-1);
+    next.onclick = () => move(1);
+  }
   const replays = root.querySelectorAll<HTMLElement>(".book-replay");
   const checks = root.querySelectorAll<HTMLFormElement>(".book-predict");
   let i = 0,

@@ -619,8 +619,11 @@ export class Interpreter {
         (["effacer", "efface", "liberer"].includes(name) && i === 0)
       ) {
         destination = await this.locate(arg, frame);
-        if (name !== "lire_ligne" && name !== "convch")
+        if (name !== "lire_ligne" && name !== "convch") {
+          // Insert and Efface read the old string before writing the new one.
+          this.io.observer?.read(destination);
           args.push(await readValue(destination, arg.span));
+        }
       } else args.push(await this.evaluate(arg, frame));
     }
     const file = args[0] as FileHandle;

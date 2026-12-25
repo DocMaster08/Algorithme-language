@@ -49,8 +49,8 @@ export const projectSteps = {
   facMirror: project(
     ["Mirror word", "Mot miroir"],
     [
-      "Read one nonempty uppercase word. Compare symmetric characters using V2 indices. Print 1 for a palindrome, otherwise 0.",
-      "Lis un mot non vide en majuscules. Compare les caractères symétriques avec les indices V2. Affiche 1 pour un palindrome, sinon 0.",
+      "Read a word of 1–255 uppercase letters or digits. Compare symmetric characters using V2 indices. Print 1 for a palindrome, otherwise 0.",
+      "Lis un mot de 1 à 255 lettres majuscules ou chiffres. Compare les caractères symétriques avec les indices V2. Affiche 1 pour un palindrome, sinon 0.",
     ],
     [
       "Compare ch[i] and ch[n+1−i] from 1 through n DIV 2. For even lengths, include the middle pair.",
@@ -60,8 +60,8 @@ export const projectSteps = {
   facPay: project(
     ["Salary band", "Tranche de salaires"],
     [
-      "Read n (1–50), then n employees. Each has a name on one line and an integer salary on the next. Store records in an array. Write Compter to return the count with 500 ≤ salary < 700 and print that count alone.",
-      "Lis n (1–50) puis n employés. Pour chacun, lis le nom sur une ligne et le salaire entier sur la suivante. Stocke les structures dans un tableau. Écris Compter pour renvoyer l’effectif vérifiant 500 ≤ salaire < 700 et affiche ce seul nombre.",
+      "Read n (1–50), then n employees. Each has a name on one line and a real salary on the next. Store records in an array. Write Compter to return the count with 500 ≤ salary < 700 and print that count alone.",
+      "Lis n (1–50) puis n employés. Pour chacun, lis le nom sur une ligne et le salaire réel sur la suivante. Stocke les structures dans un tableau. Écris Compter pour renvoyer l’effectif vérifiant 500 ≤ salaire < 700 et affiche ce seul nombre.",
     ],
     [
       "Set Compter to 0 before the loop. For each qualifying T[i].sal, increment the function result by one.",
@@ -337,11 +337,22 @@ export const projectCases: Record<ProjectId, [string, string][]> = {
     ["LAVAL", "1"],
     ["AB", "0"],
     ["2002", "1"],
+    ["A".repeat(127) + "Z" + "A".repeat(127), "1"],
+    ["B".repeat(126) + "XY" + "B".repeat(126), "0"],
   ],
   facPay: [
     ["3\nLina\n500\nSami\n699\nAmal\n700", "2"],
     ["2\nSana\n499\nHedi\n700", "0"],
     ["1\nAsma\n600", "1"],
+    ["5\nNour\n499.99\nAya\n500.01\nRim\n699.5\nAmal\n700.01\nAli\n700", "2"],
+    [
+      "50\n" +
+        Array.from(
+          { length: 50 },
+          (_, i) => "Nom" + i + "\n" + (i % 2 ? "699.75" : "499.75"),
+        ).join("\n"),
+      "25",
+    ],
     ["4\nNada\n500\nSami\n501\nAziz\n620\nRim\n699", "4"],
   ],
   facFib: [

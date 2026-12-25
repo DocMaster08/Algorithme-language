@@ -13,8 +13,8 @@ const facAlias = topic(
   ],
   trace(
     [
-      "Start with allocated p and p^=4. Give the final contents of both pointed cells.",
-      "Pars de p alloué et de p^=4. Donne les contenus finaux des cellules pointées.",
+      "Start with allocated p and p^=4. Give the final values of p^ and q^.",
+      "Pars de p alloué et de p^=4. Donne les valeurs finales de p^ et q^.",
     ],
     ["p^", "q^"],
     [

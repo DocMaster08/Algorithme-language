@@ -34,6 +34,63 @@ export function listing(source: string, active?: number) {
 }
 export function block(b: Block, interactive = false): string {
   switch (b.kind) {
+    case "walk": {
+      const caption = "<figcaption>" + esc(local(b.caption)) + "</figcaption>";
+      if (!interactive)
+        return (
+          '<figure class="walk-table">' +
+          caption +
+          block({
+            kind: "table",
+            headers: [["Action", "Action"], ...b.labels, ["Reason", "Raison"]],
+            rows: b.steps.map(([action, values, reason]) => [
+              action,
+              ...values.map((v) => [v, v] as [string, string]),
+              reason,
+            ]),
+          }) +
+          "</figure>"
+        );
+      return (
+        '<figure class="state-walk">' +
+        caption +
+        '<div aria-live="polite" aria-atomic="true">' +
+        b.steps
+          .map(
+            ([action, values, reason], i) =>
+              "<div data-step " +
+              (i ? "hidden" : "") +
+              "><strong>" +
+              esc(local(action)) +
+              "</strong><dl>" +
+              values
+                .map(
+                  (value, j) =>
+                    "<div" +
+                    (i && b.steps[i - 1]![1][j] !== value
+                      ? ' class="changed"'
+                      : "") +
+                    "><dt>" +
+                    esc(local(b.labels[j]!)) +
+                    "</dt><dd>" +
+                    esc(value) +
+                    "</dd></div>",
+                )
+                .join("") +
+              "</dl><p>" +
+              esc(local(reason)) +
+              "</p></div>",
+          )
+          .join("") +
+        '</div><div class="book-actions"><button type="button" data-prev disabled>← ' +
+        t("Back", "Précédent") +
+        "</button><span>1 / " +
+        b.steps.length +
+        '</span><button type="button" data-next>' +
+        t("Next", "Suivant") +
+        " →</button></div></figure>"
+      );
+    }
     case "replay":
       return (
         '<figure class="book-replay"><figcaption>' +
