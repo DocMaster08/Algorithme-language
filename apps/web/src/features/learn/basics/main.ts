@@ -107,6 +107,7 @@ function overview() {
  </div>
  <img src="${[tickets, fork, cycle, grid, modulesArt, sortArt, searchArt, mathArt, recordArt, fileArt, grid, fileArt, sortArt, modulesArt, cycle, mathArt, searchArt, grid, modulesArt, compass, recordArt, cycle, searchArt, fileArt][chapter.number - 1]}" alt="">
  </div>
+ ${bac ? '<p class="book-quick"><a class="read-link" href="#bac/series">' + t("Practise the 65 Bac exercises", "S’entraîner sur les 65 exercices du Bac") + " →</a></p>" : ""}
  <div class="contents-title"><h2>${t("Course overview", "Sommaire du cours")}</h2><span>${count(path)} / ${path.length} ${t("steps", "étapes")}<progress max="${path.length}" value="${count(path)}" aria-label="${t("Course progress", "Progression du cours")}"></progress></span></div>
  ${courseChapters.map((c) => overviewChapter(progress, c)).join("")}
  <p class="practice-link">${t("Already know the basics?", "Tu connais déjà les bases ?")} <a href="./practice.html">${t("Practice algorithms", "Entraîne-toi aux algorithmes")} →</a></p>`;
@@ -212,8 +213,10 @@ function render() {
   const chapter = chapters.find((c) => c.recap === location.hash);
   const reading = chapters.find((c) => hash === `read/${c.number}`);
   const view = id ? chapterFor(id) : (chapter ?? reading);
-  let track =
-    view?.track ?? (hash === "fac" || hash === "bac" ? hash : "course");
+  const series = /^bac\/series(?:\/(\d+))?$/.exec(hash);
+  let track = series
+    ? ("bac" as const)
+    : (view?.track ?? (hash === "fac" || hash === "bac" ? hash : "course"));
   try {
     if (!hash) {
       const year = localStorage.getItem("algo.learn.year");
@@ -228,6 +231,25 @@ function render() {
     /* Bookmarks and year links also work without storage. */
   }
   progress = track === "fac" ? university : track === "bac" ? fourth : third;
+  if (series) {
+    const signal = (running = new AbortController()).signal;
+    root.textContent = t("Loading exercises…", "Chargement des exercices…");
+    void import("./bac/series/view.js")
+      .then(({ renderWorkbook }) => {
+        if (!signal.aborted) renderWorkbook(root, Number(series[1]), signal);
+      })
+      .catch(() => {
+        if (!signal.aborted)
+          root.innerHTML =
+            '<a class="read-link" href="#bac">' +
+            t(
+              "Could not open the exercises. Return to Bac.",
+              "Chargement impossible. Retour au Bac.",
+            ) +
+            "</a>";
+      });
+    return;
+  }
   if (reading) {
     document.title = local(reading.title) + " · Algorithme";
     const last = progress.last;

@@ -48,6 +48,8 @@ export class Evidence implements ExecutionObserver {
   private probes = new Set<number>();
   private firstProbe: number | undefined;
   private iterations = 0;
+  private draws = 0;
+  private drawBounds?: string;
   private inputs = 0;
   private deepest = 0;
   private fileReads = 0;
@@ -95,6 +97,8 @@ export class Evidence implements ExecutionObserver {
   }
   iteration() {
     this.current.add("loop");
+    const owner = this.calls.at(-1);
+    if (owner) this.current.add("loop:" + owner.name);
     this.iterations++;
   }
   end(returning: boolean) {
@@ -240,6 +244,7 @@ export class Evidence implements ExecutionObserver {
         const j = this.reads.at(-1)?.at(-1);
         if (source === "assignment" && j !== undefined && j !== i) {
           this.moves++;
+          if (Math.abs(i - j) <= 40) this.actions.add("gap:" + Math.abs(i - j));
           this.actions.add(
             Math.abs(i - j) === 1 ? "adjacentMove" : "distantMove",
           );
@@ -294,6 +299,8 @@ export class Evidence implements ExecutionObserver {
     right: RuntimeValue,
   ) {
     this.current.add(op);
+    if (op === "MOD" && [10n, 100n, 10, 100].includes(right as bigint | number))
+      this.current.add("suffix:" + String(right));
     if (op === "MOD" || op === "MINUS") {
       const owner = this.calls.at(-1);
       if (owner) this.current.add("reduce:" + owner.name);
@@ -308,9 +315,16 @@ export class Evidence implements ExecutionObserver {
       this.current.add("compare");
     }
   }
-  builtin(name: string) {
+  builtin(name: string, args: readonly RuntimeValue[] = []) {
     this.current.add(name);
-    if (name === "alea") this.actions.add("random");
+    if (name === "alea") {
+      this.draws++;
+      this.actions.add("random");
+      // Keep a bounded summary even when a loop varies the random range.
+      const bounds = String(args[0]) + "," + String(args[1]);
+      if (this.drawBounds === undefined) this.drawBounds = bounds;
+      else if (this.drawBounds !== bounds) this.drawBounds = "mixed";
+    }
     if (name === "liberer") this.releases++;
     if (name === "pointer") this.actions.add("seek");
   }
@@ -358,6 +372,8 @@ export class Evidence implements ExecutionObserver {
       firstProbe: this.firstProbe,
       inputs: this.inputs,
       iterations: this.iterations,
+      draws: this.draws,
+      drawBounds: this.drawBounds,
       depth: this.deepest,
       fileReads: this.fileReads,
       comparisons: this.comparisons,

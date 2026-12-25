@@ -46,7 +46,9 @@ export interface Question {
   practice?: {
     edition?: "university";
     criteria?: import("@algo/grading").Criterion[];
+    accept?: (input: string, output: string) => boolean;
     method:
+      | "declarations"
       | "implementation"
       | "nested"
       | "routine"

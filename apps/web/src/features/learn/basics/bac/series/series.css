@@ -1,0 +1,22 @@
+.series-head .book-actions {
+  margin-top: 1.25rem;
+  align-items: center;
+}
+.series-head progress {
+  max-width: 100%;
+  accent-color: var(--green);
+}
+.series-guide {
+  border-left: 3px solid var(--green);
+  padding: 0.5rem 1rem;
+  background: #f3f7ed;
+}
+[data-warning]:empty {
+  display: none;
+}
+.book-current .book-solved {
+  overflow-wrap: anywhere;
+}
+.book-current .book-solved summary {
+  cursor: pointer;
+}

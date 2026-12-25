@@ -1,3 +1,4 @@
+import { inventory, seriesRoute } from "../bac/series/inventory.js";
 import { bindTeaching } from "./playback.js";
 import { extraPractice } from "./labs.js";
 import { t, local } from "../../journal.js";
@@ -125,7 +126,27 @@ export function renderPage(
   <nav aria-label="${t("Chapter lessons", "Leçons du chapitre")}">${index(progress, ids, id)}</nav></details>
   <article class="book-text book-page">
   <header><div class="book-kicker">${chapter.level} &nbsp; / &nbsp; ${review ? t("Review", "Bilan") : t("Lesson", "Leçon") + " " + chapter.part + "." + (n + 1)}</div>
-  <h1 tabindex="-1">${title(id)}</h1><p>${esc(local(page.goal))}</p></header>
+  <h1 tabindex="-1">${title(id)}</h1><p>${esc(local(page.goal))}</p>
+ ${
+   chapter.track === "bac" && !review
+     ? '<nav class="book-quick" aria-label="' +
+       t("Bac exercises", "Exercices du Bac") +
+       '">' +
+       inventory
+         .filter((e) => e.lesson === id)
+         .map(
+           (e) =>
+             '<a href="' +
+             seriesRoute(e.no) +
+             '">' +
+             t("Exercise ", "Exercice ") +
+             e.no +
+             "</a>",
+         )
+         .join("") +
+       "</nav>"
+     : ""
+ }</header>
   ${selected.map((c) => "<section>" + explanation(c) + "</section>").join("")}
   <div class="book-current" tabindex="-1">${message}
   ${

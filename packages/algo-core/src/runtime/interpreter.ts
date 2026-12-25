@@ -624,7 +624,7 @@ export class Interpreter {
       } else args.push(await this.evaluate(arg, frame));
     }
     const file = args[0] as FileHandle;
-    this.io.observer?.builtin(name);
+    this.io.observer?.builtin(name, args);
     switch (name) {
       case "ouvrir":
         this.files.open(

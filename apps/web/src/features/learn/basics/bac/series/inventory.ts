@@ -1,0 +1,56 @@
+import type { PageId } from "../../reader/curriculum.js";
+// One row per printed exercise. Index, chapter and PDF page are independent
+// of lesson positions so saved drafts survive changes to the reader.
+const groups: [PageId, number[]][] = [
+  ["cubes", [4, 5, 5]],
+  ["armstrong", [6, 6]],
+  ["armstrong", [7]],
+  ["diagonals", [7]],
+  ["shorterPass", [8]],
+  ["selectionBac", [9]],
+  ["diagonals", [10]],
+  ["developer", [11, 12]],
+  ["rankRecords", [13]],
+  ["filePasses", [17]],
+  ["typedNumbers", [20]],
+  ["fileRanking", [20]],
+  ["shorterPass", [24]],
+  ["insertKey", [25]],
+  ["shellGap", [27]],
+  ["rankSort", [27]],
+  ["calls", [29]],
+  ["digitText", [30]],
+  ["smaller", [30, 31]],
+  ["fibCalls", [31]],
+  ["ends", [32, 32]],
+  ["orderOf", [34]],
+  ["thue", [35]],
+  ["pascal", [36]],
+  ["fibWindow", [37]],
+  ["golden", [38]],
+  ["factorFile", [40]],
+  ["series", [40, 41]],
+  ["perfectFile", [41]],
+  ["differences", [42, 42, 43]],
+  ["factorFile", [44]],
+  ["series", [45]],
+  ["arrangements", [45, 46, 47, 47]],
+  ["divisibility", [48, 48, 49, 49]],
+  ["encodeBase", [50, 51, 51]],
+  ["decodeBase", [52, 52, 53, 53]],
+  ["fixedPoint", [55]],
+  ["trigPoint", [56]],
+  ["constantsSeries", [57, 57, 58]],
+  ["expSeries", [59]],
+  ["rectangles", [61]],
+  ["trapezoids", [62]],
+  ["optimize", [63]],
+];
+export const inventory = groups
+  .flatMap(([lesson, pages]) => pages.map((page) => ({ lesson, page })))
+  .map((item, i) => ({
+    ...item,
+    no: i + 1,
+    part: [13, 16, 20, 27, 32, 56, 65].findIndex((end) => i < end) + 1,
+  }));
+export const seriesRoute = (n?: number) => "#bac/series" + (n ? "/" + n : "");
