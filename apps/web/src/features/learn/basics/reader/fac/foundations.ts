@@ -1,6 +1,6 @@
 import { topic, trace } from "../topic.js";
 import { skill, assessment } from "../practice.js";
-import { code, flow, same, table } from "../model.js";
+import { code, flow, same, table, note } from "../model.js";
 import { v2, frame } from "./v2.js";
 import { foundations as a } from "../../fac/foundations.js";
 import { facPrograms } from "../../fac/programs.js";
@@ -436,8 +436,12 @@ const facBank = topic(
 const facGrid = topic(
   a.facGrid,
   [
+    note(
+      "Before clearing the cells, add up the two diagonals of the original square. Both totals are 15. The centre, 5, belongs to each sum.",
+      "Avant la mise à zéro, additionne les valeurs de chaque diagonale du carré initial. Chaque somme vaut 15. Le centre, 5, intervient dans chacune.",
+    ),
     code(
-      "Pour i de 1 à n Faire\n    p ← p+M[i,i]\n    s ← s+M[i,n+1-i]\nFinPour",
+      "p ← 0\ns ← 0\nPour i de 1 à n Faire\n    p ← p+M[i,i]\n    s ← s+M[i,n+1-i]\nFinPour",
     ),
   ],
   ["Count columns from one.", "Compte les colonnes à partir de un."],

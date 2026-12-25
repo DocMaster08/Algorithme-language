@@ -77,6 +77,7 @@ function learnAttempt(base: Item, l: Item, r: Item, keep: KeepCopy) {
     result.methodChecked = !!checked;
     return result;
   }
+  result.workshop = choose(base.workshop, l.workshop, r.workshop);
   for (const key of ["lab", "example", "expressions", "prices"])
     result[key] = cells(base[key], l[key], r[key]);
   if (l.guided === r.guided) {

@@ -151,6 +151,13 @@ export function bindExercise(
         .slice(0, state.hints)
         .map((h) => "<p>" + esc(local(h)) + "</p>")
         .join("") +
+      (state.hints === 2 && c.workedHint
+        ? "<p><strong>" +
+          t("Worked step", "Étape expliquée") +
+          "</strong> · " +
+          esc(local(c.workedHint)) +
+          "</p>"
+        : "") +
       (state.hints || mistake ? revisionLinks(c) : "") +
       (state.hints === 2 && !state.revealed
         ? "<p>" +

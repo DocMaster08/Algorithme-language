@@ -630,3 +630,220 @@
 .book-lab .loop-demo {
   min-width: 0;
 }
+
+.book-text :is(p, figcaption) {
+  max-width: 72ch;
+}
+.book-replay,
+.book-picture,
+.book-text .bac-plot {
+  margin: 22px 0;
+}
+.book-replay figcaption,
+.book-picture figcaption {
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.book-picture svg,
+.book-text .bac-plot svg {
+  display: block;
+  width: min(100%, 490px);
+  margin: 0 auto 8px;
+}
+.book-picture svg {
+  stroke: var(--teal);
+  stroke-width: 1.6;
+}
+.book-picture text {
+  stroke: none;
+  fill: var(--ink);
+  font: 600 17px var(--mono);
+  text-anchor: middle;
+}
+.book-text .book-replay .book-code {
+  margin: 10px 0 0;
+  border-radius: 10px 10px 0 0;
+  padding: 14px 16px;
+  font-size: 15px;
+}
+.book-replay mark,
+.book-replay mark b {
+  background: #fbe8ba;
+  color: #162f35;
+}
+.book-replay mark {
+  box-shadow: -5px 0 #f1b742;
+  padding: 3px 0;
+}
+.replay-state {
+  background: #edf6ef;
+  padding: 12px 16px;
+  border-inline: 1px solid var(--edge);
+  font: 500 14px/1.6 var(--mono);
+}
+.replay-state [role="status"] {
+  font-weight: bold;
+  color: #095d52;
+}
+.replay-frame {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 5px 0;
+  border-top: 1px solid #d5e3db;
+}
+.replay-frame span {
+  white-space: pre-wrap;
+}
+.replay-state samp {
+  white-space: pre-wrap;
+}
+.replay-controls,
+.book-predict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--edge);
+  padding: 12px;
+  border-radius: 0 0 10px 10px;
+}
+.book-predict {
+  background: #f5f8ee;
+  border-radius: 10px;
+  margin: 20px 0;
+  align-items: end;
+}
+.book-predict input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font: 16px var(--mono);
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+}
+.book-predict label {
+  min-width: 0;
+  flex: 1 1 205px;
+}
+.book-predict p:empty,
+.book-demo:empty {
+  display: none;
+}
+.book-predict p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 15px;
+}
+.replay-controls button,
+.book-predict button {
+  padding: 8px 11px;
+  min-height: 42px;
+  border: 1px solid #a3c6ba;
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--teal);
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.replay-controls button:nth-child(3),
+.book-predict button {
+  background: var(--teal);
+  color: white;
+}
+.replay-controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.replay-controls button:enabled:hover,
+.book-predict button:hover {
+  box-shadow: 0 0 0 2px #87b8ae;
+}
+.book-text :is(button, input, textarea):focus-visible {
+  outline: 3px solid #be7216;
+  outline-offset: 3px;
+}
+.book-demo .book-lab {
+  margin-block: 12px;
+}
+
+.workshop textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--muted);
+  padding: 12px;
+  border-radius: 8px;
+  font: 15px/1.6 var(--mono);
+  margin-block: 10px;
+  resize: vertical;
+}
+.workshop [role="status"] {
+  white-space: pre-wrap;
+  font-family: var(--mono);
+}
+.workshop details {
+  margin-top: 12px;
+}
+
+.book-declare strong {
+  flex-basis: 100%;
+}
+.book-scroll th,
+.book-scroll td {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.book-scroll td {
+  white-space: pre-line;
+}
+.book-question {
+  clear: both;
+}
+
+.book-text .book-subhead {
+  color: var(--teal);
+  font-size: 19px;
+  margin: 28px 0 10px;
+  letter-spacing: -0.012em;
+}
+
+@media screen and (max-width: 500px) {
+  .book-scroll table:not(.book-terms) :is(th, td) {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  .book-scroll .book-terms,
+  .book-terms tbody {
+    display: block;
+  }
+  .book-terms thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .book-terms tbody tr {
+    display: grid;
+    padding: 7px 0;
+  }
+  .book-terms tbody :is(th, td) {
+    display: grid;
+    grid-template-columns: 38% minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 10px;
+    overflow-wrap: anywhere;
+  }
+  .book-terms [data-title]::before {
+    content: attr(data-title);
+    color: #46675c;
+    font-weight: 500;
+    font-size: 12px;
+  }
+}

@@ -1,3 +1,4 @@
+import { bindTeaching } from "./playback.js";
 import { extraPractice } from "./labs.js";
 import { t, local } from "../../journal.js";
 import { chapterFor, type Chapter, steps, type StepId } from "../course.js";
@@ -130,8 +131,8 @@ export function renderPage(
   ${
     current
       ? `<section>
-  ${review ? `<div class="book-kicker">Question ${pos + 1} / ${page.concepts.length}</div><h2>${esc(local(current.heading))}</h2>` : explanation(current)}
-  ${exercise(current, state)}</section>`
+  ${review ? `<div class="book-kicker">Question ${pos + 1} / ${page.concepts.length}</div><h2>${esc(local(current.heading))}</h2>` : explanation(current, true)}
+  ${review ? "" : '<div class="book-demo"></div>'}${exercise(current, state)}</section>`
       : `<div class="book-end"><h2>${state.tested ? t("Passed in the review", "Validé au bilan") : review ? t("Ready for your project", "Place au projet") : t("Lesson complete", "Leçon terminée")}</h2>
   <p>${review ? t("You’ve passed the review. Write the full program for the project to finish this chapter.", "Tu as réussi le bilan. Écris le programme complet du projet pour terminer ce chapitre.") : esc(local(page.goal))}</p>
   <div class="book-actions"><button type="button" data-again>${t("Practise again", "Refaire les exercices")}</button>
@@ -140,6 +141,15 @@ export function renderPage(
   </div>
   <footer>${previous ? `<a href="${stepRoute(previous)}">← ${title(previous)}</a>` : ""}
   ${review ? "" : `<span>${pos} / ${page.concepts.length} ${t("checks passed", "exercices réussis")}</span>`}</footer></article></div>`;
+    if (current && !review) {
+      const slot = root.querySelector<HTMLElement>(".book-demo")!;
+      bindTeaching(
+        root.querySelector<HTMLElement>(".book-current")!,
+        current,
+        signal,
+      );
+      extraPractice(id, slot, attempt, signal, save);
+    }
     if (current)
       bindExercise(
         root.querySelector("form.book-question")!,
@@ -171,7 +181,7 @@ export function renderPage(
       );
       root.querySelector(".book-current")!.append(optional);
     }
-    if (!current || state.tested)
+    if (!current)
       extraPractice(
         id,
         root.querySelector<HTMLElement>(".book-end")!,

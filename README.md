@@ -13,7 +13,7 @@ npm run playground
 
 The CLI checks a program by default. Use `--run` to execute it, `--tokens` to inspect its tokens, or `--ast` to inspect its syntax tree. The playground can open a local `.algo` file and takes one input value per line for `lire`.
 
-Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** (`learn.html#fac`) has 41 bilingual lessons with 82 checks, 33 optional guided activities and nine editable examples. The opening chapter builds on the original V2 activities. S8 through S11 each form a chapter. S12 and the linked list, stack and queue exercises inform the final two. Each chapter has a ten-question review that can validate its lessons and a separately graded project starting in a blank editor. Exercises and projects use inline V2 declarations regardless of the Playground setting. Revealing a project solution keeps the draft and opens a different assignment for credit.
+Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** for inline declarations.
 
 ### Test a routine in the playground
 
@@ -44,7 +44,9 @@ After a failed run, **Go to error** selects the reported location in the editor.
 
 **Learn** (`learn.html`) offers 3ème SI, 4ème SI and Faculté in English or French. Switch tracks above the chapter list. Each track keeps its own saved place, answers and project drafts.
 
-**V2 · Faculté** (`learn.html#fac`) has 33 lessons, nine editable examples and seven projects. The opening chapter follows _Cours algo_. Sessions S8 to S11 each form a chapter. S12 covers the last two. The guide and projects use inline V2 declarations regardless of the Playground setting. Each project starts in a blank editor and checks output against several inputs.
+Bac and Faculté lessons open with a worked example. Selected examples let you step through real interpreter output, inspect variables and follow nested calls. Predictions and optional coding workshops give feedback without affecting lesson scores. Workshop drafts are saved separately from graded answers. The chapter reading view keeps the examples available without interactive controls.
+
+**V2 · Faculté** (`learn.html#fac`) has 41 bilingual lessons with 82 checks, 33 optional guided activities, nine editable examples and seven projects. The opening chapter follows _Cours algo_. Sessions S8 to S11 each form a chapter. S12 covers the last two. The guide and projects use inline V2 declarations regardless of the Playground setting. Each project starts in a blank editor and checks output against several inputs.
 
 | Chapter                       | Try it                                              | Project                                 |
 | ----------------------------- | --------------------------------------------------- | --------------------------------------- |
@@ -61,8 +63,8 @@ After a failed run, **Go to error** selects the reported location in the editor.
 | Chapter               | New activities                                                                    | Project                            |
 | --------------------- | --------------------------------------------------------------------------------- | ---------------------------------- |
 | Applied review        | Reciprocal cubes, Armstrong numbers, diagonals, array fields and record ranking   | Sum both diagonals                 |
-| Text and binary files | Text and typed files, perfect numbers, sorting and rewriting records                                  | Count qualifying marks from a file |
-| Sorting               | Bubble, selection, insertion, Shell and counting smaller values                      | Insert a score                     |
+| Text and binary files | Text and typed files, perfect numbers, sorting and rewriting records              | Count qualifying marks from a file |
+| Sorting               | Bubble, selection, insertion, Shell and counting smaller values                   | Insert a score                     |
 | Recursion             | Call stack, recursive sums, powers, Fibonacci and text                            | Recursive digit sum                |
 | Recurrences           | Order, Thue–Morse, Pascal, Fibonacci and the golden ratio                         | Compute a Fibonacci term           |
 | Arithmetic            | Subtraction, factor files, series, arrangements, divisibility and base conversion | Convert to binary                  |

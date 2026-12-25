@@ -33,6 +33,17 @@ export default defineConfig({
   base: "./",
   build: {
     rolldownOptions: {
+      // Keep bilingual worked examples cacheable separately from the course.
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "lesson-guides",
+              test: /learn[\\/]basics[\\/](?:reader[\\/](?:\w+Guides|examples|model)|bac[\\/]programs)\.ts$/,
+            },
+          ],
+        },
+      },
       input: {
         playground: fileURLToPath(new URL("index.html", import.meta.url)),
         profile: fileURLToPath(new URL("profile.html", import.meta.url)),
