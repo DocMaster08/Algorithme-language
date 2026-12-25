@@ -12,6 +12,24 @@ import {
 export const criteria: Partial<Record<PageId, Criterion[]>> = {
   calls: [recurse],
   facRows: [procedure, matrix],
+  facEuclid: [
+    feature(
+      "Read and order the caller’s values",
+      "Lire et ordonner les valeurs de l’appelant",
+      "ref:lecture:1",
+      "ref:lecture:2",
+      "ref:maximum:1",
+      "ref:maximum:2",
+    ),
+    feature(
+      "Use Euclidean remainders and successive multiples",
+      "Utiliser les restes d’Euclide et les multiples successifs",
+      "reduce:pgcd",
+      "loop:ppcm",
+      "fn:ppcm",
+      "proc:affichage",
+    ),
+  ],
   shellGap: [
     sort,
     feature("Reduce the gap with DIV", "Réduire le pas avec DIV", "DIV"),
@@ -234,6 +252,76 @@ Fin Pour`,
       ["1", "22"],
       ["4", "88"],
       ["10", "220"],
+    ],
+  },
+  facEuclid: {
+    edition: "university",
+    task: [
+      "Implement five routines. Lecture reads two integers, repeating each nonpositive input. Maximum puts the larger first. Both procedures change both parameters with Var. PGCD uses Euclid and PPCM tests successive multiples of the larger number. Affichage prints its two arguments on separate lines. The caller checks the ordered pair first.",
+      "Écris cinq modules. Lecture lit deux entiers en répétant chaque saisie non positive. Maximum place le plus grand en premier. Les deux procédures utilisent deux paramètres Var. PGCD applique Euclide et PPCM teste les multiples successifs du plus grand. Affichage écrit ses deux arguments sur deux lignes. Le cadre vérifie d’abord le couple ordonné.",
+    ],
+    hint: [
+      "Save the remainder before overwriting a. Keep the step fixed when looking for the first common multiple.",
+      "Garde le reste avant d’écraser a. Conserve un pas fixe pour chercher le premier multiple commun.",
+    ],
+    frame: `Algorithme Contrat
+Var x,y,d,m : Entier
+□
+Début
+ Lecture(x,y)
+ Maximum(x,y)
+ Affichage(x,y)
+ d ← PGCD(x,y)
+ m ← PPCM(x,y)
+ Affichage(d,m)
+Fin`,
+    answer: `Procédure Lecture(Var a,b : Entier)
+Début
+ Répéter
+  Lire(a)
+ Jusqu'à a>0
+ Répéter
+  Lire(b)
+ Jusqu'à b>0
+Fin
+Procédure Maximum(Var a,b : Entier)
+Var t : Entier
+Début
+ Si a<b Alors
+  t ← a
+  a ← b
+  b ← t
+ FinSi
+Fin
+Fonction PGCD(a,b : Entier) : Entier
+Var r : Entier
+Début
+ TantQue b # 0 Faire
+  r ← a MOD b
+  a ← b
+  b ← r
+ FinTQ
+ PGCD ← a
+Fin
+Fonction PPCM(a,b : Entier) : Entier
+Var c : Entier
+Début
+ c ← a
+ TantQue c MOD b # 0 Faire
+  c ← c+a
+ FinTQ
+ PPCM ← c
+Fin
+Procédure Affichage(a,b : Entier)
+Début
+ Écrire(a)
+ Écrire(b)
+Fin`,
+    tests: [
+      ["12\n18", "18\n12\n6\n36"],
+      ["0\n-2\n7\n0\n7", "7\n7\n7\n7"],
+      ["36\n16", "36\n16\n4\n144"],
+      ["3\n8", "8\n3\n1\n24"],
     ],
   },
   facRows: {

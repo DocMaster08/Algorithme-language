@@ -39,7 +39,7 @@ export default defineConfig({
           groups: [
             {
               name: "lesson-applications",
-              test: /learn[\\/]basics[\\/]reader[\\/](?:applications|application-kit|advanced)\.ts$/,
+              test: /learn[\\/]basics[\\/]reader[\\/](?:applications|application-kit|advanced|fac[\\/]depth[\\/]\w+)\.ts$/,
             },
             {
               name: "lesson-guides",

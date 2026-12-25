@@ -117,7 +117,7 @@ Const nmax = 50
 Types
   Employe = Struct
     nom : Chaine[20]
-    sal : Entier
+    sal : Réel
   FinStruct
   Tab = Tableau[1..nmax] de Employe
 Var

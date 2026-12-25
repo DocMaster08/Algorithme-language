@@ -48,7 +48,7 @@ After a failed run, **Go to error** selects the reported location in the editor.
 
 Bac and Faculté lessons open with a worked example. Selected examples let you step through real interpreter output, inspect variables and follow nested calls. Predictions and optional coding workshops give feedback without affecting lesson scores. Workshop drafts are saved separately from graded answers. The chapter reading view keeps the examples available without interactive controls.
 
-**V2 · Faculté** (`learn.html#fac`) has 41 bilingual lessons with 90 checks, 33 optional guided activities, nine editable examples and seven projects. The opening chapter follows _Cours algo_. Sessions S8 to S11 each form a chapter. S12 covers the last two. The guide and projects use inline V2 declarations regardless of the Playground setting. Each project starts in a blank editor and checks output against several inputs.
+**V2 · Faculté** ([lesson map](docs/faculte-advanced.md), `learn.html#fac`) has 41 bilingual lessons with 120 checks, 33 optional guided activities, nine editable examples and seven projects. Nine step-by-step diagrams show memory and operator changes. Their full traces appear in chapter reading mode. The opening chapter follows _Cours algo_. Sessions S8 to S11 each form a chapter. S12 covers the last two. The guide and projects use inline V2 declarations regardless of the Playground setting. Each project starts in a blank editor and checks output against several inputs.
 
 | Chapter                       | Try it                                              | Project                                 |
 | ----------------------------- | --------------------------------------------------- | --------------------------------------- |

@@ -124,6 +124,8 @@ export class Evidence implements ExecutionObserver {
       [...params.values()][0]?.type.kind === "pointer"
     )
       marks.add("headOnly");
+    const caller = this.calls.at(-1);
+    if (caller) marks.add("call:" + caller.name + ":" + name);
     if (this.calls.some((c) => c.name === name)) {
       this.actions.add("recursion");
       marks.add("recursion");

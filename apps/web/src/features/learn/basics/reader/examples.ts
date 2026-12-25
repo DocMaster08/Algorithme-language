@@ -377,8 +377,35 @@ Fin`,
       ["total ← Somme()", "total ← Somme(T)"],
       ["s ← s + T[i]", "s ← s + A[i]"],
     ),
-    code(
-      "Pour i de 1 à 4 Faire\n    Lire(T[i])\nFinPour\ns ← 0\nPour i de 1 à 4 Faire\n    s ← s+T[i]\nFinPour\nÉcrire(s)",
+    demo(
+      [
+        "Follow the two routines sharing T. For inputs 1 through 10, watch the running total reach 55.",
+        "Suis les deux modules qui partagent T. Pour les valeurs de 1 à 10, observe le cumul atteindre 55.",
+      ],
+      `Algorithme Groupe
+Var T : Tableau[1..10] de Entier
+Procédure Saisie()
+Var i : Entier
+Début
+ Pour i de 1 à 10 Faire
+  Lire(T[i])
+ FinPour
+Fin
+Fonction Somme() : Entier
+Var i,s : Entier
+Début
+ s ← 0
+ Pour i de 1 à 10 Faire
+  s ← s+T[i]
+ FinPour
+ Somme ← s
+Fin
+Début
+ Saisie()
+ Écrire(Somme())
+Fin`,
+      Array.from({ length: 10 }, (_, i) => String(i + 1)),
+      "university",
     ),
   ],
   facSwap: [
@@ -532,7 +559,7 @@ export const afterExample: Examples = {
       "Écarter les caractères non alphabétiques",
     ),
     code(
-      'Répéter\n  Lire(c)\nJusqu’à (Majus(c) >= "A") ET (Majus(c) <= "Z")\nSi Position(Majus(c),"AEIOUY") > 0 Alors\n  Écrire("voyelle")\nSinon\n  Écrire("consonne")\nFinSi',
+      'Répéter\n  Lire(c)\nJusqu\'à (Majus(c) >= "A") ET (Majus(c) <= "Z")\nSi Position(Majus(c),"AEIOUY") > 0 Alors\n  Écrire("voyelle")\nSinon\n  Écrire("consonne")\nFinSi',
     ),
   ],
   facText: [

@@ -25,6 +25,7 @@ import {
 } from "../src/features/learn/basics/progress.js";
 import type { Question } from "../src/features/learn/basics/reader/model.js";
 import { chapters, chapterFor } from "../src/features/learn/basics/course.js";
+import { block } from "../src/features/learn/basics/reader/blocks.js";
 import { journal } from "../src/features/learn/journal.js";
 import { merge } from "../src/account/merge.js";
 afterEach(() => vi.unstubAllGlobals());
@@ -64,18 +65,21 @@ async function execute(q: Question, answer = q.answer[0]!) {
 it.each(applications)(
   "accepts both %s implementations with live method evidence",
   async (id) => {
-    for (const q of pages[id].concepts.at(-1)!.questions) {
-      expect(checkAnswer(q, q.answer)).toBeUndefined();
-      expect(q.practice?.edition === "university").toBe(
-        chapterFor(id).track === "fac",
-      );
-      expect(await execute(q)).toEqual([]);
-    }
+    for (const c of pages[id].concepts.filter(
+      (c) => c.questions[0].practice?.criteria,
+    ))
+      for (const q of c.questions) {
+        expect(checkAnswer(q, q.answer)).toBeUndefined();
+        expect(q.practice?.edition === "university").toBe(
+          chapterFor(id).track === "fac",
+        );
+        expect(await execute(q)).toEqual([]);
+      }
   },
 );
 
 it("covers all 24 chapters and keeps the ten-question reviews separate", () => {
-  expect(applications).toHaveLength(26);
+  expect(applications).toHaveLength(48);
   const counts = { course: 0, bac: 0, fac: 0 };
   const covered = new Set<number>();
   for (const id of pageIds) {
@@ -88,9 +92,13 @@ it("covers all 24 chapters and keeps the ten-question reviews separate", () => {
     if (applications.includes(id) || id === "display") covered.add(ch.number);
   }
   expect(covered.size).toBe(chapters.length);
-  expect(counts).toEqual({ course: 121, bac: 85, fac: 90 });
+  expect(counts).toEqual({ course: 121, bac: 85, fac: 120 });
 });
 
+it("checks both swapped values even when the difference looks correct", async () => {
+  const q = question("facArithmetic");
+  expect(await acceptsFacAnswer(q, ["x ← 2*y-x"])).toBe(false);
+});
 it("requires different methods for the same sorting result", async () => {
   const bubble = question("cleanPass"),
     selection = question("sortRace");
@@ -109,7 +117,9 @@ it("rejects a scan on sorted data and a missing release even when outputs match"
   expect(await execute(question("searchRace"), scan)).toContain(
     "Halve the interval and probe the middle of the array",
   );
-  const stack = question("facLifo");
+  const stack = pages.facLifo.concepts.find(
+    (c) => c.questions[0].practice?.criteria,
+  )!.questions[0];
   expect(
     await execute(stack, stack.answer[0]!.replace("Libérer(p)", "")),
   ).toEqual(["Release every allocated node"]);
@@ -226,4 +236,130 @@ it("saves a long routine and the third hint without credit or disclosure", () =>
   expect(a.study?.variant).toBe(1);
   expect(exercise(c, a.study!)).toContain("book-solved");
   expect(a.completed).toBe(false);
+});
+
+const facLessons = pageIds.filter(
+  (id) => chapterFor(id).track === "fac" && !isReview(id),
+);
+const facApplications = facLessons.flatMap((id) =>
+  pages[id].concepts
+    .filter((c) => c.questions[0].practice?.criteria)
+    .map((c) => [id, c] as const),
+);
+
+async function acceptsFacAnswer(retry: Question, answer: string[]) {
+  if (checkAnswer(retry, answer)) return false;
+  const p = retry.practice!;
+  const result = compile(snippet(retry, answer[0]!).source, "university");
+  if (!result.ok) return false;
+  const summaries = [];
+  for (const [input, expected] of p.tests) {
+    const data = input.split("\n"),
+      out: string[] = [],
+      observer = new Evidence();
+    const attempt = await run(result.value.program, {
+      observer,
+      readLine: async () => data.shift(),
+      writeLine: (v) => out.push(v),
+    });
+    if (!attempt.ok || out.join("\n") !== expected) break;
+    summaries.push(observer.summary());
+  }
+  return (
+    summaries.length === p.tests.length &&
+    p.criteria!.every((c) => c.pass(summaries))
+  );
+}
+it("rejects copying the original answer into every Faculté application retry", async () => {
+  expect(facApplications).toHaveLength(31);
+  for (const [
+    id,
+    {
+      questions: [original, retry],
+    },
+  ] of facApplications) {
+    const answer = original.answer;
+    expect(await acceptsFacAnswer(retry, answer), id).toBe(false);
+  }
+});
+
+it("checks the call cycle, cell disposal and mutating string operations even with correct outputs", async () => {
+  const mutual = question("facMutual");
+  const self = mutual.answer[0]!.replace(
+    "Pair ← Impair(n-1)",
+    "Pair ← Non Pair(n-1)",
+  ).replace("Impair ← Pair(n-1)", "Impair ← Non Impair(n-1)");
+  expect(await execute(mutual, self)).toContain("Use both call directions");
+  const remove = pages.facRemove.concepts[2]!.questions[0];
+  expect(
+    await execute(remove, remove.answer[0]!.replace("Libérer(q)", "")),
+  ).toContain("Release every allocated cell");
+  const edit = question("facEdit");
+  expect(
+    await execute(
+      edit,
+      `p ← Position("XX",ch)
+Si p>0 Alors
+ ch ← Copy(ch,1,p-1)+"OK"+Copy(ch,p+2,Long(ch)-p-1)
+FinSi`,
+    ),
+  ).toContain("Locate and edit the match");
+});
+
+it("keeps the original Faculté lesson positions, completion and in-progress retries", () => {
+  const study = {
+    ...startStudy(),
+    revealed: true,
+    hints: 3,
+    variant: 1,
+    values: ["Procédure Essai("],
+  };
+  store({
+    readerVersion: 2,
+    last: "facDouble",
+    attempts: {
+      facDouble: { position: 1, study, completed: false },
+      facBank: { position: 3, completed: true },
+      facLifo: { position: 2, study, completed: false },
+    },
+  });
+  const p = loadProgress("fac");
+  expect(p.last).toBe("facDouble");
+  expect(p.attempts.facDouble).toMatchObject({
+    position: 1,
+    study,
+    completed: false,
+  });
+  expect(p.attempts.facBank).toMatchObject({ position: 3, completed: true });
+  expect(
+    pages.facBank.concepts[3]!.questions[0].practice?.criteria,
+  ).toBeDefined();
+  expect(p.attempts.facLifo).toMatchObject({
+    position: 2,
+    study,
+    completed: false,
+  });
+});
+
+it("provides interactive steps and a complete printable trace for each memory diagram", () => {
+  const walks = facLessons.flatMap((id) =>
+    pages[id].concepts.flatMap((c) =>
+      c.blocks.filter((b) => b.kind === "walk"),
+    ),
+  );
+  expect(walks).toHaveLength(9);
+  for (const w of walks) {
+    const interactive = block(w, true),
+      passive = block(w);
+    expect(interactive).toContain("data-prev disabled");
+    expect(interactive).toContain("data-next");
+    expect(interactive.match(/data-step /g)).toHaveLength(w.steps.length);
+    expect(passive).toContain("<table");
+    expect(passive).not.toContain("<button");
+    for (const [action, values, reason] of w.steps) {
+      expect(values).toHaveLength(w.labels.length);
+      for (const text of [...action, ...reason])
+        expect(text.trim()).not.toBe("");
+    }
+  }
 });

@@ -1,3 +1,4 @@
+import { deepen } from "./fac/depth/index.js";
 import { addApplications } from "./applications.js";
 import { practiceLinks } from "./practice-links.js";
 import { teach } from "./teaching.js";
@@ -211,6 +212,7 @@ export const pages = {
 export type PageId = keyof typeof pages;
 teach(pages);
 addApplications(pages);
+deepen(pages);
 export const pageIds = Object.keys(pages) as PageId[];
 for (const id of pageIds) {
   const links = practiceLinks[id];

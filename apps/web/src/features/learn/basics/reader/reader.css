@@ -874,3 +874,88 @@
   max-height: 22rem;
   overflow: auto;
 }
+
+.walk-table,
+.state-walk {
+  margin: 1.3rem 0;
+}
+.state-walk {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.walk-table figcaption,
+.state-walk figcaption {
+  font-weight: 700;
+  line-height: 1.45;
+}
+.state-walk figcaption {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--edge);
+}
+.state-walk [data-step] {
+  padding: 15px 18px 0;
+}
+.state-walk [data-step] > strong {
+  font: 600 15px/1.6 var(--mono);
+  overflow-wrap: anywhere;
+}
+.state-walk dl {
+  margin: 14px 0;
+  display: grid;
+  gap: 6px;
+}
+.state-walk dl div {
+  padding: 9px 12px;
+  display: grid;
+  gap: 8px;
+  align-items: center;
+  grid-template-columns: minmax(76px, 30%) 1fr;
+  background: #f4f5ef;
+  border-inline-start: 3px solid transparent;
+}
+.state-walk dl .changed {
+  background: #e1f4ec;
+  border-inline-start-color: var(--teal);
+}
+.state-walk dt {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.state-walk dd {
+  margin: 0;
+  font: 600 16px/1.45 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.state-walk .book-actions {
+  margin: 0;
+  padding: 12px 18px;
+  justify-content: space-between;
+  border-top: 1px solid var(--edge);
+}
+.state-walk .book-actions span {
+  font: 14px var(--mono);
+}
+.state-walk button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 560px) {
+  .state-walk .book-actions {
+    gap: 5px;
+    padding: 9px;
+  }
+  .state-walk .book-actions button {
+    padding: 8px 4px;
+    font-size: 13px;
+  }
+  .state-walk dl div {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .state-walk [data-step] {
+    padding: 12px 10px 0;
+  }
+}

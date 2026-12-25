@@ -8,7 +8,14 @@ export type Replay = {
   edition: "school" | "university";
   caption: Text;
 };
+export type Walk = {
+  kind: "walk";
+  caption: Text;
+  labels: Text[];
+  steps: [Text, string[], Text][];
+};
 export type Block =
+  | Walk
   | Replay
   | { kind: "subheading"; text: Text }
   | { kind: "declaration"; name: string; definition: string; task: Text }
