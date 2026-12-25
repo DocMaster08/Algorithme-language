@@ -13,7 +13,7 @@ export interface ExecutionObserver {
     subprogram: SubprogramDeclaration,
     parameters: ReadonlyMap<string, Location>,
   ): void;
-  exit(result: Location | undefined): void;
+  exit(result: Location | undefined, returned?: Value): void;
   member(child: Location, parent: Location, key: string): void;
   read(location: Location): void;
   write(

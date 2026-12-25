@@ -29,10 +29,10 @@ const facProduct = unit(
       ],
       ["p.prix", "p.stock"],
       [
-        ["Lire(p.nom,p.prix,p.stock)\nStylo 2 14", 2, 14],
-        ["Lire(p.stock,p.nom,p.prix)\n8 Livre 9", 9, 8],
-        ["Lire(p.prix,p.stock,p.nom)\n12 6 Sac", 12, 6],
-        ["Lire(p.nom,p.stock,p.prix)\nGomme 30 1", 1, 30],
+        ["Lire(p.nom)\nLire(p.prix)\nLire(p.stock)\nStylo 2 14", 2, 14],
+        ["Lire(p.stock)\nLire(p.nom)\nLire(p.prix)\n8 Livre 9", 9, 8],
+        ["Lire(p.prix)\nLire(p.stock)\nLire(p.nom)\n12 6 Sac", 12, 6],
+        ["Lire(p.nom)\nLire(p.stock)\nLire(p.prix)\nGomme 30 1", 1, 30],
       ],
       [
         "Each destination selects exactly one field.",
@@ -202,7 +202,7 @@ const facPayroll = unit(
     ],
     [
       code(
-        "Pour i de 1 à n Faire\n    Lire(T[i].mat,T[i].nom,T[i].sal)\nFinPour",
+        "Pour i de 1 à n Faire\n    Lire(T[i].mat)\n    Lire(T[i].nom)\n    Lire(T[i].sal)\nFinPour",
       ),
     ],
     ["Count rows from one.", "Numérote les lignes à partir de un."],
@@ -233,7 +233,7 @@ const facPayroll = unit(
     ],
     [
       code(
-        "Procédure Remplir(Var T : Tab, n : Entier)\nVar i : Entier\nDébut\n    Pour i de 1 à n Faire\n        Lire(T[i].nom,T[i].sal)\n    FinPour\nFin",
+        "Procédure Remplir(Var T : Tab, n : Entier)\nVar i : Entier\nDébut\n    Pour i de 1 à n Faire\n        Lire(T[i].nom)\n        Lire(T[i].sal)\n    FinPour\nFin",
       ),
     ],
     ["Read two values per row.", "Lis deux valeurs par ligne."],

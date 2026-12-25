@@ -5,7 +5,7 @@ import { v2, frame } from "./v2.js";
 import { lists as a } from "../../fac/links.js";
 const facAlias = topic(
   a.facAlias,
-  [code("Allouer(p)\np^ ← 6\nq ← p\nq^ ← 8")],
+  [code("Allouer(p)\np^ ← 5\nq ← p\nq^ ← 7")],
   ["Count allocations.", "Compte les allocations."],
   [
     "An address copy shares the cell.",

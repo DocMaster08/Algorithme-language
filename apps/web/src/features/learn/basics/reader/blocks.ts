@@ -1,3 +1,5 @@
+import { plot } from "../bac/charts.js";
+import { picture } from "./pictures.js";
 import { local, t } from "../../journal.js";
 import { pages, isReview, type PageId } from "./curriculum.js";
 import { chapterFor } from "../course.js";
@@ -8,10 +10,10 @@ export const esc = (value: string) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-export function listing(source: string) {
+export function listing(source: string, active?: number) {
   const lines = source.split("\n").map((line) =>
     esc(line).replace(
-      /&quot;.*?&quot;|\b(?:Algorithme|D[ée]but|Fin|DIV|MOD|Pour|Pas|Faire|Tant|Que|Répéter|Fonction|Procédure|Retourner|Si|Sinon|Alors|ET|OU|NON)\b|[\p{L}_]+(?=\()|\b\d+(?:\.\d+)?\b|←/gu,
+      /&quot;.*?&quot;|\b(?:Algorithme|D[ée]but|Fin|DIV|MOD|Pour|Pas|Faire|Tant|Que|Répéter|Fonction|Procédure|Var|Const|Types|Type|Tableau|Structure|FinStructure|Enregistrement|Nil|FinSi|FinSelon|Selon|FinTQ|FinPour|TantQue|Retourner|Si|Sinon|Alors|ET|OU|NON)\b|[\p{L}_]+(?=\()|\b\d+(?:\.\d+)?\b|←/gu,
       (token) => {
         const kind = token.startsWith("&")
           ? "text"
@@ -22,37 +24,118 @@ export function listing(source: string) {
       },
     ),
   );
-  return '<pre class="book-code"><code>' + lines.join("\n") + "</code></pre>";
+  return (
+    '<pre class="book-code"><code>' +
+    lines
+      .map((line, i) => (i + 1 === active ? "<mark>" + line + "</mark>" : line))
+      .join("\n") +
+    "</code></pre>"
+  );
 }
-export function block(b: Block): string {
+export function block(b: Block, interactive = false): string {
   switch (b.kind) {
+    case "replay":
+      return (
+        '<figure class="book-replay"><figcaption>' +
+        esc(local(b.caption)) +
+        "</figcaption><div>" +
+        listing(b.source) +
+        "</div></figure>"
+      );
+    case "declaration": {
+      const fields = [
+        t("Type name", "Nom du type"),
+        t("Definition", "Définition"),
+      ];
+      return interactive
+        ? '<form class="book-predict book-declare"><strong>TDNT · ' +
+            esc(local(b.task)) +
+            "</strong>" +
+            fields
+              .map(
+                (f) =>
+                  "<label>" +
+                  f +
+                  '<input maxlength="90" autocomplete="off"></label>',
+              )
+              .join("") +
+            "<button>" +
+            t("Check", "Vérifier") +
+            '</button><p role="status"></p></form>'
+        : "<details><summary>TDNT · " +
+            esc(local(b.task)) +
+            "</summary>" +
+            listing(b.name + " = " + b.definition) +
+            "</details>";
+    }
+    case "subheading":
+      return '<h3 class="book-subhead">' + esc(local(b.text)) + "</h3>";
+    case "plot":
+      return plot(b.chart);
+    case "picture":
+      return picture(b.name);
+    case "link":
+      return (
+        '<p><a class="read-link" href="' +
+        esc(b.href) +
+        '">' +
+        esc(local(b.label)) +
+        " →</a></p>"
+      );
+    case "predict":
+      return interactive
+        ? '<form class="book-predict"><label>' +
+            esc(local(b.task)) +
+            '<input maxlength="80" autocomplete="off"></label><button>' +
+            t("Try", "Essayer") +
+            '</button><p role="status"></p></form>'
+        : "<details><summary>" +
+            esc(local(b.task)) +
+            "</summary><p>" +
+            esc(b.answer) +
+            " · " +
+            esc(local(b.why)) +
+            "</p></details>";
     case "note":
       return "<p>" + esc(local(b.text)) + "</p>";
     case "code":
       return listing(b.source);
-    case "table":
+    case "table": {
+      const headers = b.headers.map((h) => esc(local(h)));
+      const stacked =
+        headers.length >= 3 &&
+        (headers.some((h) => h.length > 10) ||
+          b.rows.some((row) => row.some((cell) => local(cell).length > 10)));
       return (
-        '<div class="book-scroll"><table><thead><tr>' +
-        b.headers
-          .map((h) => '<th scope="col">' + esc(local(h)) + "</th>")
-          .join("") +
+        '<div class="book-scroll"><table' +
+        (stacked ? ' class="book-terms"' : "") +
+        "><thead><tr>" +
+        headers.map((h) => '<th scope="col">' + h + "</th>").join("") +
         "</tr></thead><tbody>" +
         b.rows
           .map(
             (row) =>
               "<tr>" +
               row
-                .map((cell, i) =>
-                  i === 0
-                    ? '<th scope="row">' + esc(local(cell)) + "</th>"
-                    : "<td>" + esc(local(cell)) + "</td>",
-                )
+                .map((cell, i) => {
+                  const label = stacked
+                    ? ' data-title="' + headers[i] + '"'
+                    : "";
+                  return (
+                    (i === 0 ? '<th scope="row"' : "<td") +
+                    label +
+                    ">" +
+                    esc(local(cell)) +
+                    (i === 0 ? "</th>" : "</td>")
+                  );
+                })
                 .join("") +
               "</tr>",
           )
           .join("") +
         "</tbody></table></div>"
       );
+    }
     case "flow":
       return (
         '<ol class="book-flow">' +
@@ -68,7 +151,7 @@ export function block(b: Block): string {
               '<div class="' +
               (i >= b.start && i < b.end ? "kept" : "") +
               '"><small>' +
-              i +
+              (i + (b.origin ?? 0)) +
               "</small><b>" +
               esc(letter) +
               "</b></div>",
@@ -78,14 +161,14 @@ export function block(b: Block): string {
       );
   }
 }
-export function explanation(c: Concept) {
+export function explanation(c: Concept, interactive = false) {
   return (
     "<h2>" +
     esc(local(c.heading)) +
     "</h2><p>" +
     esc(local(c.explanation)) +
     "</p>" +
-    c.blocks.map(block).join("")
+    c.blocks.map((b) => block(b, interactive)).join("")
   );
 }
 export function readPage(id: PageId, href: string) {
@@ -100,7 +183,7 @@ export function readPage(id: PageId, href: string) {
     "</h2>" +
     (isReview(id)
       ? "<p>" + esc(local(page.goal)) + "</p>"
-      : page.concepts.map(explanation).join("")) +
+      : page.concepts.map((c) => explanation(c)).join("")) +
     '<a class="read-link" href="' +
     href +
     '">' +

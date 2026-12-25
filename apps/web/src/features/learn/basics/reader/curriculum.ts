@@ -1,3 +1,4 @@
+import { teach } from "./teaching.js";
 import { declaration, firstProgram } from "./first-program.js";
 import { instructions, division, updates } from "./instructions.js";
 import { builtins, letters, numeric, slice } from "./builtins.js";
@@ -206,6 +207,7 @@ export const pages = {
   ...facPages,
 } satisfies Record<string, Page>;
 export type PageId = keyof typeof pages;
+teach(pages);
 export const pageIds = Object.keys(pages) as PageId[];
 export function isPage(id: string): id is PageId {
   return Object.hasOwn(pages, id);

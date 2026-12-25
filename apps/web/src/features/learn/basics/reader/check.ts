@@ -55,6 +55,8 @@ export function checkAnswer(q: Question, values: string[]): Issue | undefined {
           ? value !== expected
           : fold(value) !== fold(expected)
     ) {
+      const feedback = q.fieldFeedback?.[field] ?? q.fieldFeedback?.at(-1);
+      if (feedback) return { field, message: feedback };
       const label = q.labels?.[field];
       if (q.trace && field > 0)
         return {

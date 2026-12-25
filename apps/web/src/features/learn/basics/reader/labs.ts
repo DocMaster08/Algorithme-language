@@ -1,3 +1,4 @@
+import { mountWorkshop } from "./workshop-view.js";
 import { guidedLab } from "./guided.js";
 import { hasExample } from "../course-examples.js";
 import { mountExample } from "../examples-view.js";
@@ -15,6 +16,7 @@ export function extraPractice(
   signal: AbortSignal,
   save: () => void,
 ) {
+  mountWorkshop(root, id, attempt, signal, save);
   guidedLab(id, root, attempt, save);
   const demo =
     id === "perfectTrace"

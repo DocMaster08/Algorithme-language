@@ -761,7 +761,10 @@ export class Interpreter {
       frame.locals.set(name, local(this.declaredType(frame, declaration.name)));
     await this.initialize(frame, declaration.variables, declaration.constants);
     const result = await this.executeBlock(declaration.body, frame);
-    this.io.observer?.exit(fn && !result ? frame.locals.get(name) : undefined);
+    this.io.observer?.exit(
+      fn && !result ? frame.locals.get(name) : undefined,
+      result?.value,
+    );
     if (!fn) return;
 
     // In Faculté a function name is a result slot, local to this call.

@@ -1,11 +1,25 @@
 import type { Text } from "../../course.js";
 
 // All learner-facing prose is bilingual. Code and data stay in Algorithme.
+export type Replay = {
+  kind: "replay";
+  source: string;
+  input: string[];
+  edition: "school" | "university";
+  caption: Text;
+};
 export type Block =
+  | Replay
+  | { kind: "subheading"; text: Text }
+  | { kind: "declaration"; name: string; definition: string; task: Text }
+  | { kind: "plot"; chart: import("../bac/numerics.js").Chart }
+  | { kind: "picture"; name: "plate" | "alias" | "board" | "queue" | "stack" }
+  | { kind: "predict"; exact?: boolean; task: Text; answer: string; why: Text }
+  | { kind: "link"; href: string; label: Text }
   | { kind: "code"; source: string }
   | { kind: "table"; headers: Text[]; rows: Text[][] }
   | { kind: "flow"; cells: Text[] }
-  | { kind: "strip"; word: string; start: number; end: number }
+  | { kind: "strip"; word: string; origin?: number; start: number; end: number }
   | { kind: "note"; text: Text };
 export interface Question {
   task: Text;
@@ -13,6 +27,7 @@ export interface Question {
   numericFields?: boolean[];
   why: Text;
   sample?: string;
+  fieldFeedback?: Text[];
   labels?: Text[];
   choices?: { text: Text; feedback: Text }[];
   code?:
@@ -48,6 +63,7 @@ export interface Question {
   trace?: boolean;
 }
 export interface Concept {
+  workedHint?: Text;
   reviewLesson?: string;
   alsoReviews?: string[];
   heading: Text;

@@ -197,3 +197,11 @@ it("combines the first keystrokes in separate fields of an empty form", () => {
   expect(result.active.study.values).toEqual(["7", "5"]);
   expect(result.conflicts).toEqual([]);
 });
+
+it("keeps an alternate copy of concurrent routine drafts", () => {
+  const a = { ...lesson, workshop: "Som ← 1" },
+    b = { ...lesson, workshop: "Som ← n" };
+  const merged = sync("algo.learn.4si.v1", lesson, a, b);
+  expect(merged.active.workshop).toBe(a.workshop);
+  expect(merged.conflicts).toContainEqual(b);
+});

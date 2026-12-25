@@ -25,6 +25,7 @@ export interface Attempt {
   mistake?: number;
   hint?: boolean;
   input?: string;
+  workshop?: string;
   draft?: Draft;
   retryDraft?: Draft;
   lab?: string[];
@@ -124,6 +125,8 @@ export function loadProgress(track: Track = "course"): Progress {
         if (Number.isInteger(index) && index >= 0 && index <= 100)
           attempt.guided = index;
       }
+      if (isPage(id) && typeof entry.workshop === "string")
+        attempt.workshop = entry.workshop.slice(0, 4000);
       if (isPage(id) && entry.study) {
         const study = entry.study;
         attempt.study = {

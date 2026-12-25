@@ -307,8 +307,8 @@ const facIndices = topic(
       return v2(
         "←",
         [
-          `From i=${h} advance i by ${k} link(s) in one assignment. Zero marks the end.`,
-          `Depuis i=${h} avance i de ${k} lien(s) en une affectation. Zéro marque la fin.`,
+          `From i=${h} advance i by ${k} ${k === 1 ? "link" : "links"} in one assignment. Zero marks the end.`,
+          `Depuis i=${h} avance i de ${k} ${k === 1 ? "lien" : "liens"} en une affectation. Zéro marque la fin.`,
         ],
         frame(
           "Var lien : Tableau[1..4] de Entier\n    i : Entier",
