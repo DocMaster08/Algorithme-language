@@ -1,3 +1,4 @@
+import { upgradeOutputLesson } from "./reader-version.js";
 import {
   isPage,
   isReview,
@@ -82,6 +83,7 @@ export function loadProgress(track: Track = "course"): Progress {
       progressStore.getItem(storageKey(track)) ?? "null",
     );
     if (!saved) return result;
+    if (track === "course") upgradeOutputLesson(saved);
     const ids = path.filter((id) => chapterFor(id).track === track);
     if (ids.includes(saved.last)) result.last = saved.last;
     for (const id of ids) {
@@ -89,6 +91,7 @@ export function loadProgress(track: Track = "course"): Progress {
       // The older guided activities reused some IDs but measured progress in clicks.
       const legacy =
         saved.readerVersion !== 2 &&
+        saved.readerVersion !== 3 &&
         isPage(id) &&
         chapterFor(id).number >= 6 &&
         !entry?.study;
@@ -142,10 +145,17 @@ export function loadProgress(track: Track = "course"): Progress {
                   ),
                 )
                 .map((v: unknown) =>
-                  typeof v === "string" ? v.slice(0, 600) : "",
+                  typeof v === "string" ? v.slice(0, 4000) : "",
                 )
             : [],
-          hints: study.hints === 2 ? 2 : study.hints === 1 ? 1 : 0,
+          hints:
+            study.hints === 3
+              ? 3
+              : study.hints === 2
+                ? 2
+                : study.hints === 1
+                  ? 1
+                  : 0,
           variant: study.variant === 1 ? 1 : 0,
           revealed: study.revealed === true,
           tested: study.tested === true,
@@ -213,7 +223,10 @@ export function saveProgress(progress: Progress) {
   try {
     progressStore.setItem(
       storageKey(progress.track),
-      JSON.stringify({ ...progress, readerVersion: 2 }),
+      JSON.stringify({
+        ...progress,
+        readerVersion: !progress.track || progress.track === "course" ? 3 : 2,
+      }),
     );
   } catch {
     /* The learner can still finish in this tab. */

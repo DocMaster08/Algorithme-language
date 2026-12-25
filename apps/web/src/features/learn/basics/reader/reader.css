@@ -847,3 +847,30 @@
     font-size: 12px;
   }
 }
+
+.book-case {
+  margin-block: 1rem;
+  padding: 0.8rem 1rem;
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.book-case summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--teal);
+}
+.book-case strong {
+  display: block;
+  margin-top: 0.8rem;
+  font-size: 0.9rem;
+}
+.book-case .book-code {
+  max-height: 10rem;
+  margin: 0.4rem 0;
+}
+.book-feedback {
+  overflow-wrap: anywhere;
+  max-height: 22rem;
+  overflow: auto;
+}

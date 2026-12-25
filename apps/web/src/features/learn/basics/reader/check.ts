@@ -30,7 +30,9 @@ function decimal(s: string) {
 export function checkAnswer(q: Question, values: string[]): Issue | undefined {
   if (q.code) return checkCode(q, values[0] ?? "");
   for (const [field, expected] of q.answer.entries()) {
-    const value = values[field]?.trim() ?? "";
+    const value = q.exactLine
+      ? (values[field] ?? "")
+      : (values[field]?.trim() ?? "");
     if (!value)
       return {
         field,
@@ -55,6 +57,20 @@ export function checkAnswer(q: Question, values: string[]): Issue | undefined {
           ? value !== expected
           : fold(value) !== fold(expected)
     ) {
+      if (q.exactLine)
+        return {
+          field,
+          message:
+            value.trim().replace(/ +/g, " ") === expected
+              ? [
+                  "Use a single space between values with no leading or trailing space.",
+                  "Mets une seule espace entre les valeurs, sans espace au début ni à la fin.",
+                ]
+              : [
+                  "Keep the text inside quotes and calculate the unquoted expressions. Omit the quotes.",
+                  "Recopie le texte entre guillemets et calcule les expressions sans guillemets. Retire les guillemets.",
+                ],
+        };
       const feedback = q.fieldFeedback?.[field] ?? q.fieldFeedback?.at(-1);
       if (feedback) return { field, message: feedback };
       const label = q.labels?.[field];
@@ -251,13 +267,20 @@ function checkCode(q: Question, raw: string): Issue | undefined {
       "Write your instructions in the editor first.",
       "Écris d’abord tes instructions dans l’éditeur.",
     );
-  if (text.length > 600)
+  const independent = !!q.practice?.criteria;
+  if (independent && text.length > 4000)
+    return error(
+      "Use at most 4000 characters.",
+      "Limite ta réponse à 4000 caractères.",
+    );
+  if (!independent && text.length > 600)
     return error(
       "Keep this short exercise under 600 characters.",
       "Limite cet exercice à 600 caractères.",
     );
   if (
     q.code !== "skeleton" &&
+    q.practice?.method !== "routine" &&
     /^\s*(algorithme|debut|début|var)\b/im.test(text)
   )
     return error(
@@ -326,6 +349,42 @@ function checkCode(q: Question, raw: string): Issue | undefined {
     const statements = [parsed.value.main, ...parsed.value.subprograms].flatMap(
       (p) => inserted(p.body),
     );
+    if (method === "routine") {
+      if (
+        !parsed.value.subprograms.some(
+          (p) => p.span.start.line > offset && p.span.end.line <= last,
+        )
+      )
+        return error(
+          "Write the complete routine, including its header.",
+          "Écris le module complet avec son en-tête.",
+        );
+      return;
+    }
+    if (method === "nested") {
+      const loops = (body: readonly Statement[], depth = 0): boolean =>
+        body.some((s) => {
+          if (
+            s.kind === "ForStatement" ||
+            s.kind === "RepeatStatement" ||
+            s.kind === "WhileStatement"
+          )
+            return depth > 0 || loops(s.body, depth + 1);
+          if (s.kind === "IfStatement")
+            return (
+              s.branches.some((b) => loops(b.body, depth)) ||
+              loops(s.elseBranch ?? [], depth)
+            );
+          return false;
+        });
+      if (!loops(statements))
+        return error(
+          "Place a second loop inside the first.",
+          "Place une deuxième boucle dans la première.",
+        );
+      return;
+    }
+    if (method === "implementation") return;
     const s = statements[0];
     if (statements.length !== 1 || !s)
       return error(
