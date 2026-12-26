@@ -89,6 +89,12 @@ export function practice(
   function save() {
     if (!review) persist();
   }
+  function focusTask() {
+    const h = get("#problem h2");
+    h.tabIndex = -1;
+    h.focus();
+    h.scrollIntoView({ block: "nearest" });
+  }
   function show() {
     const step =
       entry.stage === "code" || !guide ? 2 : entry.stage === "observe" ? 1 : 0;
@@ -117,13 +123,23 @@ export function practice(
      <div class="options"></div>
      <div class="actions"><button class="primary" id="advance">${picking ? t("Check prediction", "Vérifier la prévision") : t("Try the code", "Passer au code")}</button>${picking ? `<button id="skip">${t("Skip to code", "Passer au code")}</button>` : ""}</div>`;
       const next = get<HTMLButtonElement>("#advance");
+      if (!picking) get("#picture").setAttribute("aria-live", "polite");
       function draw() {
         get("#picture").innerHTML = picture(guide!, frame, picking);
         if (!picking) {
           get("output").textContent = `${frame + 1} / ${guide!.frames.length}`;
+          const active = document.activeElement;
           get<HTMLButtonElement>("#prev").disabled = frame === 0;
           get<HTMLButtonElement>("#forward").disabled =
             frame === guide!.frames.length - 1;
+          if (
+            active instanceof HTMLButtonElement &&
+            panel.contains(active) &&
+            active.disabled
+          )
+            get(frame === 0 ? "#forward" : "#prev").focus({
+              preventScroll: true,
+            });
         }
       }
       draw();
@@ -191,6 +207,7 @@ export function practice(
         frame = picking ? Math.min(1, guide.frames.length - 1) : 0;
         save();
         show();
+        focusTask();
       };
       if (item.id === "gcd" && !picking) {
         const exercise = document.createElement("div");
@@ -210,6 +227,7 @@ export function practice(
           selected = [];
           save();
           show();
+          focusTask();
         };
         next.parentElement!.append(retry);
       }

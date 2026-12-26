@@ -35,6 +35,7 @@ export function openGuide(edition?: "school" | "university") {
           (b.onclick = () => {
             selectEdition(i ? "university" : "school");
             show();
+            version.querySelectorAll("button")[i]?.focus();
           }),
       );
     }
@@ -53,9 +54,11 @@ export function openGuide(edition?: "school" | "university") {
     );
     chapters.replaceChildren();
     if (!matches.length) {
+      article.setAttribute("role", "status");
       article.textContent = t("No matching examples.", "Aucun exemple trouvé.");
       return;
     }
+    article.removeAttribute("role");
     if (!matches.includes(examples[active]!))
       active = examples.indexOf(matches[0]!);
     for (const e of matches) {

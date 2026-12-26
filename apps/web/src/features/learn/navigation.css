@@ -58,3 +58,139 @@
     padding: 4px;
   }
 }
+
+/* Follow the reader's book margins and keep the next lesson the primary action. */
+.connections {
+  margin: 1.25rem 0;
+  border-block: 1px solid var(--edge);
+  color: var(--ink);
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  min-width: 0;
+}
+.connections summary {
+  padding: 0.85rem 0.25rem;
+  color: var(--teal);
+  cursor: pointer;
+  font-weight: 650;
+}
+.connections nav {
+  display: grid;
+  padding-bottom: 0.6rem;
+}
+.connections nav a {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, auto) 1fr auto;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.65rem 0.5rem;
+  border-top: 1px solid var(--edge);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.connections nav a span:first-child {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.connections nav strong {
+  font-weight: 600;
+  color: var(--teal);
+}
+.connections nav a:hover strong,
+.connections nav a:focus-visible strong {
+  text-decoration: underline;
+}
+.prior-lesson,
+.experiment-links a {
+  display: inline-block;
+  padding: 0.55rem 0;
+  color: var(--teal);
+  text-underline-offset: 0.2em;
+}
+.experiment-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.experiment-note {
+  border-left: 3px solid var(--teal);
+  padding: 0.35rem 1rem;
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+.experiment-note p {
+  margin: 0.25rem 0;
+}
+@media (max-width: 680px) {
+  .connections nav a {
+    grid-template-columns: 1fr auto;
+    gap: 0 0.4rem;
+  }
+  .connections nav a span:first-child {
+    grid-column: 1/-1;
+  }
+}
+#skip-main,
+.skip-task,
+.sr-replay {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:is(#skip-main, .skip-task):focus {
+  position: fixed;
+  inset: 0.6rem auto auto 0.6rem;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  padding: 0.75rem 1rem;
+  color: white;
+  background: #095d52;
+  border: 0;
+  border-radius: 0.5rem;
+  z-index: 100;
+}
+:where(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid #974b07;
+  outline-offset: 3px;
+}
+:where(button, a, summary, input, textarea, select, [tabindex]) {
+  scroll-margin-block: 0.8rem;
+}
+.top .language button,
+.top #nav a {
+  min-height: 36px;
+}
+@media (pointer: coarse) {
+  .top .language button,
+  .top #nav a,
+  .connections summary,
+  .book-actions button,
+  .book-actions a,
+  .replay-controls button {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within,
+  html {
+    scroll-behavior: auto;
+  }
+}
+@media (forced-colors: active) {
+  :is(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
+    outline: 3px solid Highlight;
+  }
+  button[aria-pressed="true"],
+  [aria-current="step"],
+  [aria-current="page"] {
+    border-bottom: 3px solid Highlight;
+  }
+}

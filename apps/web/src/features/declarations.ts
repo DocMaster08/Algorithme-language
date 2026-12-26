@@ -9,8 +9,9 @@ try {
 export function currentEdition() {
   return edition;
 }
-export function selectEdition(next: Edition) {
+export function selectEdition(next: Edition, persist = true) {
   edition = next;
+  if (!persist) return;
   try {
     localStorage.setItem(key, next);
   } catch {}

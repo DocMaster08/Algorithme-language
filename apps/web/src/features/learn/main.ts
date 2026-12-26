@@ -1,3 +1,5 @@
+import { relatedTo } from "./connections.js";
+import { destinations } from "./destinations.js";
 import { mountNavigation } from "./navigation.js";
 import { topics, problems, challenges, type Problem } from "./course.js";
 import { t, local, journal, persist, dueItems } from "./journal.js";
@@ -124,11 +126,17 @@ function route() {
     return;
   }
   const topic = belongs(item);
+  const related = relatedTo(
+    "practice",
+    item.id,
+    "",
+    new URLSearchParams(location.search).get("lesson"),
+  );
   const foundation = problems.find((p) => p.id === foundations[topic.id]);
   journal.entries[item.id] ??= { hints: 0, reviews: 0 };
   if (!review) journal.last = item.id;
   persist();
-  app.innerHTML = `<div class="crumbs"></div><div id="lesson"></div><div id="continue" hidden></div>`;
+  app.innerHTML = `<div class="crumbs"></div><div id="lesson"></div><div id="continue" hidden></div><div id="related"></div>`;
   function translate() {
     document.title = local(item!.title) + " · Algorithme";
     app.querySelector(".crumbs")!.innerHTML =
@@ -142,6 +150,8 @@ function route() {
         t("Useful first · ", "À revoir · ") + local(foundation.title);
       app.querySelector(".crumbs span")!.after(link);
     }
+    if (related)
+      get("related").innerHTML = destinations(related, "practice", done(item!));
     const next = problems[problems.indexOf(item!) + 1];
     get("continue").innerHTML =
       `<a href="#map">← ${t("Skill map", "Carte des compétences")}</a>${next && !review ? `<a href="#${next.id}">${local(next.title)} →</a>` : ""}`;
@@ -149,6 +159,8 @@ function route() {
   translate();
   function complete() {
     get("continue").hidden = false;
+    const more = get("related").querySelector("details");
+    if (more) more.open = true;
   }
   if (done(item) && !review) complete();
   const lesson =
@@ -167,5 +179,10 @@ mountNavigation("practice", () => {
   if (view) view.translate();
   else dashboard();
 });
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => {
+  route();
+  const heading = app.querySelector("h1") ?? app;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+});
 route();

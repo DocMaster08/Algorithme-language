@@ -118,7 +118,7 @@ async function player(host: HTMLElement, example: Replay, signal: AbortSignal) {
   if (signal.aborted || !host.isConnected || !steps.length) return;
   const body = host.querySelector("div")!;
   body.innerHTML =
-    '<div class="replay-scene"></div><div class="replay-controls">' +
+    '<div class="replay-scene"></div><span class="sr-replay" role="status"></span><div class="replay-controls">' +
     [
       t("Restart", "Reprendre au début"),
       t("Back", "Précédent"),
@@ -134,9 +134,21 @@ async function player(host: HTMLElement, example: Replay, signal: AbortSignal) {
     timer: number | undefined;
   function draw() {
     const step = steps[i]!;
+    const active = document.activeElement;
+    const summary = body.querySelector<HTMLElement>(".sr-replay")!;
+    summary.textContent =
+      t("Step ", "Étape ") +
+      (i + 1) +
+      " / " +
+      steps.length +
+      " · " +
+      step.event +
+      " · " +
+      t("Line ", "Ligne ") +
+      step.line;
     body.querySelector(".replay-scene")!.innerHTML =
       listing(example.source, step.line) +
-      '<div class="replay-state"><div role="status">' +
+      '<div class="replay-state"><div>' +
       (i + 1) +
       " / " +
       steps.length +
@@ -168,6 +180,12 @@ async function player(host: HTMLElement, example: Replay, signal: AbortSignal) {
       "</div>";
     buttons[0]!.disabled = buttons[1]!.disabled = i === 0;
     buttons[3]!.disabled = buttons[4]!.disabled = i === steps.length - 1;
+    if (
+      active instanceof HTMLButtonElement &&
+      active.disabled &&
+      body.contains(active)
+    )
+      buttons[2]!.focus({ preventScroll: true });
   }
   function pause() {
     window.clearInterval(timer);
