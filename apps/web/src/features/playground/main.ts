@@ -12,15 +12,22 @@ import {
 import {
   declarationTables,
   currentEdition,
-  selectEdition,
+  selectEdition as chooseEdition,
 } from "../declarations.js";
 import { mountNavigation } from "../learn/navigation.js";
-import { journal, t } from "../learn/journal.js";
+import { journal, t, local } from "../learn/journal.js";
 import { user } from "../../account/client.js";
 import "./playground.css";
 import { createLab } from "./lab.js";
 import { routineExamples } from "./examples.js";
 
+import { lessonURL, topicFor, version } from "../learn/connections.js";
+import { experiments } from "./experiments.js";
+
+const topic = topicFor(new URLSearchParams(location.search).get("lesson"));
+const sample = topic && experiments[topic.experiment];
+const selectEdition = (edition: Edition) => chooseEdition(edition, !topic);
+if (topic) selectEdition(version(topic) === "V2" ? "university" : "school");
 const starter = [
   "Algorithme Bonjour",
   "var",
@@ -337,6 +344,17 @@ function translate() {
   modes[0]!.textContent = t("Full program", "Programme complet");
   modes[1]!.textContent = t("Routines only", "Modules seuls");
   modes[0]!.parentElement!.ariaLabel = t("Editor mode", "Mode de l’éditeur");
+  if (topic && sample) {
+    let panel = document.querySelector<HTMLElement>("#experiment");
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "experiment";
+      document.querySelector(".playground .intro")!.before(panel);
+    }
+    panel.innerHTML = `<div class="experiment-links"><a href="${lessonURL(topic)}">← ${t("Back to lesson", "Retour à la leçon")}</a><a href="./">${t("My Playground", "Mon bac à sable")} →</a></div>
+ <div class="experiment-note"><strong>${t("Experiment", "Expérience")} · ${local(sample.title)}</strong><p>${local(sample.task)}</p></div>`;
+    document.title = local(sample.title) + " · " + document.title;
+  }
   const labels = fr
     ? [
         "Choisis un exemple",
@@ -370,7 +388,10 @@ function translate() {
 }
 
 // Keep both editor modes while navigating in this tab, separate from synced exercises.
-const tabKey = "algo.playground.tab.v1." + (user?.id ?? "guest");
+const tabKey =
+  "algo.playground.tab.v1." +
+  (user?.id ?? "guest") +
+  (topic ? ".lesson." + topic.lesson : "");
 function restoreEditor() {
   try {
     const value = sessionStorage.getItem(tabKey);
@@ -398,8 +419,17 @@ function restoreEditor() {
   }
 }
 if (!restoreEditor()) {
-  examplesSelect.value = "hello";
-  load(examples.hello);
+  if (topic && sample) {
+    examplesSelect.value = "";
+    load({
+      filename: topic.lesson + ".algo",
+      source: school() ? (sample.schoolSource ?? sample.source) : sample.source,
+      input: sample.input,
+    });
+  } else {
+    examplesSelect.value = "hello";
+    load(examples.hello);
+  }
 }
 window.addEventListener("pagehide", () => {
   try {

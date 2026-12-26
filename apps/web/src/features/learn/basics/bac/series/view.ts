@@ -1,3 +1,4 @@
+import { readerLayout } from "../../reader/layout.js";
 import { correction } from "./correction.js";
 import { bindTeaching } from "../../reader/playback.js";
 import { local, t } from "../../../journal.js";
@@ -91,6 +92,7 @@ export function renderWorkbook(
         "Impossible d’enregistrer ce brouillon sur cet appareil.",
       );
   }
+  const layout = readerLayout(root);
   function draw(focus = "h1") {
     const state = a.study,
       q = c.questions[state.variant];
@@ -107,7 +109,7 @@ export function renderWorkbook(
  <section>${c.blocks.map((b) => block(b)).join("")}
  ${prerequisite ? `<p><a class="read-link" href="${stepRoute(prerequisite)}">3ème SI · ${esc(local(pages[prerequisite].title))} →</a></p>` : ""}</section>
  <p data-warning role="status"></p>
- <div class="book-current" tabindex="-1">
+ <div class="book-current" tabindex="-1" role="group" aria-label="${label(no)}">
  ${a.original?.some(Boolean) ? `<details class="book-solved"><summary>${t("Your first draft", "Ton premier brouillon")}</summary><p>${esc(local(c.questions[0].task))}</p>${solution({ ...c.questions[0], answer: a.original.slice(0, c.questions[0].answer.length) })}</details>` : ""}
  ${
    a.position
@@ -122,6 +124,7 @@ export function renderWorkbook(
  <a href="./challenges.html#${extension(no)}">${t("Extra challenge", "Défi complémentaire")} ↗</a>
  ${no < 65 && !a.position ? `<a href="${seriesRoute(no + 1)}">${label(no + 1)} →</a>` : ""}</footer>
  </article></div>`;
+    layout();
     const replay = correction(no, c.questions[a.position ? state.variant : 0]);
     if (replay && (a.position || state.revealed)) {
       const form =

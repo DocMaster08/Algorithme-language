@@ -375,8 +375,9 @@ summary {
   line-height: 1.15;
   letter-spacing: -0.045em;
 }
-.activity h2:focus {
-  outline: none;
+.activity h2:focus-visible {
+  outline: 3px solid #096966;
+  outline-offset: 4px;
 }
 #directions {
   max-width: 780px;

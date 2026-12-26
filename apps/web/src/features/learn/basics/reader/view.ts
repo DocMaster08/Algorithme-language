@@ -1,3 +1,6 @@
+import { readerLayout } from "./layout.js";
+import { topicFor } from "../../connections.js";
+import { destinations, prerequisite } from "../../destinations.js";
 import { inventory, seriesRoute } from "../bac/series/inventory.js";
 import { bindTeaching } from "./playback.js";
 import { extraPractice } from "./labs.js";
@@ -104,11 +107,13 @@ export function renderPage(
     page = pages[id],
     n = ids.indexOf(id),
     review = isReview(id);
+  const topic = topicFor(id);
   const attempt = progress.attempts[id]!;
   const save = () => saveProgress(progress);
   const next = ids[n + 1]!;
   const previous = ids[n - 1];
   document.title = local(page.title) + " · Algorithme";
+  const layout = readerLayout(root);
   function draw(feedback = "", focus = false) {
     const pos = attempt.position;
     const current = page.concepts[pos];
@@ -126,7 +131,8 @@ export function renderPage(
   <nav aria-label="${t("Chapter lessons", "Leçons du chapitre")}">${index(progress, ids, id)}</nav></details>
   <article class="book-text book-page">
   <header><div class="book-kicker">${chapter.level} &nbsp; / &nbsp; ${review ? t("Review", "Bilan") : t("Lesson", "Leçon") + " " + chapter.part + "." + (n + 1)}</div>
-  <h1 tabindex="-1">${title(id)}</h1><p>${esc(local(page.goal))}</p>
+  <h1 tabindex="-1">${title(id)}</h1>
+<p>${esc(local(page.goal))}</p>
  ${
    chapter.track === "bac" && !review
      ? '<nav class="book-quick" aria-label="' +
@@ -146,9 +152,10 @@ export function renderPage(
          .join("") +
        "</nav>"
      : ""
- }</header>
+ }
+ ${topic ? prerequisite(topic, title) : ""}</header>
   ${selected.map((c) => "<section>" + explanation(c) + "</section>").join("")}
-  <div class="book-current" tabindex="-1">${message}
+  <div class="book-current" tabindex="-1" role="group" aria-label="${t("Current step", "Étape en cours")}">${message}
   ${
     current
       ? `<section>
@@ -160,8 +167,10 @@ export function renderPage(
   <a class="book-primary" id="next-step" href="${stepRoute(next)}">${title(next)} →</a></div></div>`
   }
   </div>
+  ${topic ? destinations(topic, "learn", !current) : ""}
   <footer>${previous ? `<a href="${stepRoute(previous)}">← ${title(previous)}</a>` : ""}
   ${review ? "" : `<span>${pos} / ${page.concepts.length} ${t("checks passed", "exercices réussis")}</span>`}</footer></article></div>`;
+    layout();
     if (current && !review) {
       const slot = root.querySelector<HTMLElement>(".book-demo")!;
       bindTeaching(
@@ -191,7 +200,9 @@ export function renderPage(
         attempt.study = startStudy(state.tested);
         save();
         draw();
-        root.querySelector("h1")!.scrollIntoView({ block: "start" });
+        const heading = root.querySelector("h1")!;
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: "start" });
       };
     if (current && attempt.completed) {
       const optional = document.createElement("div");

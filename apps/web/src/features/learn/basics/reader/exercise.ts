@@ -150,11 +150,11 @@ export function exercise(concept: Concept, state: Study) {
   return `<form novalidate class="book-question" aria-labelledby="your-turn">
  ${state.revealed ? `<details class="book-solved" open><summary>${t("Previous solution", "Correction précédente")}</summary>${solution(original)}<p>${esc(local(original.why))}</p></details>` : ""}
  <h3 id="your-turn">${state.revealed ? t("Try a new example", "Essaie un autre exemple") : t("Your turn", "À toi de jouer")}</h3>
- <p>${esc(local(q.task))}</p>${q.sample ? listing(q.sample) : ""}
+ <p id="question-prompt">${esc(local(q.task))}</p>${q.sample ? listing(q.sample) : ""}
  ${q.practice?.criteria ? exampleCase(q.practice.tests[0]!, !!q.practice.accept) : ""}
  ${inputs(q, state.values)}
  ${q.code === "decision" ? '<label class="book-trial">' + t("Try n = ", "Essayer n = ") + '<input type="number" step="1" value="8" data-trial></label>' : ""}
- <div class="book-feedback" role="status"></div>
+ <div id="answer-feedback" class="book-feedback" role="status"></div>
  <div class="book-actions"><button type="button" data-help></button>
  ${q.code && q.code !== "skeleton" ? '<button type="button" class="book-run">' + t("Run example", "Exécuter") + "</button>" : ""}
  <button class="book-primary" type="submit">${t("Check answer", "Vérifier")}</button></div>
@@ -193,6 +193,10 @@ export function bindExercise(
       "input:not([data-trial]),textarea",
     ),
   ];
+  for (const control of controls) {
+    control.setAttribute("aria-describedby", "question-prompt");
+    control.setAttribute("aria-errormessage", "answer-feedback");
+  }
   const editor = form.querySelector("textarea");
   let revision = 0;
   function reset() {
@@ -440,6 +444,6 @@ export function bindExercise(
         start + (lines[issue.line - 1]?.length ?? 0),
       );
     }
-    feedback.scrollIntoView({ block: "nearest" });
+    control.scrollIntoView({ block: "center" });
   };
 }

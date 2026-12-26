@@ -8,6 +8,7 @@ import { openGuide } from "./guide.js";
 const get = (id: string) => document.getElementById(id)!;
 function labels() {
   labelAccount();
+  get("skip-main").textContent = t("Skip to content", "Aller au contenu");
   document.documentElement.lang = journal.language;
   get("nav").ariaLabel = t("Main navigation", "Navigation principale");
   get("learn").textContent = t("Learn", "Apprendre");
@@ -29,7 +30,8 @@ export function mountNavigation(
   translate: () => void,
   courseEdition?: () => "university" | "school",
 ) {
-  document.querySelector(".top")!.innerHTML = `<div class="top-inner">
+  document.querySelector(".top")!.innerHTML =
+    `<a id="skip-main" href="#app"></a><div class="top-inner">
     <a class="brand" href="./"><b aria-hidden="true">&gt;_</b>Algorithme</a>
     <nav id="nav">
       <a id="play" href="./"></a>
@@ -44,6 +46,16 @@ export function mountNavigation(
       <button data-lang="fr" lang="fr" aria-label="Français">FR</button>
     </div>
   </div>`;
+  // Section hashes belong to the router. Move focus without changing the route.
+  const main = document.querySelector("main")!;
+  main.tabIndex = -1;
+  get("skip-main").onclick = (event) => {
+    event.preventDefault();
+    const target = main.querySelector<HTMLElement>("h1") ?? main;
+    target.tabIndex = -1;
+    target.focus();
+    target.scrollIntoView({ block: "start" });
+  };
   get(page).setAttribute("aria-current", "page");
   if (page === "practice") get(page).setAttribute("href", "#map");
 
