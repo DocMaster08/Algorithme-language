@@ -5,6 +5,7 @@ import type { AlgoType, PrimitiveAlgoType } from "../semantics/types.js";
 import type { Value } from "./values.js";
 
 export interface InterpreterIO {
+  readonly debug?: import("./debug.js").DebugHook;
   readonly observer?: ExecutionObserver;
   readLine(): Promise<string | undefined>;
   writeLine(line: string): void;

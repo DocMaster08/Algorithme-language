@@ -1,4 +1,4 @@
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
 import {
   assembleDeclarations,
   splitDeclarations,
@@ -145,12 +145,28 @@ it.each([...examples])(
     if (!compiled.ok) throw Error(compiled.diagnostic.message);
     const lines = demo.input.split("\n"),
       output: string[] = [];
+    // Supply the same draw to both runs of the Aléa experiment.
+    using random = vi.spyOn(Math, "random").mockReturnValue(0.5);
     const result = await run(compiled.value.program, {
       readLine: async () => lines.shift(),
       writeLine: (s) => output.push(s),
     });
     if (!result.ok) throw Error(result.diagnostic.message);
     expect(output.length).toBeGreaterThan(0);
+    const replay: string[] = [];
+    const inputs = demo.input.split("\n");
+    let completed = false;
+    const inspected = await run(compiled.value.program, {
+      readLine: async () => inputs.shift(),
+      writeLine: (s) => replay.push(s),
+      debug: async (snapshot) => {
+        completed = snapshot.phase === "complete";
+      },
+    });
+    if (!inspected.ok) throw Error(inspected.diagnostic.message);
+    expect(completed).toBe(true);
+    expect(replay).toEqual(output);
+    expect(inputs).toEqual(lines);
     if (t.experiment === "binary") expect(output).toEqual(["1", "2", "Vrai"]);
     for (const text of [...demo.title, ...demo.task])
       expect(text.trim()).not.toBe("");

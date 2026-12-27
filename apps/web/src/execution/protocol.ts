@@ -6,6 +6,7 @@ import type {
 import type { Driver } from "../grading/routines.js";
 import type { Summary } from "@algo/grading";
 import type {
+  DebugSnapshot,
   Diagnostic,
   DeclarationRow,
   Invocation,
@@ -41,4 +42,14 @@ export type RunResult =
   | { kind: "diagnostic"; diagnostic: Diagnostic; row?: number }
   | { kind: "error"; message: string };
 
-export type RunMessage = RunResult | { kind: "output"; text: string };
+// The web layer maps source spans back to the code visible in the editor.
+export type DebugPoint = Omit<DebugSnapshot, "span" | "stops"> & {
+  readonly line: number;
+  readonly inputs: number;
+  readonly lines?: readonly number[];
+};
+export type WorkerRequest = RunRequest & { debug?: boolean };
+export type RunMessage =
+  | { kind: "step"; point: DebugPoint }
+  | RunResult
+  | { kind: "output"; text: string };

@@ -8,13 +8,26 @@ import {
   run,
   assembleDeclarations,
   type Diagnostic,
+  type DebugHook,
+  type SourceSpan,
 } from "@algo/core";
-import type { RunMessage, RunRequest } from "./protocol.js";
+import type { RunMessage, WorkerRequest } from "./protocol.js";
 
 const OUTPUT_LIMIT = 100_000;
 const worker = globalThis as unknown as DedicatedWorkerGlobalScope;
 
-worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
+// Each worker owns exactly one run. A resume releases one suspended checkpoint.
+let resume: (() => void) | undefined;
+worker.onmessage = async ({
+  data: request,
+}: MessageEvent<WorkerRequest | null>) => {
+  if (request === null) {
+    const step = resume;
+    resume = undefined;
+    step?.();
+    return;
+  }
+  const data = request;
   const post = (message: RunMessage) => worker.postMessage(message);
   const inputLines = data.input.split(/\r\n|\r|\n/);
   if (inputLines.at(-1) === "") inputLines.pop();
@@ -104,7 +117,26 @@ worker.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
       return post({ kind: "done", actual, summary });
     }
     const observer = data.trace ? new Evidence() : undefined;
+    const line = (span: SourceSpan) =>
+      (school?.mapSpan(span).span ?? span).start.line;
+    const checkpoint: DebugHook = async ({ span, stops, ...snapshot }) => {
+      flush();
+      post({
+        kind: "step",
+        point: {
+          ...snapshot,
+          line: line(span),
+          inputs: nextInput,
+          ...(stops ? { lines: [...new Set(stops.map(line))] } : {}),
+        },
+      });
+      if (snapshot.phase !== "complete")
+        await new Promise<void>((resolve) => {
+          resume = resolve;
+        });
+    };
     const io: InterpreterIO = {
+      ...(data.debug ? { debug: checkpoint } : {}),
       ...(observer ? { observer } : {}),
       readLine: async () => inputLines[nextInput++],
       writeLine(line) {

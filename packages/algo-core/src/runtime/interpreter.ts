@@ -35,6 +35,7 @@ import {
 
 import { normalizeKeyword } from "../frontend/normalization.js";
 import { calculate } from "./functions.js";
+import { DebugRecorder } from "./debug.js";
 import { Files, type FileHandle } from "./files.js";
 interface Frame {
   readonly scopeName: string;
@@ -106,19 +107,23 @@ function stringCharacters(
 }
 
 export class Interpreter {
+  private readonly debug: DebugRecorder | undefined;
   private globals = new Map<string, Location>();
   constructor(
     private readonly symbols: SymbolTable,
     private readonly io: InterpreterIO,
     private readonly school = false,
     private readonly files = new Files(),
-  ) {}
+  ) {
+    if (io.debug) this.debug = new DebugRecorder(symbols, io.debug);
+  }
   private get stringBase() {
     return this.school ? 0n : 1n;
   }
 
   /** Execute a program with the symbol table returned by its semantic analysis. */
-  async run(program: Program): Promise<void> {
+  async run(program: Program, library = false): Promise<void> {
+    this.debug?.start(program);
     const frame: Frame = { scopeName: "main", locals: new Map() };
     if (!this.school) this.globals = frame.locals;
     await this.initialize(
@@ -126,7 +131,13 @@ export class Interpreter {
       program.main.variables,
       program.main.constants,
     );
+    if (!library) this.debug?.push(frame, program.main);
     await this.executeBlock(program.main.body, frame);
+    if (this.debug && !library)
+      await this.debug.leave({
+        start: program.main.span.end,
+        end: program.main.span.end,
+      });
   }
 
   private declaredType(frame: Frame, name: DeclaredName): AlgoType {
@@ -191,6 +202,7 @@ export class Interpreter {
     frame: Frame,
   ): Promise<Return | undefined> {
     for (const statement of statements) {
+      if (this.debug) await this.debug.capture(statement.span);
       this.io.observer?.begin(statement);
       const result = await this.execute(statement, frame);
       this.io.observer?.end(result !== undefined);
@@ -317,6 +329,8 @@ export class Interpreter {
         };
       case "IfStatement":
         for (const branch of statement.branches) {
+          if (this.debug && branch !== statement.branches[0])
+            await this.debug.capture(branch.condition.span);
           if (await this.evaluate(branch.condition, frame)) {
             return this.executeBlock(branch.body, frame);
           }
@@ -327,6 +341,7 @@ export class Interpreter {
           this.io.observer?.iteration();
           const result = await this.executeBlock(statement.body, frame);
           if (result !== undefined) return result;
+          if (this.debug) await this.debug.capture(statement.span);
         }
         return;
       case "RepeatStatement":
@@ -334,6 +349,7 @@ export class Interpreter {
           this.io.observer?.iteration();
           const result = await this.executeBlock(statement.body, frame);
           if (result !== undefined) return result;
+          if (this.debug) await this.debug.capture(statement.condition.span);
         } while (!(await this.evaluate(statement.condition, frame)));
         return;
       case "ForStatement": {
@@ -373,6 +389,7 @@ export class Interpreter {
           this.io.observer?.write(variable, index, "counter");
           const result = await this.executeBlock(statement.body, frame);
           if (result !== undefined) return result;
+          if (this.debug) await this.debug.capture(statement.span);
         }
         return;
       }
@@ -763,12 +780,17 @@ export class Interpreter {
     if (fn)
       frame.locals.set(name, local(this.declaredType(frame, declaration.name)));
     await this.initialize(frame, declaration.variables, declaration.constants);
+    this.debug?.push(frame, declaration);
     const result = await this.executeBlock(declaration.body, frame);
     this.io.observer?.exit(
       fn && !result ? frame.locals.get(name) : undefined,
       result?.value,
     );
-    if (!fn) return;
+    const end = declaration.span.end;
+    if (!fn) {
+      if (this.debug) await this.debug.leave({ start: end, end });
+      return;
+    }
 
     // In Faculté a function name is a result slot, local to this call.
     const value = result
@@ -780,10 +802,12 @@ export class Interpreter {
         declaration.span,
       );
     }
-    return storeValue(
+    const stored = storeValue(
       value,
       this.declaredType(frame, declaration.name),
       expression.span,
     );
+    if (this.debug) await this.debug.leave({ start: end, end }, stored);
+    return stored;
   }
 }

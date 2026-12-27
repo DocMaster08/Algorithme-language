@@ -157,7 +157,7 @@ export function createLab(
   let preferred = "";
   let timer: number | undefined, cancel: (() => void) | undefined;
   let pending = false,
-    runWhenReady = false;
+    runWhenReady: HTMLButtonElement | undefined;
   let failure: Exclude<RunResult, { kind: "done" }> | undefined;
   const fail = (text: string) => {
     message.textContent = text;
@@ -232,7 +232,7 @@ export function createLab(
   function refresh(active: boolean, target?: string) {
     clearTimeout(timer);
     cancel?.();
-    runWhenReady = false;
+    runWhenReady = undefined;
     pending = active;
     root.classList.toggle("testing", active);
     if (!active) {
@@ -307,8 +307,9 @@ export function createLab(
             fail(describeRunFailure(failure, journal.language));
           }
           if (runWhenReady) {
-            runWhenReady = false;
-            run.click();
+            const trigger = runWhenReady;
+            runWhenReady = undefined;
+            trigger.click();
           }
         }
         try {
@@ -329,9 +330,9 @@ export function createLab(
       target === undefined ? 220 : 0,
     );
   }
-  function prepare(draft: RunRequest): RunRequest | undefined {
+  function prepare(draft: RunRequest, trigger = run): RunRequest | undefined {
     if (pending) {
-      runWhenReady = true;
+      runWhenReady = trigger;
       return;
     }
     if (failure) {
