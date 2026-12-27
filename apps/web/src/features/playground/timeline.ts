@@ -1,5 +1,13 @@
 import type { DebugPoint } from "../../execution/protocol.js";
 
+export function instructionLine(point: DebugPoint) {
+  return (
+    point.explainedLine ??
+    point.executedLine ??
+    point.frames[0]?.site?.start.line
+  );
+}
+
 export type Moment = DebugPoint & { outputEnd: number };
 export const MAX_POINTS = 2500;
 const MAX_SIZE = 8_000_000;
@@ -14,6 +22,12 @@ export class Timeline {
   private size = 0;
   get current() {
     return this.moments[this.index];
+  }
+  // The interpreter suspends before the next statement. Display the one
+  // responsible for the visible state, keeping the stop line for breakpoints.
+  get displayLine() {
+    const p = this.current;
+    return p ? (instructionLine(p) ?? p.line) : undefined;
   }
   get latest() {
     return this.index === this.moments.length - 1;

@@ -1,3 +1,5 @@
+import { instructionLine } from "./timeline.js";
+import { callStep, scopeOf, signature } from "./call-model.js";
 import type { Transfer, Operation, Explanation } from "@algo/core";
 import type { DebugPoint } from "../../execution/protocol.js";
 import { t } from "../learn/journal.js";
@@ -110,9 +112,85 @@ function diagram(a: Operation): [string, string] {
   }
 }
 
-export function explain(point: DebugPoint) {
+export function explain(point: DebugPoint, previous?: DebugPoint) {
+  const { entering, returning, leaving, receiver, returned } = callStep(
+    point,
+    previous,
+  );
+  const flow = (a: string, b: string, shared = false) =>
+    `<div class="xc-transfer"><code>${text(a)}</code>${shared ? '<span aria-hidden="true">↔</span>' : arrow}<code>${text(b)}</code></div>`;
+  const resumed =
+    leaving && receiver
+      ? flow(
+          signature(leaving) + (returned === undefined ? "" : " = " + returned),
+          signature(receiver),
+        )
+      : "";
+  if (entering && !returning) {
+    const args = scopeOf(entering).parameters;
+    const rows = args
+      .map((c) =>
+        flow(
+          c.binding!.argument ?? t("Input", "Entrée"),
+          (c.byReference ? "Var " : t("Copy · ", "Copie · ")) +
+            c.name +
+            " = " +
+            c.binding!.initial,
+          c.byReference,
+        ),
+      )
+      .join("");
+    const from = point.frames[1];
+    return {
+      title: entering.recursion
+        ? t("Recursive call", "Appel récursif")
+        : t("Call", "Appel"),
+      body:
+        resumed +
+        flow(
+          from ? signature(from) : t("Start", "Début"),
+          signature(entering),
+        ) +
+        rows,
+    };
+  }
+  const scene = operationScene(point);
+  let body = scene.body;
+  if (returning) {
+    const parent = point.frames[1];
+    const result = point.result === undefined ? t("End", "Fin") : point.result;
+    const route = flow(
+      signature(returning) + " · " + result,
+      parent ? signature(parent) : t("Result", "Résultat"),
+    );
+    body = route + (point.explanation ? body : "");
+  } else if (leaving && !point.explanation) {
+    return {
+      title: t("Back in the caller", "Retour à l’appelant"),
+      body:
+        resumed +
+        scopeOf(leaving)
+          .parameters.filter((c) => c.byReference)
+          .map((c) =>
+            flow(
+              "Var " + c.name,
+              (c.binding!.argument ?? c.name) + " = " + c.value,
+            ),
+          )
+          .join(""),
+    };
+  }
+  return { title: scene.title, body: resumed + body };
+}
+
+function operationScene(point: DebugPoint) {
   const e = point.explanation;
   if (!e) {
+    if (point.executedLine)
+      return {
+        title: t("Instruction executed", "Instruction exécutée"),
+        body: `<div class="xv-intro"><b>${t("Line ", "Ligne ")}${point.executedLine}</b><p>${t("Check memory and output for changes.", "Observe les changements en mémoire et dans la sortie.")}</p></div>`,
+      };
     const done = point.phase !== "before";
     return {
       title: done
@@ -161,24 +239,20 @@ export function mountExplanation(dialog: HTMLDialogElement) {
   };
   updateControls();
   let last: DebugPoint | undefined;
-  return (point: DebugPoint) => {
+  return (point: DebugPoint, previous?: DebugPoint) => {
     if (last === point) return;
     last = point;
-    const scene = explain(point);
+    const scene = explain(point, previous);
+    const line = instructionLine(point);
     heading.textContent = scene.title;
     area.setAttribute(
       "aria-label",
       t("Step explanation", "Explication de l’étape") +
         " · " +
         scene.title +
-        (point.explainedLine
-          ? t(" · line ", " · ligne ") + point.explainedLine
-          : ""),
+        (line ? t(" · line ", " · ligne ") + line : ""),
     );
-    origin.textContent =
-      point.explainedLine === undefined
-        ? ""
-        : t("Line ", "Ligne ") + point.explainedLine;
+    origin.textContent = line === undefined ? "" : t("Line ", "Ligne ") + line;
     area.innerHTML = scene.body;
     area.scrollTop = 0;
   };

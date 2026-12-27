@@ -119,13 +119,27 @@ worker.onmessage = async ({
     const observer = data.trace ? new Evidence() : undefined;
     const line = (span: SourceSpan) =>
       (school?.mapSpan(span).span ?? span).start.line;
-    const checkpoint: DebugHook = async ({ span, stops, ...snapshot }) => {
+    const checkpoint: DebugHook = async ({
+      span,
+      stops,
+      executed,
+      ...snapshot
+    }) => {
       flush();
+      const frames = school
+        ? snapshot.frames.map((frame) =>
+            frame.site
+              ? { ...frame, site: school.mapSpan(frame.site).span }
+              : frame,
+          )
+        : snapshot.frames;
       post({
         kind: "step",
         point: {
           ...snapshot,
+          frames,
           line: line(span),
+          ...(executed ? { executedLine: line(executed) } : {}),
           ...(snapshot.explanation
             ? { explainedLine: line(snapshot.explanation.span) }
             : {}),

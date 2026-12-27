@@ -5,7 +5,7 @@ In Playground, choose **Visualize** (French **Visualiser**) to pause at the firs
 ## Try a breakpoint
 
 1. Open the default greeting example. Select the line number beside the last `Écrire`.
-2. Select **Continue**. The highlighted instruction is about to run. The greeting has already appeared, and the value of `nombre` is now 5. The square has yet to be printed.
+2. Select **Continue**. The green highlight shows the assignment that just ran. The footer names the breakpoint where execution paused. The greeting has already appeared, and the value of `nombre` is now 5. The square has yet to be printed.
 3. Choose **Back**. You are before the assignment. Look for the unset value, then choose **Step** to see the change.
 4. Step again to see the square. Use the history slider to revisit the states, including after execution finishes.
 
@@ -15,8 +15,8 @@ In Playground, choose **Visualize** (French **Visualiser**) to pause at the firs
 
 Choose **X-Ray · Follow the score** in Playground’s Examples menu, then select **Visualize**. The example reads three scores. A round worth at least five points earns double.
 
-1. Put a breakpoint on `Écrire("Score", score)`. Select **Continue**. The first round adds 3. The green line is the next instruction, so the output is still empty.
-2. Select **Continue** again. The gold line number identifies the instruction explained in the panel. Look for `points * 2` giving 10, then `score + 10` giving 13. Memory shows 13 and output still shows the first score.
+1. Put a breakpoint on `Écrire("Score", score)`. Select **Continue**. The first round adds 3. The green line shows the addition. The output is still empty.
+2. Select **Continue** again. The green highlight matches the explanation. Look for `points * 2` giving 10, then `score + 10` giving 13. Memory shows 13 and output still shows the first score.
 3. Choose **Back** to see why the bonus applied. The check mark follows the true path because `5 ≥ 5`. Step forward to see the assignment again.
 4. Remove the breakpoint and continue to the end. The three scores are 3, 13 and 17. Change the second input to 4 and try predicting the new total.
 
@@ -31,6 +31,15 @@ Choose **X-Ray · Follow the score** in Playground’s Examples menu, then selec
 Use **Expand explanation** for longer calculations. On narrow screens, switch between **Memory & output** and **Explanation** without moving the timeline. The diagrams respect reduced-motion preferences. Replay uses the saved explanation, including on a return from a nested call.
 
 The panel explains completed operations. When an instruction fails, the diagnostic refers to the failure and any visible diagram still describes the earlier successful step. Instructions without a dedicated diagram use the standard stepping view. For large instructions, the panel keeps up to 12 calculation rows including the last result, 12 input targets or output values, and five enclosing loops. A notice marks abbreviated explanations.
+
+## Follow calls and returns
+
+Choose a program with functions or procedures and select **Visualize**. On entry the green line marks the call site. The diagram connects the caller to the new routine and its arguments to the parameters. Use **Calls** to keep the stack open while stepping. The number includes the main program when present. Select **Calls** again to restore the explanation, memory and output.
+
+1. Try **X-Ray · Copy or Var**. Step into `Ajouter(a, b)`. The signature keeps the entry values `Ajouter(2, 10)`. In **Calls**, step through the two assignments. The copy goes from 2 to 3, while the shared parameter goes from 10 to 13. Select the waiting program to check that `a` is still 2 and `b` is now 13.
+2. Try **X-Ray · Recursive sum**. Set a breakpoint on `Retourner 0` and **Continue**. Open **Calls**. The top frame is `Total(0)`. Select a waiting frame to see its own `n`, then select the top frame to follow execution again. Step through the returns to see 0, 1, 3 and 6 travel back to their callers. Rewind to inspect the same chain again.
+
+The top row is the active frame. A curved arrow counts repeated calls to the same routine on the stack. The return step keeps the outgoing frame visible until the next step. Selecting a frame changes what you inspect, while the green line still tracks execution. In Faculté you can compare locals with globals and see which names hide globals. In Lycée the main program has its own separate scope. For standalone routines, the diagram starts with the supplied arguments.
 
 ## Inspecting arrays, matrices and records
 
@@ -51,7 +60,7 @@ The diagram uses the actual declared or allocated bounds. A page contains up to 
 ## Reading the display
 
 - A step corresponds to an instruction, condition check, return or completion. A loop can revisit its header. A `Répéter` loop revisits its `Jusqu’à` test. Declaration lines and comments are skipped.
-- The memory table shows values before the highlighted instruction. An arrow compares a value with the preceding recorded state in the same call. `Var` identifies a reference parameter. Use the call selector to examine the caller while a routine is running. Recursive calls have separate entries. A return shows the outgoing frame and the function result when present.
+- The memory table shows the state produced by the highlighted instruction. Before the first step, the highlight previews where execution will start. A runtime diagnostic points to the failing instruction and preserves the last recorded values. An arrow compares a value with the preceding recorded state in the same call. `Var` identifies a reference parameter. Use the call selector to examine the caller while a routine is running. Recursive calls have separate entries. A return shows the outgoing frame and the function result when present.
 - Arrays and records show a count of populated entries in braces, followed by populated members. Pointer labels such as `@1` identify shared storage for this run. Look for `@1^` to see its contents. Released aliases are labelled separately from `Nil`.
 - Output and the input count follow the selected step. Rewinding reads saved snapshots. Forward steps replay them until the most recent point, then resume the suspended interpreter. Replaying never consumes another input, repeats a write or draws another random value.
 - On an error, inspect the last recorded state and the diagnostic. Close X-Ray to edit your draft. Opening it again starts a fresh execution with a new history.

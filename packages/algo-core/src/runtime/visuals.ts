@@ -264,6 +264,9 @@ export class VisualTrace {
   returned(value: Value) {
     this.action = { kind: "return", value: this.show(value) };
   }
+  get instruction() {
+    return this.origin;
+  }
   checkpoint(next: SourceSpan): Explanation | undefined {
     const previous =
       this.origin && this.action
