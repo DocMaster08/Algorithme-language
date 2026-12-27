@@ -25,6 +25,12 @@ export type {
 } from "./frontend/ast.js";
 export { normalizeKeyword } from "./frontend/normalization.js";
 export type { SourcePosition, SourceSpan } from "./frontend/token.js";
+export type {
+  DebugHook,
+  DebugFrame,
+  DebugSnapshot,
+  MemoryCell,
+} from "./runtime/debug.js";
 export type { InterpreterIO } from "./runtime/io.js";
 
 export interface Diagnostic {

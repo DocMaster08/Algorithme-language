@@ -20,6 +20,32 @@ const literals = new Set(["vrai", "faux", "nil"]);
 const tokens =
   /\(\*[\s\S]*?(?:\*\)|$)|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[\p{L}_][\p{L}\p{M}\p{N}_]*(?:'[\p{L}\p{M}]+)?|\d+(?:\.\d+)?/gu;
 
+function tokenClass(token: string): string {
+  if (token.startsWith("/") || token.startsWith("(*")) return "t-comment";
+  if (token.startsWith('"') || token.startsWith("'")) return "t-string";
+  if (/^\d/.test(token)) return "t-number";
+
+  const normalized = normalizeKeyword(token);
+  if (keywords.has(normalized)) return "t-keyword";
+  if (types.has(normalized)) return "t-type";
+  if (builtins.has(normalized)) return "t-builtin";
+  if (literals.has(normalized)) return "t-number";
+  return "";
+}
+export function highlightTokens(
+  text: string,
+  append: (value: string, style?: string) => void,
+) {
+  let offset = 0;
+  if (text.length <= 100_000)
+    for (const match of text.matchAll(tokens)) {
+      append(text.slice(offset, match.index));
+      append(match[0], tokenClass(match[0]));
+      offset = match.index + match[0].length;
+    }
+  append(text.slice(offset));
+}
+
 type State = "ready" | "running" | "success" | "error" | "stopped";
 
 export function mountWorkspace(
@@ -99,19 +125,6 @@ export function mountWorkspace(
   let releaseTab = false;
   let cancelExecution: (() => void) | undefined;
 
-  function tokenClass(token: string): string {
-    if (token.startsWith("/") || token.startsWith("(*")) return "t-comment";
-    if (token.startsWith('"') || token.startsWith("'")) return "t-string";
-    if (/^\d/.test(token)) return "t-number";
-
-    const normalized = normalizeKeyword(token);
-    if (keywords.has(normalized)) return "t-keyword";
-    if (types.has(normalized)) return "t-type";
-    if (builtins.has(normalized)) return "t-builtin";
-    if (literals.has(normalized)) return "t-number";
-    return "";
-  }
-
   function syncScroll() {
     highlight.scrollTop = source.scrollTop;
     highlight.scrollLeft = source.scrollLeft;
@@ -174,13 +187,8 @@ export function mountWorkspace(
       offset += value.length;
     }
 
-    if (text.length <= 100_000) {
-      for (const match of text.matchAll(tokens)) {
-        append(text.slice(offset, match.index));
-        append(match[0], tokenClass(match[0]));
-      }
-    }
-    append(text.slice(offset) + "\n");
+    highlightTokens(text, append);
+    append("\n");
     highlight.replaceChildren(fragment);
     syncScroll();
     updatePosition();

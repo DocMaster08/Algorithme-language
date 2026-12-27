@@ -321,7 +321,7 @@ export function prepareRoutines(
     }
     const original = await capture.files(files);
     const interpreter = new Interpreter(symbols, io, school, files);
-    await interpreter.run(program);
+    await interpreter.run(program, true);
     const { result, after } = await interpreter.invoke(sub.name, values);
     if (io.observer) {
       capture.observe(io.observer);

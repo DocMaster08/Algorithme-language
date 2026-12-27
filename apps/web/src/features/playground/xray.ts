@@ -1,0 +1,441 @@
+import { startExecution } from "../../execution/runner.js";
+import type { RunRequest, RunResult } from "../../execution/protocol.js";
+import { highlightTokens } from "../../editor/workspace.js";
+import { describeRunFailure, editorText } from "../../editor/text.js";
+import { t, journal } from "../learn/journal.js";
+import { Timeline } from "./timeline.js";
+import "./xray.css";
+
+const textNode = (name: string, text: string, css = "") => {
+  const el = document.createElement(name);
+  el.className = css;
+  el.textContent = text;
+  return el;
+};
+const icon = (path: string) =>
+  `<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+const logo = icon("M8 3H4v4M16 3h4v4M4 17v4h4M20 17v4h-4M2 12h6l2-4 4 8 2-4h6");
+const play = icon("M6 4l13 8-13 8Z");
+const pause = icon("M8 5v14M16 5v14");
+const playLabel = () => play + t("Play", "Lecture");
+const render = () => `
+<header class="xr-title">
+<div class="xr-logo">${logo}</div><h2 id="xr-title">Algo X-Ray</h2>
+<span class="xr-version"></span>
+<button class="xr-close" aria-label="${t("Close debugger", "Fermer le débogueur")}">${icon("M6 6l12 12M18 6L6 18")}</button>
+</header>
+<div class="xr-body">
+<section class="xr-program">
+<div class="xr-pane-head"><strong>${t("Program", "Programme")}</strong><span class="xr-line"></span></div>
+<div class="xr-source" tabindex="0" role="region" aria-label="${t("Program listing", "Code du programme")}"></div>
+<div class="xr-help"><span aria-hidden="true"></span>${t("Select a line number to set a breakpoint.", "Clique sur un numéro de ligne pour placer un point d’arrêt.")}</div>
+</section>
+<div class="xr-inspector">
+<section class="xr-memory">
+<div class="xr-pane-head"><h3>${t("Memory", "Mémoire")}</h3><select class="xr-scope" aria-label="${t("Call frame", "Cadre d’appel")}"></select></div>
+<div class="xr-table" tabindex="0"><table><thead><tr><th>${t("Name", "Nom")}</th><th>Type</th><th>${t("Value", "Valeur")}</th></tr></thead><tbody></tbody></table>
+<p class="xr-empty"></p><p class="xr-cut" hidden>${t("Partial view. Large values or deep frames are shortened.", "Vue partielle. Certaines valeurs ou piles d’appels ont été abrégées.")}</p></div>
+</section>
+<section class="xr-console">
+<div class="xr-pane-head"><h3>${t("Output", "Sortie")}</h3><span class="xr-input"></span></div>
+<pre tabindex="0"></pre>
+</section>
+</div>
+</div>
+<footer class="xr-controls">
+<div class="xr-fault" role="alert" hidden></div>
+<div class="xr-progress"><span class="xr-count"></span><input type="range" min="0" value="0" max="0" aria-label="${t("Recorded history", "Historique enregistré")}"><strong role="status"></strong></div>
+<div class="xr-buttons">
+<button data-act="first" title="${t("Return to start", "Retour au début")}" aria-label="${t("Return to start", "Retour au début")}">${icon("M4 5v14M19 5L8 12l11 7Z")}</button>
+<button data-act="back">${icon("M15 6l-6 6 6 6")}${t("Back", "Retour")}</button>
+<button data-act="step" class="xr-primary">${t("Step", "Pas suivant")}${icon("M9 6l6 6-6 6")}</button>
+<button data-act="play"></button>
+<select class="xr-speed" aria-label="${t("Playback speed", "Vitesse de lecture")}"><option value="1600">0.5×</option><option value="800" selected>1×</option><option value="400">2×</option><option value="200">4×</option></select>
+<button data-act="continue">${icon("M4 5l10 7-10 7ZM19 5v14")}${t("Continue", "Continuer")}</button>
+</div></footer>`;
+
+export function visualize(request: RunRequest, markRow: (row: number) => void) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "xray";
+  dialog.setAttribute("aria-labelledby", "xr-title");
+  dialog.innerHTML = render();
+  document.body.append(dialog);
+  const get = <T extends HTMLElement = HTMLElement>(s: string) =>
+    dialog.querySelector<T>(s)!;
+  const action = (key: string) =>
+    get<HTMLButtonElement>('[data-act="' + key + '"]');
+  const source = get(".xr-source"),
+    memory = get("tbody"),
+    consoleBox = get("pre"),
+    scope = get<HTMLSelectElement>(".xr-scope"),
+    range = get<HTMLInputElement>("input"),
+    speed = get<HTMLSelectElement>(".xr-speed"),
+    status = get("[role=status]"),
+    fault = get(".xr-fault");
+  const history = new Timeline();
+  let output = "",
+    mode: "step" | "play" | "continue" = "step",
+    lastLine: HTMLElement | undefined;
+  let failure = "",
+    focusedId: number | undefined,
+    timer: number | undefined;
+  let resume: (() => void) | undefined, stop: (() => void) | undefined;
+  let pending = true;
+  const rows: HTMLElement[] = [];
+  get(".xr-version").textContent = request.declarations
+    ? "V1 · Lycée"
+    : "V2 · Faculté";
+  // The source is read-only while inspecting this exact run. Use text nodes
+  // throughout so learner code, variable values and output stay literal.
+  function listing() {
+    let row: HTMLElement;
+    function start() {
+      const n = rows.length + 1;
+      row = textNode("div", "", "xr-row");
+      if (history.executable.has(n)) {
+        const toggle = document.createElement("button");
+        toggle.textContent = String(n);
+        toggle.setAttribute(
+          "aria-label",
+          t("Breakpoint on line ", "Point d’arrêt à la ligne ") + n,
+        );
+        toggle.setAttribute("aria-pressed", "false");
+        toggle.onclick = () => {
+          history.toggle(n);
+          toggle.setAttribute(
+            "aria-pressed",
+            String(history.breakpoints.has(n)),
+          );
+        };
+        row.append(toggle);
+      } else row.append(textNode("span", String(n)));
+      rows.push(row);
+      source.append(row);
+    }
+    start();
+    highlightTokens(request.source, (token, style) => {
+      token.split("\n").forEach((piece, i) => {
+        if (i) start();
+        if (piece)
+          row.append(
+            style
+              ? textNode("span", piece, style)
+              : document.createTextNode(piece),
+          );
+      });
+    });
+  }
+  function drawFrame() {
+    const m = history.current;
+    const frame = m?.frames.find((f) => f.id === Number(scope.value));
+    if (!frame) return;
+    const before = history.previousFrame(frame.id);
+    const previous = new Map(before?.cells.map((cell) => [cell.name, cell]));
+    const fragment = document.createDocumentFragment();
+    for (const cell of frame.cells) {
+      const tr = document.createElement("tr");
+      const old = previous.get(cell.name);
+      const changed =
+        before &&
+        (!old || cell.value !== old.value || cell.state !== old.state);
+      const label =
+        cell.state === "unset"
+          ? t("Unset", "Non initialisé")
+          : cell.state === "unavailable"
+            ? t("Unavailable", "Indisponible")
+            : cell.state === "released"
+              ? cell.value + t(" · released", " · libéré")
+              : cell.value;
+      const result = textNode("td", label);
+      if (cell.state !== "value") result.className = "xr-muted";
+      if (changed) {
+        tr.className = "xr-change";
+        result.prepend(textNode("span", (old?.value ?? "—") + " → ", "xr-old"));
+      }
+      tr.append(
+        textNode("th", cell.name),
+        textNode("td", (cell.byReference ? "Var " : "") + cell.type),
+        result,
+      );
+      fragment.append(tr);
+    }
+    memory.replaceChildren(fragment);
+    get(".xr-empty").hidden = !!frame.cells.length;
+    get(".xr-empty").textContent = t(
+      "No variables in this frame.",
+      "Aucune variable dans ce cadre.",
+    );
+  }
+  scope.onchange = () => {
+    get(".xr-table").scrollTop = 0;
+    focusedId = Number(scope.value);
+    drawFrame();
+  };
+
+  function controls() {
+    const busy = mode !== "step";
+    const end = history.latest && !resume && !pending;
+    const active = document.activeElement;
+    action("first").disabled = action("back").disabled =
+      history.index <= 0 || pending;
+    action("step").disabled = pending || end || busy;
+    action("play").disabled = !busy && (pending || end);
+    action("continue").disabled = busy || pending || end;
+    const playing = action("play");
+    const label = busy ? pause + t("Pause", "Pause") : playLabel();
+    if (playing.dataset.mode !== mode) {
+      playing.innerHTML = label;
+      playing.dataset.mode = mode;
+    }
+    range.disabled = history.moments.length < 2 || pending;
+    if (
+      active instanceof HTMLButtonElement &&
+      active.disabled &&
+      dialog.contains(active)
+    ) {
+      const next = [
+        action("step"),
+        action("back"),
+        action("play"),
+        get<HTMLButtonElement>(".xr-close"),
+      ].find((btn) => !btn.disabled);
+      next?.focus({ preventScroll: true });
+    }
+  }
+  function highlight(line: number) {
+    const target = rows[line - 1];
+    if (lastLine !== target) {
+      lastLine?.removeAttribute("aria-current");
+      target?.setAttribute("aria-current", "step");
+      if (target) {
+        const y = target.offsetTop;
+        if (
+          y < source.scrollTop ||
+          y + target.offsetHeight + 6 > source.scrollTop + source.clientHeight
+        )
+          source.scrollTop = Math.max(0, y - source.clientHeight / 3);
+      }
+      lastLine = target;
+    }
+    get(".xr-line").textContent = t("Line ", "Ligne ") + line;
+  }
+  function draw() {
+    const m = history.current;
+    controls();
+    if (m) {
+      highlight(m.line);
+      scope.replaceChildren(
+        ...m.frames.map(
+          (f, i) => new Option(m.depth - i + " · " + f.name, String(f.id)),
+        ),
+      );
+      if (focusedId !== undefined && m.frames.some((f) => f.id === focusedId))
+        scope.value = String(focusedId);
+      else focusedId = undefined;
+      drawFrame();
+      get(".xr-cut").hidden = !m.truncated;
+      range.max = String(history.moments.length - 1);
+      range.value = String(history.index);
+      get(".xr-count").textContent =
+        t("Step ", "Étape ") +
+        (history.index + 1) +
+        " / " +
+        history.moments.length;
+      range.setAttribute(
+        "aria-valuetext",
+        get(".xr-count").textContent! + " · " + get(".xr-line").textContent,
+      );
+      get(".xr-input").textContent =
+        t("Inputs read", "Entrées lues") + " · " + m.inputs;
+      const shown = output.slice(0, m.outputEnd);
+      consoleBox.textContent = shown || t("No output yet", "Aucune sortie");
+      consoleBox.classList.toggle("xr-muted", !shown);
+      consoleBox.scrollTop = consoleBox.scrollHeight;
+    } else {
+      get(".xr-count").textContent = "—";
+      scope.hidden = true;
+    }
+    if (m) scope.hidden = false;
+    fault.hidden = !(failure && history.latest);
+    fault.textContent = fault.hidden ? "" : failure;
+    const description = !fault.hidden
+      ? t("Stopped", "Arrêt")
+      : !m
+        ? t("Preparing…", "Préparation…")
+        : m.phase === "complete"
+          ? t("Finished", "Terminé")
+          : m.phase === "return"
+            ? t("Return", "Retour")
+            : history.atBreakpoint
+              ? t("Breakpoint", "Point d’arrêt")
+              : t("Next", "Suite");
+    status.title = status.textContent =
+      description +
+      (m?.result !== undefined
+        ? " → " + m.result
+        : m && m.phase === "before"
+          ? " · " + t("line ", "ligne ") + m.line
+          : "");
+  }
+  function pauseRun() {
+    clearTimeout(timer);
+    mode = "step";
+  }
+  function schedule() {
+    if (mode === "step" || pending) return;
+    // Even Continue yields to the browser between steps, so Pause and
+    // Escape stay responsive on long loops or a replay of saved points.
+    timer = window.setTimeout(
+      advance,
+      mode === "continue" ? 0 : Number(speed.value),
+    );
+  }
+  function arrived() {
+    if (
+      history.atBreakpoint ||
+      history.current?.phase === "complete" ||
+      (history.latest && failure)
+    )
+      pauseRun();
+    if (mode !== "continue" || history.index % 30 === 0) draw();
+    schedule();
+  }
+  function advance() {
+    if (pending) return;
+    if (!history.latest) {
+      history.seek(history.index + 1);
+      arrived();
+    } else if (resume) {
+      pending = true;
+      const step = resume;
+      resume = undefined;
+      step();
+    } else {
+      pauseRun();
+      draw();
+    }
+  }
+  function seek(index: number) {
+    if (pending) return;
+    pauseRun();
+    history.seek(index);
+    draw();
+  }
+  function playRun(next: "play" | "continue") {
+    if (mode !== "step") {
+      pauseRun();
+      draw();
+      return;
+    }
+    mode = next;
+    controls();
+    advance();
+  }
+  action("back").onclick = () => seek(history.index - 1);
+  action("first").onclick = () => seek(0);
+  action("step").onclick = advance;
+  action("play").onclick = () => playRun("play");
+  action("continue").title = t(
+    "Run to the next breakpoint or the end",
+    "Aller au prochain point d’arrêt ou à la fin",
+  );
+  action("continue").onclick = () => playRun("continue");
+  speed.onchange = () => {
+    clearTimeout(timer);
+    schedule();
+  };
+  range.oninput = () => seek(range.valueAsNumber);
+  dialog.onkeydown = (event) => {
+    if (
+      event.target instanceof HTMLInputElement ||
+      event.target instanceof HTMLSelectElement ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.target === source
+    )
+      return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    action(event.key === "ArrowLeft" ? "back" : "step").click();
+  };
+  const close = get<HTMLButtonElement>(".xr-close");
+  close.onclick = () => dialog.close();
+  const dispose = () => {
+    pauseRun();
+    stop?.();
+    dialog.remove();
+    window.removeEventListener("pagehide", dispose);
+  };
+  dialog.onclose = dispose;
+  window.addEventListener("pagehide", dispose);
+  dialog.showModal();
+  draw();
+  function finish(result: RunResult) {
+    pending = false;
+    resume = undefined;
+    pauseRun();
+    if (result.kind !== "done") {
+      failure = describeRunFailure(result, journal.language);
+      if (result.kind === "diagnostic" && result.row !== undefined)
+        markRow(result.row);
+      if (!history.current) {
+        if (!rows.length && sourceAllowed) listing();
+        if (result.kind === "diagnostic" && result.row === undefined)
+          highlight(result.diagnostic.span.start.line);
+        get(".xr-empty").textContent = t(
+          "Close X-Ray to edit your program.",
+          "Ferme X-Ray pour modifier ton programme.",
+        );
+      }
+    }
+    draw();
+  }
+  const sourceAllowed =
+    request.source.length <= 100_000 &&
+    request.source.split("\n").length <= 3000;
+  if (!sourceAllowed) {
+    finish({
+      kind: "error",
+      message: t(
+        "X-Ray supports up to 3,000 lines and 100,000 characters.",
+        "X-Ray accepte jusqu’à 3 000 lignes et 100 000 caractères.",
+      ),
+    });
+    return;
+  }
+  try {
+    stop = startExecution(request, {
+      onOutput: (chunk) => {
+        output += chunk;
+      },
+      onStep(point, next) {
+        pending = false;
+        if (!history.add(point, output.length)) {
+          stop?.();
+          finish({
+            kind: "error",
+            message: t(
+              "Recording limit reached. Rewind to inspect the recorded steps or try a smaller input.",
+              "Limite d’enregistrement atteinte. Reviens sur les étapes enregistrées ou essaie une entrée plus petite.",
+            ),
+          });
+          return;
+        }
+        if (history.index === 0) listing();
+        if (point.phase !== "complete") resume = next;
+        arrived();
+      },
+      onFinish: finish,
+    });
+  } catch {
+    finish({
+      kind: "error",
+      message: editorText[journal.language].workerError,
+    });
+  }
+}
+export function labelVisualizer(button: HTMLButtonElement) {
+  button.innerHTML = logo + "<span>" + t("Visualize", "Visualiser") + "</span>";
+  button.title = t("Open Algo X-Ray", "Ouvrir Algo X-Ray");
+}

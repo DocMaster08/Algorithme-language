@@ -18,6 +18,7 @@ import { mountNavigation } from "../learn/navigation.js";
 import { journal, t, local } from "../learn/journal.js";
 import { user } from "../../account/client.js";
 import "./playground.css";
+import { labelVisualizer, visualize } from "./xray.js";
 import { createLab } from "./lab.js";
 import { routineExamples } from "./examples.js";
 
@@ -146,6 +147,16 @@ const workspace = mountWorkspace(
 );
 
 const lab = createLab(workspace, (i) => tables?.mark(i));
+const debugButton = document.querySelector<HTMLButtonElement>("#visualize")!;
+debugButton.onclick = () => {
+  if (document.querySelector("dialog[open]")) return;
+  const draft = workspace.getDraft();
+  const request = routines ? lab.prepare(draft, debugButton) : draft;
+  if (!request) return;
+  workspace.stop();
+  tables?.mark();
+  visualize(request, (row) => tables?.mark(row));
+};
 function load(
   program: { filename: string; source: string; input: string; target?: string },
   restore?: View,
@@ -337,6 +348,7 @@ function rememberDraft() {
 }
 
 function translate() {
+  labelVisualizer(debugButton);
   const fr = journal.language === "fr";
   document.querySelector("h1")!.textContent = t("Playground", "Bac à sable");
   document.title = t("Playground", "Bac à sable") + " · Algorithme";
