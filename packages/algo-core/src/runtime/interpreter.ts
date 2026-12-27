@@ -112,10 +112,11 @@ export class Interpreter {
   constructor(
     private readonly symbols: SymbolTable,
     private readonly io: InterpreterIO,
-    private readonly school = false,
+    private readonly school: boolean,
+    source: string,
     private readonly files = new Files(),
   ) {
-    if (io.debug) this.debug = new DebugRecorder(symbols, io.debug);
+    if (io.debug) this.debug = new DebugRecorder(symbols, io.debug, source);
   }
   private get stringBase() {
     return this.school ? 0n : 1n;
@@ -222,7 +223,9 @@ export class Interpreter {
           this.school &&
           target.normalizedName === frame.functionName
         ) {
-          return { value: await this.evaluate(statement.value, frame) };
+          const value = await this.evaluate(statement.value, frame);
+          this.debug?.visual?.returned(value);
+          return { value };
         }
         const location = await this.locate(target, frame);
         const value = storeValue(
@@ -230,7 +233,11 @@ export class Interpreter {
           location.type,
           statement.value.span,
         );
+        const old = this.debug?.visual
+          ? await this.debug.visual.previous(location, target.span)
+          : "—";
         await location.write(value, target.span);
+        this.debug?.visual?.assign(target, statement.value, old, value);
         this.io.observer?.write(location, value, "assignment");
         return;
       }
@@ -255,7 +262,9 @@ export class Interpreter {
           }
           parts.push(formatOutput(value, argument.span));
         }
-        this.io.writeLine(parts.join(" "));
+        const line = parts.join(" ");
+        this.io.writeLine(line);
+        this.debug?.visual?.output(parts, line);
         this.io.observer?.output();
         return;
       }
@@ -272,7 +281,11 @@ export class Interpreter {
             return;
           }
           const item = await readInput(this.io, location.type, target.span);
+          const old = this.debug?.visual
+            ? await this.debug.visual.previous(location, target.span)
+            : "—";
           await location.write(item, target.span);
+          this.debug?.visual?.input(target, old, item);
           this.io.observer?.write(location, item, "input");
         }
         return;
@@ -320,38 +333,73 @@ export class Interpreter {
       case "CallStatement":
         await this.call(statement.call, frame);
         return;
-      case "ReturnStatement":
-        return {
-          value:
-            statement.value === null
-              ? undefined
-              : await this.evaluate(statement.value, frame),
-        };
+      case "ReturnStatement": {
+        const value =
+          statement.value === null
+            ? undefined
+            : await this.evaluate(statement.value, frame);
+        if (value !== undefined) this.debug?.visual?.returned(value);
+        return { value };
+      }
       case "IfStatement":
         for (const branch of statement.branches) {
           if (this.debug && branch !== statement.branches[0])
             await this.debug.capture(branch.condition.span);
-          if (await this.evaluate(branch.condition, frame)) {
+          const answer = (await this.evaluate(
+            branch.condition,
+            frame,
+          )) as boolean;
+          this.debug?.visual?.branch(
+            branch.condition,
+            answer,
+            branch !== statement.branches.at(-1)
+              ? "elseif"
+              : statement.elseBranch
+                ? "else"
+                : "end",
+          );
+          if (answer) {
             return this.executeBlock(branch.body, frame);
           }
         }
         return this.executeBlock(statement.elseBranch ?? [], frame);
-      case "WhileStatement":
-        while (await this.evaluate(statement.condition, frame)) {
+      case "WhileStatement": {
+        const visual = this.debug?.visual;
+        let completed = 0;
+        while (true) {
+          const answer = (await this.evaluate(
+            statement.condition,
+            frame,
+          )) as boolean;
+          visual?.testLoop(statement.condition, answer, completed, "while");
+          if (!answer) return;
           this.io.observer?.iteration();
           const result = await this.executeBlock(statement.body, frame);
           if (result !== undefined) return result;
+          completed++;
+          visual?.popLoop();
           if (this.debug) await this.debug.capture(statement.span);
         }
-        return;
-      case "RepeatStatement":
-        do {
+      }
+      case "RepeatStatement": {
+        const visual = this.debug?.visual;
+        let completed = 0;
+        visual?.beginRepeat();
+        while (true) {
           this.io.observer?.iteration();
           const result = await this.executeBlock(statement.body, frame);
           if (result !== undefined) return result;
+          completed++;
+          visual?.popLoop();
           if (this.debug) await this.debug.capture(statement.condition.span);
-        } while (!(await this.evaluate(statement.condition, frame)));
-        return;
+          const answer = (await this.evaluate(
+            statement.condition,
+            frame,
+          )) as boolean;
+          visual?.testLoop(statement.condition, answer, completed, "until");
+          if (answer) return;
+        }
+      }
       case "ForStatement": {
         const ordinal = (value: Value) =>
           typeof value === "string"
@@ -359,7 +407,8 @@ export class Interpreter {
             : (value as bigint);
         const first = await this.evaluate(statement.start, frame);
         const start = ordinal(first);
-        const end = ordinal(await this.evaluate(statement.end, frame));
+        const last = await this.evaluate(statement.end, frame);
+        const end = ordinal(last);
         const step =
           statement.step === null
             ? 1n
@@ -372,11 +421,10 @@ export class Interpreter {
         }
         const key = statement.normalizedVariableName;
         const variable = frame.locals.get(key) ?? this.globals.get(key)!;
-        for (
-          let index = start;
-          step > 0n ? index <= end : index >= end;
-          index += step
-        ) {
+        let index = start,
+          iteration = 0;
+        const visual = this.debug?.visual;
+        for (; step > 0n ? index <= end : index >= end; index += step) {
           if (typeof first === "string" && index >= 0xd800n && index <= 0xdfffn)
             continue;
           await variable.write(
@@ -387,14 +435,34 @@ export class Interpreter {
           );
           this.io.observer?.iteration();
           this.io.observer?.write(variable, index, "counter");
+          visual?.counted(
+            statement.variableName,
+            first,
+            last,
+            step,
+            index,
+            ++iteration,
+            true,
+          );
           const result = await this.executeBlock(statement.body, frame);
           if (result !== undefined) return result;
+          visual?.popLoop();
           if (this.debug) await this.debug.capture(statement.span);
         }
+        visual?.counted(
+          statement.variableName,
+          first,
+          last,
+          step,
+          index,
+          iteration,
+          false,
+        );
         return;
       }
       case "SelonStatement": {
         const selector = await this.evaluate(statement.expression, frame);
+        let checks = 0;
         for (const branch of statement.cases) {
           for (const label of branch.labels) {
             const start = await this.evaluate(label.start, frame);
@@ -407,9 +475,26 @@ export class Interpreter {
                     await this.evaluate(label.end, frame),
                     label.span,
                   ) <= 0;
-            if (matches) return this.executeBlock(branch.body, frame);
+            checks++;
+            if (matches) {
+              this.debug?.visual?.select(
+                statement.expression,
+                selector,
+                label,
+                checks,
+                !!statement.elseBranch,
+              );
+              return this.executeBlock(branch.body, frame);
+            }
           }
         }
+        this.debug?.visual?.select(
+          statement.expression,
+          selector,
+          undefined,
+          checks,
+          !!statement.elseBranch,
+        );
         return this.executeBlock(statement.elseBranch ?? [], frame);
       }
     }
@@ -436,24 +521,39 @@ export class Interpreter {
         this.io.observer?.read(location);
         return readValue(location, expression.span);
       }
-      case "CallExpression":
-        return (await this.call(expression, frame))!;
+      case "CallExpression": {
+        const value = (await this.call(expression, frame))!;
+        this.debug?.visual?.call(expression, value);
+        return value;
+      }
       case "UnaryExpression": {
         const operand = await this.evaluate(expression.operand, frame);
-        return expression.operator === "NON"
-          ? !operand
-          : negate(operand, expression.span);
+        const value =
+          expression.operator === "NON"
+            ? !operand
+            : negate(operand, expression.span);
+        this.debug?.visual?.unary(expression, operand, value);
+        return value;
       }
       case "BinaryExpression": {
         const left = await this.evaluate(expression.left, frame);
-        if (expression.operator === "ET" && left === false) return false;
-        if (expression.operator === "OU" && left === true) return true;
+        if (
+          (expression.operator === "ET" && left === false) ||
+          (expression.operator === "OU" && left === true)
+        ) {
+          this.debug?.visual?.binary(expression, left, undefined, left);
+          return left;
+        }
         const right = await this.evaluate(expression.right, frame);
         this.io.observer?.binary(expression.operator, left, right);
-        if (expression.operator === "XOR") return left !== right;
-        if (expression.operator === "ET" || expression.operator === "OU")
-          return right;
-        return applyBinary(expression.operator, left, right, expression.span);
+        const value =
+          expression.operator === "XOR"
+            ? left !== right
+            : expression.operator === "ET" || expression.operator === "OU"
+              ? right
+              : applyBinary(expression.operator, left, right, expression.span);
+        this.debug?.visual?.binary(expression, left, right, value);
+        return value;
       }
     }
   }

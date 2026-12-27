@@ -7,6 +7,7 @@ import type {
 import type { SourceSpan } from "../frontend/token.js";
 import type { SymbolTable } from "../semantics/symbols/symbol-table.js";
 import { typeName, type AlgoType } from "../semantics/types.js";
+import { VisualTrace, type Explanation } from "./visuals.js";
 import type { Location, Value, PointerValue } from "./values.js";
 
 export interface MemoryCell {
@@ -22,6 +23,7 @@ export interface DebugFrame {
   readonly cells: readonly MemoryCell[];
 }
 export interface DebugSnapshot {
+  readonly explanation?: Explanation;
   readonly phase: "before" | "return" | "complete";
   readonly span: SourceSpan;
   /** Populated once, for setting breakpoints even in paths not visited yet. */
@@ -34,6 +36,7 @@ export interface DebugSnapshot {
 export type DebugHook = (snapshot: DebugSnapshot) => Promise<void>;
 
 interface Scope {
+  visual: VisualTrace;
   id: number;
   name: string;
   scopeName: string;
@@ -86,6 +89,7 @@ export class DebugRecorder {
   constructor(
     private readonly symbols: SymbolTable,
     private readonly hook: DebugHook,
+    private readonly source: string,
   ) {}
   start(program: Program) {
     this.stops = stopPoints(program);
@@ -96,6 +100,7 @@ export class DebugRecorder {
   ) {
     this.stack.push({
       ...scope,
+      visual: new VisualTrace(this.source, (v) => this.format(v)),
       name: declaration.name.name,
       id: ++this.sequence,
     });
@@ -107,6 +112,24 @@ export class DebugRecorder {
       value,
     );
     this.stack.pop();
+  }
+  get visual() {
+    return this.stack.at(-1)?.visual;
+  }
+  private format(
+    v: Value | undefined,
+    short: (s: string) => string = (s) => s,
+  ): string {
+    if (v === undefined) return "—";
+    if (v === null) return "Nil";
+    if (typeof v === "string") return JSON.stringify(short(v));
+    if (typeof v === "boolean") return v ? "Vrai" : "Faux";
+    if (typeof v !== "object") return short(String(v));
+    if (v.kind === "file")
+      return v.stream ? v.stream.mode + " · " + v.stream.cursor : "—";
+    if (v.kind === "composite") return "{" + v.entries.size + "}";
+    if (!this.addresses.has(v)) this.addresses.set(v, ++this.address);
+    return "@" + this.addresses.get(v);
   }
   async capture(
     span: SourceSpan,
@@ -122,18 +145,7 @@ export class DebugRecorder {
       truncated = true;
       return s.slice(0, limit) + "…";
     };
-    const repr = (v: Value | undefined): string => {
-      if (v === undefined) return "—";
-      if (v === null) return "Nil";
-      if (typeof v === "string") return JSON.stringify(short(v));
-      if (typeof v === "boolean") return v ? "Vrai" : "Faux";
-      if (typeof v !== "object") return short(String(v));
-      if (v.kind === "file")
-        return v.stream ? v.stream.mode + " · " + v.stream.cursor : "—";
-      if (v.kind === "composite") return "{" + v.entries.size + "}";
-      if (!this.addresses.has(v)) this.addresses.set(v, ++this.address);
-      return "@" + this.addresses.get(v);
-    };
+    const repr = (v: Value | undefined) => this.format(v, short);
     // Keep the active frame first. Expand only populated members and visit each
     // heap address once per frame, including when aliases form a cycle.
     for (const frame of this.stack.slice(-16).reverse()) {
@@ -233,7 +245,9 @@ export class DebugRecorder {
       }
     }
     const result = returned === undefined ? undefined : repr(returned);
+    const explanation = this.visual?.checkpoint(span);
     await this.hook({
+      ...(explanation ? { explanation } : {}),
       phase,
       span: copySpan(span),
       frames,

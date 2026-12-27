@@ -31,6 +31,12 @@ export type {
   DebugSnapshot,
   MemoryCell,
 } from "./runtime/debug.js";
+export type {
+  Explanation,
+  Transfer,
+  Operation,
+  Calculation,
+} from "./runtime/visuals.js";
 export type { InterpreterIO } from "./runtime/io.js";
 
 export interface Diagnostic {
@@ -120,7 +126,7 @@ export function compile(
     return {
       program: {
         [execute]: (io) =>
-          new Interpreter(symbols, io, edition === "school").run(ast),
+          new Interpreter(symbols, io, edition === "school", source).run(ast),
       },
       tokenCount: tokens.length - 1,
     };
@@ -261,7 +267,7 @@ export function compileRoutines(
     ).parseProgram(true);
     const program = linkRoutines(own, libraries, school);
     const symbols = new SemanticAnalyzer().analyze(program, school);
-    const library = prepareRoutines(program, symbols, school);
+    const library = prepareRoutines(program, symbols, school, source);
     return {
       signatures: library.signatures,
       sampleOutput: library.sampleOutput,
