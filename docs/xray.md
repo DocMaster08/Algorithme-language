@@ -32,6 +32,22 @@ Use **Expand explanation** for longer calculations. On narrow screens, switch be
 
 The panel explains completed operations. When an instruction fails, the diagnostic refers to the failure and any visible diagram still describes the earlier successful step. Instructions without a dedicated diagram use the standard stepping view. For large instructions, the panel keeps up to 12 calculation rows including the last result, 12 input targets or output values, and five enclosing loops. A notice marks abbreviated explanations.
 
+## Inspecting arrays, matrices and records
+
+When the selected call frame contains a structure, the diagram appears below the program. Choose **Structures** to give the diagram the full code pane. Choose **Code** to return. On a phone, use the same button to switch between code and the diagram. The explanation and playback controls remain available.
+
+**Auto** follows the structure used by the instruction, giving priority to a write. Choose a name in the selector to keep inspecting that structure while it is available in the current call. Select an individual cell to see its address and value. Activate a nested value marked ↗ to open it, then choose the parent in the selector to return.
+
+The caption identifies reads, writes, and operations that do both. A blue cell was read. Gold marks a write or a changed value. An arrow shows the previous and current values when both are known and different. A write can leave a value unchanged. A dash marks an unset value and a question mark means the recorder lacks enough information.
+
+### Three experiments
+
+1. **X-Ray · Swap two cells** reads five integers. Set a breakpoint on `T[4] ← temp`. Compare the blue source `T[4]` and the gold destination `T[0]`. They both hold 9 at this point. Step once to see the saved 7 move into the last cell, then rewind.
+2. **X-Ray · Matrix diagonal** fills a three-by-three matrix. Stop at `somme ← somme + M[i,i]` and step once. The highlighted row and column intersect at the value just read. Repeat for the next two rows. The sum is 1 + 5 + 9 = 15.
+3. **X-Ray · Student records** copies the first student's record. Continue to the end, choose `T`, then open the first student. Compare `T[0].Note` with `copie.Note`. The original is 14 and the copy is 15.
+
+The diagram uses the actual declared or allocated bounds. A page contains up to 12 array elements or six rows by eight columns. Page buttons move through indices, rows and columns without executing code. The next step follows the active cell again. For large structures, paging only shows values saved in the selected snapshot. The recorder limits access tracking to 128 operations per step and field descriptions to 64 per record and 256 per snapshot.
+
 ## Reading the display
 
 - A step corresponds to an instruction, condition check, return or completion. A loop can revisit its header. A `Répéter` loop revisits its `Jusqu’à` test. Declaration lines and comments are skipped.
@@ -42,7 +58,7 @@ The panel explains completed operations. When an instruction fails, the diagnost
 
 ## Keyboard and limits
 
-Use **Tab** to reach the numbered breakpoint buttons, frame selector, history and playback controls. Activate buttons with **Space** or **Enter**. On a button, use **←** and **→** for back and step. On the slider, use the arrows or **Home** and **End** to move through recorded history. **Esc** closes X-Ray and stops the worker.
+Use **Tab** to reach the numbered breakpoint buttons, frame selector, history and playback controls. Activate buttons with **Space** or **Enter**. Inside a structure, use the arrow keys to inspect cells and **Home** or **End** to reach the first or last visible cell. On playback buttons, use **←** and **→** for back and step. On the slider, use the arrows or **Home** and **End** to move through recorded history. **Esc** closes X-Ray and stops the worker.
 
 History stays in memory for the open dialog. Recording stops at 2,500 snapshots or 8 million serialized snapshot characters, whichever comes first. Earlier steps remain available. Each snapshot shows up to 16 innermost frames and 128 memory entries in total. Deep members and long values may be abbreviated. A partial-view notice flags these limits. Use a smaller input to inspect more detail.
 

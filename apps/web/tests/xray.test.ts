@@ -5,6 +5,17 @@ import {
   splitDeclarations,
   type DebugSnapshot,
 } from "@algo/core";
+import {
+  fields,
+  matrix,
+  axis,
+  focusKey,
+  follow,
+  slot,
+  structures,
+  vector,
+} from "../src/features/playground/structure-model.js";
+import { structureExamples } from "../src/features/playground/structure-examples.js";
 import { scoreExample } from "../src/features/playground/score-example.js";
 import { explain } from "../src/features/playground/explain.js";
 import { Timeline, MAX_POINTS } from "../src/features/playground/timeline.js";
@@ -253,6 +264,11 @@ Fin`,
   expect(history.current!.frames[0]!.cells.length).toBeLessThanOrEqual(128);
   expect(cell(history.current!, "T[1]")?.value).toBe("42");
   expect(cell(history.current!, "i")).toBeDefined();
+  const partial = structures(history.current!.frames[0]!)[0]!;
+  expect(slot(partial, "139").value).toBe("?");
+  const tail = structures(history.moments.at(-3)!.frames[0]!)[0]!;
+  expect(slot(tail, "140")).toMatchObject({ value: "140", access: "write" });
+  expect(vector(tail)!.indices.values).toContain("140");
   history.seek(2);
   expect(cell(history.current!, "T[1]")?.value).toBe("1");
   history.seek(-1);
@@ -815,4 +831,389 @@ Fin`,
     kind: "assign",
     change: { after: "0" },
   });
+});
+
+it.each([true, false])(
+  "shows array bounds, resolved accesses and same-value writes (school %s)",
+  async (school) => {
+    const { history, last } = await record({
+      source: `Algorithme Test
+Type
+ Tab = Tableau [0..4] de Entier
+Var
+ T : Tab
+ i : Entier
+Début
+ i ← 1
+ Lire(T[i+1])
+ T[i] ← T[i+1]
+ T[i] ← T[i] + 0
+ Écrire(T[1])
+Fin`,
+      input: "7",
+      ...(school ? { declarations: [] } : {}),
+    });
+    expect(last).toMatchObject({ kind: "done" });
+    const at = (i: number) =>
+      structures(
+        history.moments[i]!.frames[0]!,
+        history.moments[i - 1]?.frames[0],
+      )[0]!;
+    expect(vector(at(0))!.cells.map((c) => c.value)).toEqual([
+      "—",
+      "—",
+      "—",
+      "—",
+      "—",
+    ]);
+    expect(slot(at(2), "2")).toMatchObject({
+      value: "7",
+      old: "—",
+      access: "write",
+      changed: true,
+    });
+    expect(focusKey(at(3))).toBe("1");
+    expect(slot(at(3), "2").access).toBe("read");
+    expect(slot(at(4), "1")).toMatchObject({ access: "both", changed: false });
+    expect(slot(at(5), "1").access).toBe("read");
+    history.seek(2);
+    expect(slot(at(2), "1").value).toBe("—");
+  },
+);
+it("keeps sparse and nonzero index windows bounded and exact", () => {
+  const page = axis(["-7", "9007199254740999"], 12, "9007199254740997");
+  expect(page.values).toContain("9007199254740997");
+  expect(page.values.length).toBeLessThanOrEqual(12);
+  expect(axis(["-7", "19"], 12).values[0]).toBe("-7");
+  expect(axis(["1", "0"], 12).values).toEqual([]);
+});
+it("shows a write through a Var alias on the caller array", async () => {
+  const { history, last } = await record({
+    input: "",
+    source: `Algorithme Test
+Types Tab : Tableau[4..6] de Entier
+Var T : Tab
+Procédure Fixer(Var x : Entier)
+Début
+ x ← 17
+Fin
+Début
+ Fixer(T[5])
+Fin`,
+  });
+  expect(last).toMatchObject({ kind: "done" });
+  const pos = history.moments.findIndex((p) => p.phase === "return");
+  const caller = structures(
+    history.moments[pos]!.frames[1]!,
+    history.moments[pos - 1]!.frames[1],
+  )[0]!;
+  expect(vector(caller)!.indices.values).toEqual(["4", "5", "6"]);
+  expect(slot(caller, "5")).toMatchObject({
+    access: "write",
+    value: "17",
+    changed: true,
+  });
+});
+
+it.each([true, false])(
+  "maps rectangular rows and columns without transposing indices (school %s)",
+  async (school) => {
+    const start = school ? 0 : 2,
+      left = school ? 0 : 5;
+    const type = school
+      ? "Tableau de 2 lignes et 3 colonnes d’entiers"
+      : "Tableau[2..3,5..7] de Entier";
+    const split = splitDeclarations(`Algorithme Test
+Var
+ M : ${type}
+ i,j : Entier
+Début
+ i ← ${start}
+ j ← ${left}
+ M[i+1,j] ← 9
+ M[i,j+2] ← M[i+1,j] + 2
+ Écrire(M[i,j+2])
+Fin`);
+    const source = school
+      ? split.source
+      : `Algorithme Test
+Var
+ M : ${type}
+ i,j : Entier
+` + split.source.slice(split.source.indexOf("Début"));
+    const { history, last, output } = await record({
+      source,
+      input: "",
+      ...(school ? { declarations: split.rows } : {}),
+    });
+    expect(last).toMatchObject({ kind: "done" });
+    expect(output).toBe("11\n");
+    const selected = structures(
+      history.moments[4]!.frames[0]!,
+      history.moments[3]!.frames[0]!,
+    )[0]!;
+    const grid = matrix(selected)!;
+    expect(grid.rows.values).toEqual([String(start), String(start + 1)]);
+    expect(grid.columns.values).toEqual([
+      String(left),
+      String(left + 1),
+      String(left + 2),
+    ]);
+    expect(grid.cells.map((line) => line.map((c) => c.value))).toEqual([
+      ["—", "—", "11"],
+      ["9", "—", "—"],
+    ]);
+    expect(grid.cells[0]![2]).toMatchObject({ access: "write", changed: true });
+    expect(grid.cells[1]![0]).toMatchObject({ access: "read", changed: false });
+    expect(focusKey(selected)).toBe(start + "," + (left + 2));
+  },
+);
+it("pages each matrix axis independently and follows writes far from the origin", async () => {
+  const { history, last } = await record({
+    input: "",
+    source: `Algorithme Test
+Var M : Tableau[1..60,1..90] de Entier
+Début
+ M[59,89] ← 3
+Fin`,
+  });
+  expect(last).toMatchObject({ kind: "done" });
+  const m = structures(history.current!.frames[0]!)[0]!;
+  const auto = matrix(m)!;
+  expect(auto.rows.values).toContain("59");
+  expect(auto.columns.values).toContain("89");
+  expect(auto.cells.flat().find((c) => c.key === "59,89")!.value).toBe("3");
+  const moved = matrix(m, 0n, 0n)!;
+  expect(moved.cells.flat()).toHaveLength(48);
+  expect(moved.cells[0]![0]!.key).toBe("1,1");
+  expect(matrix(m, 0n)!.columns.current).toBe(auto.columns.current);
+});
+
+it.each([true, false])(
+  "renders all declared fields, follows copies and preserves older records (school %s)",
+  async (school) => {
+    const source = `Algorithme Test
+Type
+ Produit = Enregistrement
+  Nom : Chaine
+  Stock : Entier
+ Fin Enregistrement
+Var
+ p,q : Produit
+Début
+ p.Stock ← 4
+ p.Nom ← "Cahier"
+ q ← p
+ q.Stock ← q.Stock - 1
+ Écrire(p.Stock,q.Stock)
+Fin`;
+    const split = splitDeclarations(source);
+    const { history, last, output } = await record({
+      input: "",
+      ...(school
+        ? { source: split.source, declarations: split.rows }
+        : { source }),
+    });
+    expect(last).toMatchObject({ kind: "done" });
+    expect(output).toBe("4 3\n");
+    const at = (i: number) =>
+      structures(
+        history.moments[i]!.frames[0]!,
+        history.moments[i - 1]?.frames[0],
+      );
+    expect(fields(at(0)[0]!).map((v) => [v.name, v.item.value])).toEqual([
+      ["Nom", "—"],
+      ["Stock", "—"],
+    ]);
+    expect(fields(at(1)[0]!)[1]!.item).toMatchObject({
+      value: "4",
+      access: "write",
+    });
+    expect(follow(at(3))!.root.name).toBe("q");
+    expect(follow(at(3), "p")!.root.access).toBe("read");
+    expect(fields(follow(at(4))!)[1]!.item).toMatchObject({
+      value: "3",
+      old: "4",
+      changed: true,
+      access: "both",
+    });
+    expect(fields(at(4)[0]!)[1]!.item.value).toBe("4");
+    history.seek(3);
+    expect(fields(at(3)[1]!)[1]!.item.value).toBe("4");
+  },
+);
+it("navigates arrays of records with a nested array and follows the innermost write", async () => {
+  const { last, history } = await record({
+    source: `Algorithme Test
+Types
+ Notes = Tableau[1..2] de Entier
+ Eleve = Structure
+  Nom: Chaine
+  Resultats: Notes
+ Fin Structure
+ Classe = Tableau[1..3] de Eleve
+Var C : Classe
+Début
+ C[2].Nom ← "Nour"
+ C[2].Resultats[1] ← 15
+ Écrire(C[2].Nom,C[2].Resultats[1])
+Fin`,
+    input: "",
+  });
+  expect(last).toMatchObject({ kind: "done" });
+  const items = structures(history.moments[2]!.frames[0]!);
+  expect(items.map((s) => s.root.name)).toEqual([
+    "C",
+    "C[2]",
+    "C[2].Resultats",
+  ]);
+  expect(follow(items)?.root.name).toBe("C[2].Resultats");
+  expect(slot(items[0]!, "2").cell).toBe(items[1]!.root);
+  expect(fields(items[1]!)[1]!.item.cell).toBe(items[2]!.root);
+  expect(slot(items[2]!, "1")).toMatchObject({ value: "15", access: "write" });
+});
+
+it.each(["swap", "grid", "report"] as const)(
+  "runs the %s example with matching diagrams in both editions",
+  async (key) => {
+    const { source, input } = structureExamples[key];
+    const v1 = splitDeclarations(source);
+    expect(v1.rows.length).toBeGreaterThan(0);
+    const expected = { swap: "9 7\n", grid: "15\n", report: "14 15\n" };
+    for (const request of [
+      { source: v1.source, declarations: v1.rows, input },
+      { source, input },
+    ]) {
+      const { history, last, output } = await record(request);
+      expect(last).toMatchObject({ kind: "done" });
+      expect(output).toBe(expected[key]);
+      const frames = history.moments.map((p, i) =>
+        structures(p.frames[0]!, history.moments[i - 1]?.frames[0]),
+      );
+      if (key === "grid") {
+        const grid = matrix(frames.at(-1)![0]!)!;
+        expect(
+          grid.cells
+            .flat()
+            .map((c) => c.value)
+            .join(""),
+        ).toBe("123456789");
+        expect(
+          frames
+            .filter((f) => f[0]!.root.access === "read")
+            .map((f) => focusKey(f[0]!)),
+        ).toEqual(["0,0", "1,1", "2,2"]);
+      } else if (key === "swap") {
+        const swap = frames.find((f) => f[0]!.root.access === "both")![0]!;
+        expect(slot(swap, "0")).toMatchObject({
+          old: "7",
+          value: "9",
+          access: "write",
+        });
+        expect(slot(swap, "4").access).toBe("read");
+      } else {
+        const final = frames.at(-1)!;
+        expect(fields(follow(final, "T[0]")!)[1]!.item.value).toBe("14");
+        expect(fields(follow(final, "copie")!)[1]!.item.value).toBe("15");
+      }
+    }
+  },
+);
+
+it("preserves dynamic allocation bounds and only records real reads", async () => {
+  const { history, last, output } = await record({
+    input: "",
+    source: `Algorithme Test
+Var p : ^Tableau de Entier
+Début
+ Allouer(p, 5)
+ p^[4] ← 7
+ Écrire(Vrai OU p^[3] = 1)
+ Écrire(p^[4])
+ Libérer(p)
+Fin`,
+  });
+  expect(last).toMatchObject({ kind: "done" });
+  expect(output).toBe("Vrai\n7\n");
+  const views = history.moments.map((m) => structures(m.frames[0]!));
+  expect(views[0]).toHaveLength(0);
+  expect(vector(views[1]![0]!)!.indices.values).toEqual([
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+  ]);
+  expect(slot(views[2]![0]!, "4").access).toBe("write");
+  expect(focusKey(views[3]![0]!)).toBeUndefined();
+  expect(slot(views[4]![0]!, "4").access).toBe("read");
+  expect(views[5]).toHaveLength(0);
+});
+it.each(["swap", "grid", "report"] as const)(
+  "keeps grading and output unchanged while inspecting %s",
+  async (key) => {
+    const request = { ...structureExamples[key], trace: true } as const;
+    const normal = await record(request, false),
+      debugged = await record(request);
+    expect(normal.last).toMatchObject({
+      kind: "done",
+      summary: expect.any(Object),
+    });
+    expect(debugged.last).toEqual(normal.last);
+    expect(debugged.output).toBe(normal.output);
+  },
+);
+it("keeps the final touched record visible in a large collection", async () => {
+  const { last, history } = await record({
+    source: `Algorithme Test
+Type
+ Fiche = Enregistrement
+  n : Entier
+ Fin Enregistrement
+ Ensemble = Tableau [1..75] de Fiche
+Var T : Ensemble
+ i : Entier
+Début
+ Pour i De 1 à 75 Faire
+ T[i].n ← i
+ FinPour
+ Écrire(T[75].n)
+Fin`,
+    input: "",
+  });
+  expect(last.kind).toBe("done");
+  const items = structures(history.current!.frames[0]!);
+  expect(follow(items)!.root.name).toBe("T[75]");
+  expect(fields(follow(items)!)[0]!.item).toMatchObject({
+    value: "75",
+    access: "read",
+  });
+});
+
+it("keeps both operands visible when an earlier array fills the recording budget", async () => {
+  const { last, history } = await record({
+    input: "",
+    source: `Algorithme Test
+Types Tab = Tableau [1..130] de Entier
+Var A,B: Tab
+ i: Entier
+Début
+ Pour i De 1 à 130 Faire
+ A[i] ← i
+ FinPour
+ B[129] ← A[130]
+Fin`,
+  });
+  expect(last.kind).toBe("done");
+  const items = structures(history.current!.frames[0]!);
+  expect(history.current!.frames[0]!.cells.length).toBeLessThanOrEqual(128);
+  expect(slot(items[0]!, "130")).toMatchObject({
+    access: "read",
+    value: "130",
+  });
+  expect(slot(items[1]!, "129")).toMatchObject({
+    access: "write",
+    value: "130",
+  });
+  expect(follow(items)!.root.name).toBe("B");
 });

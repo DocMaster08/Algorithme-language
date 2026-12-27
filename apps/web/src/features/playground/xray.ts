@@ -6,6 +6,8 @@ import { t, journal } from "../learn/journal.js";
 import { Timeline } from "./timeline.js";
 import "./xray.css";
 import "./explain.css";
+import "./structures.css";
+import { mountStructures } from "./structures.js";
 import { mountExplanation } from "./explain.js";
 
 const textNode = (name: string, text: string, css = "") => {
@@ -82,6 +84,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
     fault = get(".xr-fault");
   const history = new Timeline();
   const showExplanation = mountExplanation(dialog);
+  const structureView = mountStructures(dialog);
   let explainedRow: HTMLElement | undefined;
   let output = "",
     mode: "step" | "play" | "continue" = "step",
@@ -140,6 +143,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
     const frame = m?.frames.find((f) => f.id === Number(scope.value));
     if (!frame) return;
     const before = history.previousFrame(frame.id);
+    structureView.draw(frame, before);
     const previous = new Map(before?.cells.map((cell) => [cell.name, cell]));
     const fragment = document.createDocumentFragment();
     for (const cell of frame.cells) {
@@ -385,6 +389,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
   observer.observe(source);
   const dispose = () => {
     observer.disconnect();
+    structureView.dispose();
     pauseRun();
     stop?.();
     dialog.remove();
