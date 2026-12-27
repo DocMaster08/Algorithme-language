@@ -126,6 +126,9 @@ worker.onmessage = async ({
         point: {
           ...snapshot,
           line: line(span),
+          ...(snapshot.explanation
+            ? { explainedLine: line(snapshot.explanation.span) }
+            : {}),
           inputs: nextInput,
           ...(stops ? { lines: [...new Set(stops.map(line))] } : {}),
         },

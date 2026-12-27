@@ -46,6 +46,7 @@ export type RunResult =
 export type DebugPoint = Omit<DebugSnapshot, "span" | "stops"> & {
   readonly line: number;
   readonly inputs: number;
+  readonly explainedLine?: number;
   readonly lines?: readonly number[];
 };
 export type WorkerRequest = RunRequest & { debug?: boolean };

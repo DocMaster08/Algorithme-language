@@ -5,6 +5,8 @@ import { describeRunFailure, editorText } from "../../editor/text.js";
 import { t, journal } from "../learn/journal.js";
 import { Timeline } from "./timeline.js";
 import "./xray.css";
+import "./explain.css";
+import { mountExplanation } from "./explain.js";
 
 const textNode = (name: string, text: string, css = "") => {
   const el = document.createElement(name);
@@ -31,6 +33,12 @@ const render = () => `
 <div class="xr-help"><span aria-hidden="true"></span>${t("Select a line number to set a breakpoint.", "Clique sur un numéro de ligne pour placer un point d’arrêt.")}</div>
 </section>
 <div class="xr-inspector">
+<section class="xv-panel">
+ <div class="xv-head" data-label="${t("Memory & output", "Mémoire et sortie")}"><h3 class="xv-title"></h3><span class="xv-origin"></span>
+ <button class="xv-swap"></button>
+ <button class="xv-expand" aria-controls="xv-scene">${icon("M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6")}</button></div>
+ <div class="xv-stage" id="xv-scene" tabindex="0" role="region" aria-label="${t("Step explanation", "Explication de l’étape")}"></div>
+</section>
 <section class="xr-memory">
 <div class="xr-pane-head"><h3>${t("Memory", "Mémoire")}</h3><select class="xr-scope" aria-label="${t("Call frame", "Cadre d’appel")}"></select></div>
 <div class="xr-table" tabindex="0"><table><thead><tr><th>${t("Name", "Nom")}</th><th>Type</th><th>${t("Value", "Valeur")}</th></tr></thead><tbody></tbody></table>
@@ -73,6 +81,8 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
     status = get("[role=status]"),
     fault = get(".xr-fault");
   const history = new Timeline();
+  const showExplanation = mountExplanation(dialog);
+  let explainedRow: HTMLElement | undefined;
   let output = "",
     mode: "step" | "play" | "continue" = "step",
     lastLine: HTMLElement | undefined;
@@ -202,9 +212,9 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
       next?.focus({ preventScroll: true });
     }
   }
-  function highlight(line: number) {
+  function highlight(line: number, force = false) {
     const target = rows[line - 1];
-    if (lastLine !== target) {
+    if (force || lastLine !== target) {
       lastLine?.removeAttribute("aria-current");
       target?.setAttribute("aria-current", "step");
       if (target) {
@@ -217,13 +227,21 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
       }
       lastLine = target;
     }
-    get(".xr-line").textContent = t("Line ", "Ligne ") + line;
+    const upcoming =
+      history.current?.phase === "before" && !(failure && history.latest);
+    get(".xr-line").textContent =
+      (upcoming ? t("Next · line ", "Suite · ligne ") : t("Line ", "Ligne ")) +
+      line;
   }
   function draw() {
     const m = history.current;
     controls();
     if (m) {
       highlight(m.line);
+      explainedRow?.classList.remove("xv-previous");
+      explainedRow = m.explainedLine ? rows[m.explainedLine - 1] : undefined;
+      if (explainedRow !== lastLine) explainedRow?.classList.add("xv-previous");
+      showExplanation(m);
       scope.replaceChildren(
         ...m.frames.map(
           (f, i) => new Option(m.depth - i + " · " + f.name, String(f.id)),
@@ -361,7 +379,12 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
   };
   const close = get<HTMLButtonElement>(".xr-close");
   close.onclick = () => dialog.close();
+  const observer = new ResizeObserver(() => {
+    if (history.current) highlight(history.current.line, true);
+  });
+  observer.observe(source);
   const dispose = () => {
+    observer.disconnect();
     pauseRun();
     stop?.();
     dialog.remove();
@@ -380,6 +403,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
       if (result.kind === "diagnostic" && result.row !== undefined)
         markRow(result.row);
       if (!history.current) {
+        dialog.classList.add("xv-error");
         if (!rows.length && sourceAllowed) listing();
         if (result.kind === "diagnostic" && result.row === undefined)
           highlight(result.diagnostic.span.start.line);

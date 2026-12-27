@@ -253,6 +253,7 @@ export function prepareRoutines(
   program: Program,
   symbols: SymbolTable,
   school: boolean,
+  source: string,
 ) {
   const routines = program.subprograms.map((sub) => {
     const fn = sub.kind === "FunctionDeclaration";
@@ -320,7 +321,7 @@ export function prepareRoutines(
         });
     }
     const original = await capture.files(files);
-    const interpreter = new Interpreter(symbols, io, school, files);
+    const interpreter = new Interpreter(symbols, io, school, source, files);
     await interpreter.run(program, true);
     const { result, after } = await interpreter.invoke(sub.name, values);
     if (io.observer) {

@@ -38,7 +38,7 @@ Samples allow up to 4,096 values per argument, counting individual record fields
 
 [The edition reference](docs/EDITIONS.md) covers declaration formats, indexing, built-ins and virtual files. The CLI accepts `--school` for Lycée execution with inline declarations.
 
-Choose **Visualize** to step through your own program or routine in [Algo X-Ray](docs/xray.md). Select an executable line number to set a breakpoint. Inspect variables, follow calls and rewind to see how the output changed.
+Choose **Visualize** to step through your own program or routine in [Algo X-Ray](docs/xray.md). Select an executable line number to set a breakpoint. Inspect variables, follow calls and rewind to see how the output changed. Try **X-Ray · Follow the score** to see how the interpreter evaluates expressions, chooses a branch and updates the score each round.
 
 After a failed run, **Go to error** selects the reported location in the editor. **Tab** inserts four spaces, **Shift+Tab** removes indentation, and **Esc** followed by **Tab** moves focus out of the editor.
 
