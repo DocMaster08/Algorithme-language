@@ -116,7 +116,8 @@ export class Interpreter {
     source: string,
     private readonly files = new Files(),
   ) {
-    if (io.debug) this.debug = new DebugRecorder(symbols, io.debug, source);
+    if (io.debug)
+      this.debug = new DebugRecorder(symbols, io.debug, source, school);
   }
   private get stringBase() {
     return this.school ? 0n : 1n;
@@ -891,7 +892,7 @@ export class Interpreter {
     if (fn)
       frame.locals.set(name, local(this.declaredType(frame, declaration.name)));
     await this.initialize(frame, declaration.variables, declaration.constants);
-    this.debug?.push(frame, declaration);
+    this.debug?.push(frame, declaration, expression);
     const result = await this.executeBlock(declaration.body, frame);
     this.io.observer?.exit(
       fn && !result ? frame.locals.get(name) : undefined,

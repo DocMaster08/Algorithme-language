@@ -1,5 +1,4 @@
-/* The scene follows the last completed instruction. The listing always
-   points at the next one. Keep a stable height while stepping. */
+/* The scene and listing follow the same instruction. */
 dialog.xray {
   height: min(820px, 96dvh);
 }
@@ -131,15 +130,11 @@ dialog.xray {
 .xray .xr-table :is(th, td) {
   padding-block: 0.31rem;
 }
-.xray .xr-row.xv-previous > :first-child {
-  box-shadow: inset 3px 0 #ffcd73;
-  color: #ffdc98;
-}
 .xray .xv-origin:not(:empty) {
-  background: #fff1cd;
-  color: #694521;
+  background: #daf6ea;
+  color: #175144;
   padding: 2px 5px;
-  border-left: 3px solid #d0992d;
+  border-left: 3px solid #249573;
 }
 .xray.xv-error .xv-panel {
   display: none;

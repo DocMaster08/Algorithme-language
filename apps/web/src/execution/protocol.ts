@@ -43,9 +43,10 @@ export type RunResult =
   | { kind: "error"; message: string };
 
 // The web layer maps source spans back to the code visible in the editor.
-export type DebugPoint = Omit<DebugSnapshot, "span" | "stops"> & {
+export type DebugPoint = Omit<DebugSnapshot, "span" | "stops" | "executed"> & {
   readonly line: number;
   readonly inputs: number;
+  readonly executedLine?: number;
   readonly explainedLine?: number;
   readonly lines?: readonly number[];
 };

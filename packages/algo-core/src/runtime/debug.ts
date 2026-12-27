@@ -1,4 +1,5 @@
 import type {
+  CallExpression,
   Program,
   Statement,
   SubprogramDeclaration,
@@ -30,6 +31,9 @@ export type MemoryShape =
       size: number;
     };
 export interface MemoryCell {
+  readonly binding?: { readonly argument?: string; readonly initial: string };
+  readonly resultSlot?: true;
+  readonly shadowsGlobal?: true;
   readonly shape?: MemoryShape;
   readonly access?: Access;
   readonly parent?: number;
@@ -41,15 +45,21 @@ export interface MemoryCell {
   readonly byReference: boolean;
 }
 export interface DebugFrame {
+  readonly kind: "function" | "procedure" | "main" | "global";
+  readonly site?: SourceSpan;
+  /** Number of earlier, still active calls to this same routine. */
+  readonly recursion?: number;
   readonly id: number;
   readonly name: string;
   readonly cells: readonly MemoryCell[];
 }
 export interface DebugSnapshot {
+  readonly executed?: SourceSpan;
   readonly explanation?: Explanation;
   readonly phase: "before" | "return" | "complete";
   readonly span: SourceSpan;
   /** Populated once, for setting breakpoints even in paths not visited yet. */
+  readonly hasRoutines?: true;
   readonly stops?: readonly SourceSpan[];
   readonly frames: readonly DebugFrame[];
   readonly depth: number;
@@ -59,6 +69,11 @@ export interface DebugSnapshot {
 export type DebugHook = (snapshot: DebugSnapshot) => Promise<void>;
 
 interface Scope {
+  parameters: Map<string, { span?: SourceSpan; initial?: string }>;
+  resultKey?: string;
+  kind: DebugFrame["kind"];
+  site?: SourceSpan;
+  recursion: number;
   visual: VisualTrace;
   access: AccessLog;
   id: number;
@@ -119,21 +134,50 @@ export class DebugRecorder {
   private readonly addresses = new WeakMap<PointerValue, number>();
   private address = 0;
   private sequence = 0;
+  private hasRoutines = false;
   private stops: SourceSpan[] | undefined;
   constructor(
     private readonly symbols: SymbolTable,
     private readonly hook: DebugHook,
     private readonly source: string,
+    private readonly school: boolean,
   ) {}
   start(program: Program) {
+    this.hasRoutines = program.subprograms.length > 0;
     this.stops = stopPoints(program);
   }
   push(
     scope: { scopeName: string; locals: ReadonlyMap<string, Location> },
     declaration: MainAlgorithm | SubprogramDeclaration,
+    expression?: CallExpression,
   ) {
+    const parameters: Scope["parameters"] = new Map();
+    if (declaration.kind !== "MainAlgorithm") {
+      for (const group of declaration.parameters)
+        for (const param of group.names) {
+          const arg = this.stack.length
+            ? expression?.arguments[parameters.size]
+            : undefined;
+          parameters.set(param.normalizedName, arg ? { span: arg.span } : {});
+        }
+    }
     this.stack.push({
+      parameters,
+      ...(declaration.kind === "FunctionDeclaration"
+        ? { resultKey: declaration.name.normalizedName }
+        : {}),
       ...scope,
+      kind:
+        declaration.kind === "MainAlgorithm"
+          ? this.school
+            ? "main"
+            : "global"
+          : declaration.kind === "FunctionDeclaration"
+            ? "function"
+            : "procedure",
+      ...(expression && this.stack.length ? { site: expression.span } : {}),
+      recursion: this.stack.filter((f) => f.scopeName === scope.scopeName)
+        .length,
       access: new AccessLog(),
       visual: new VisualTrace(this.source, (v) => this.format(v)),
       name: declaration.name.name,
@@ -190,7 +234,14 @@ export class DebugRecorder {
     for (const frame of this.stack.slice(-16).reverse()) {
       const visited = new Set<PointerValue>();
       const cells: MemoryCell[] = [];
-      frames.push({ id: frame.id, name: short(frame.name), cells });
+      frames.push({
+        id: frame.id,
+        name: short(frame.name),
+        kind: frame.kind,
+        ...(frame.site ? { site: copySpan(frame.site) } : {}),
+        ...(frame.recursion ? { recursion: frame.recursion } : {}),
+        cells,
+      });
       // Reserve room for later variables, even after a large array.
       let reserved = Math.min(remaining, frame.locals.size);
       const visit = async (
@@ -329,6 +380,38 @@ export class DebugRecorder {
         later -= demand(slot);
         const symbol = this.symbols.lookup(frame.scopeName, key);
         const name = symbol?.name ?? key;
+        const root = cells.length;
+        const annotate = () => {
+          const cell = cells[root];
+          if (!cell) return;
+          const p = frame.parameters.get(key);
+          if (p) p.initial ??= cell.value;
+          const argument = p?.span
+            ? short(
+                this.source.slice(p.span.start.offset, p.span.end.offset),
+                120,
+              )
+            : undefined;
+          const global = this.stack[0];
+          const shadows =
+            global?.kind === "global" &&
+            frame !== global &&
+            global.locals.has(key);
+          if (p || shadows || frame.resultKey === key)
+            cells[root] = {
+              ...cell,
+              ...(p
+                ? {
+                    binding: {
+                      initial: p.initial!,
+                      ...(argument ? { argument } : {}),
+                    },
+                  }
+                : {}),
+              ...(shadows ? { shadowsGlobal: true } : {}),
+              ...(frame.resultKey === key ? { resultSlot: true } : {}),
+            };
+        };
         let value: Value | undefined;
         try {
           value = await slot.read(span);
@@ -343,6 +426,7 @@ export class DebugRecorder {
             byReference: !!symbol?.byReference,
             state: "unavailable",
           });
+          annotate();
           continue;
         }
         const extra = Math.min(
@@ -358,18 +442,21 @@ export class DebugRecorder {
           0,
           accesses?.get(slot),
         );
+        annotate();
         reserved -= extra;
       }
     }
     const result = returned === undefined ? undefined : repr(returned);
+    const executed = this.visual?.instruction;
     const explanation = this.visual?.checkpoint(span);
     await this.hook({
-      ...(explanation ? { explanation } : {}),
+      ...(explanation ? { explanation } : executed ? { executed } : {}),
       phase,
       span: copySpan(span),
       frames,
       depth: this.stack.length,
       truncated,
+      ...(this.stops && this.hasRoutines ? { hasRoutines: true } : {}),
       ...(this.stops ? { stops: this.stops } : {}),
       ...(result === undefined ? {} : { result }),
     });

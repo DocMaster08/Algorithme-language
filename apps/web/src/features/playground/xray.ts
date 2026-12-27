@@ -4,9 +4,11 @@ import { highlightTokens } from "../../editor/workspace.js";
 import { describeRunFailure, editorText } from "../../editor/text.js";
 import { t, journal } from "../learn/journal.js";
 import { Timeline } from "./timeline.js";
+import { mountCalls } from "./calls.js";
 import "./xray.css";
 import "./explain.css";
 import "./structures.css";
+import "./calls.css";
 import { mountStructures } from "./structures.js";
 import { mountExplanation } from "./explain.js";
 
@@ -26,6 +28,7 @@ const render = () => `
 <header class="xr-title">
 <div class="xr-logo">${logo}</div><h2 id="xr-title">Algo X-Ray</h2>
 <span class="xr-version"></span>
+<button class="xc-toggle" aria-expanded="false" aria-controls="xc-panel" hidden>${icon("M3 6l9-4 9 4-9 4-9-4Zm0 6 9 4 9-4M3 18l9 4 9-4")}${t("Calls", "Appels")} <span></span></button>
 <button class="xr-close" aria-label="${t("Close debugger", "Fermer le débogueur")}">${icon("M6 6l12 12M18 6L6 18")}</button>
 </header>
 <div class="xr-body">
@@ -35,6 +38,12 @@ const render = () => `
 <div class="xr-help"><span aria-hidden="true"></span>${t("Select a line number to set a breakpoint.", "Clique sur un numéro de ligne pour placer un point d’arrêt.")}</div>
 </section>
 <div class="xr-inspector">
+<section id="xc-panel" class="xc-panel" aria-label="${t("Call stack", "Pile d’appels")}">
+<div class="xc-event" role="status"></div>
+<div class="xc-list" role="group" aria-label="${t("Select a frame", "Choisir un cadre")}"></div>
+<div class="xc-detail" tabindex="0" role="region" aria-label="${t("Scope and parameters", "Portée et paramètres")}"></div>
+<p class="xc-notice" hidden>${t("Partial view. Some values or frames are shortened.", "Vue partielle. Certaines valeurs ou certains cadres sont abrégés.")}</p>
+</section>
 <section class="xv-panel">
  <div class="xv-head" data-label="${t("Memory & output", "Mémoire et sortie")}"><h3 class="xv-title"></h3><span class="xv-origin"></span>
  <button class="xv-swap"></button>
@@ -80,12 +89,14 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
     scope = get<HTMLSelectElement>(".xr-scope"),
     range = get<HTMLInputElement>("input"),
     speed = get<HTMLSelectElement>(".xr-speed"),
-    status = get("[role=status]"),
+    status = get(".xr-progress [role=status]"),
     fault = get(".xr-fault");
   const history = new Timeline();
   const showExplanation = mountExplanation(dialog);
   const structureView = mountStructures(dialog);
-  let explainedRow: HTMLElement | undefined;
+  let errorLine: number | undefined;
+  const activeLine = () =>
+    (history.latest ? errorLine : undefined) ?? history.displayLine;
   let output = "",
     mode: "step" | "play" | "continue" = "step",
     lastLine: HTMLElement | undefined;
@@ -138,10 +149,16 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
       });
     });
   }
+  const drawCalls = mountCalls(dialog, history, (id) => {
+    scope.value = String(id);
+    focusedId = id === history.current?.frames[0]?.id ? undefined : id;
+    drawFrame();
+  });
   function drawFrame() {
     const m = history.current;
     const frame = m?.frames.find((f) => f.id === Number(scope.value));
     if (!frame) return;
+    drawCalls(frame.id);
     const before = history.previousFrame(frame.id);
     structureView.draw(frame, before);
     const previous = new Map(before?.cells.map((cell) => [cell.name, cell]));
@@ -216,36 +233,31 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
       next?.focus({ preventScroll: true });
     }
   }
-  function highlight(line: number, force = false) {
+  function revealLine() {
+    if (!dialog.open || !lastLine || !source.clientHeight) return;
+    const y = lastLine.offsetTop;
+    if (
+      y < source.scrollTop ||
+      y + lastLine.offsetHeight + 6 > source.scrollTop + source.clientHeight
+    )
+      source.scrollTop = Math.max(0, y - source.clientHeight / 3);
+  }
+  function highlight(line: number) {
     const target = rows[line - 1];
-    if (force || lastLine !== target) {
+    if (lastLine !== target) {
       lastLine?.removeAttribute("aria-current");
       target?.setAttribute("aria-current", "step");
-      if (target) {
-        const y = target.offsetTop;
-        if (
-          y < source.scrollTop ||
-          y + target.offsetHeight + 6 > source.scrollTop + source.clientHeight
-        )
-          source.scrollTop = Math.max(0, y - source.clientHeight / 3);
-      }
       lastLine = target;
+      revealLine();
     }
-    const upcoming =
-      history.current?.phase === "before" && !(failure && history.latest);
-    get(".xr-line").textContent =
-      (upcoming ? t("Next · line ", "Suite · ligne ") : t("Line ", "Ligne ")) +
-      line;
+    get(".xr-line").textContent = t("Line ", "Ligne ") + line;
   }
   function draw() {
     const m = history.current;
     controls();
     if (m) {
-      highlight(m.line);
-      explainedRow?.classList.remove("xv-previous");
-      explainedRow = m.explainedLine ? rows[m.explainedLine - 1] : undefined;
-      if (explainedRow !== lastLine) explainedRow?.classList.add("xv-previous");
-      showExplanation(m);
+      highlight(activeLine()!);
+      showExplanation(m, history.moments[history.index - 1]);
       scope.replaceChildren(
         ...m.frames.map(
           (f, i) => new Option(m.depth - i + " · " + f.name, String(f.id)),
@@ -383,12 +395,17 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
   };
   const close = get<HTMLButtonElement>(".xr-close");
   close.onclick = () => dialog.close();
+  // Resize only repositions the viewport. Avoid changing the observed
+  // layout during delivery, especially while the dialog is closing.
+  let revealRequest = 0;
   const observer = new ResizeObserver(() => {
-    if (history.current) highlight(history.current.line, true);
+    cancelAnimationFrame(revealRequest);
+    revealRequest = requestAnimationFrame(revealLine);
   });
   observer.observe(source);
   const dispose = () => {
     observer.disconnect();
+    cancelAnimationFrame(revealRequest);
     structureView.dispose();
     pauseRun();
     stop?.();
@@ -404,6 +421,8 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
     resume = undefined;
     pauseRun();
     if (result.kind !== "done") {
+      if (result.kind === "diagnostic" && result.row === undefined)
+        errorLine = result.diagnostic.span.start.line;
       failure = describeRunFailure(result, journal.language);
       if (result.kind === "diagnostic" && result.row !== undefined)
         markRow(result.row);

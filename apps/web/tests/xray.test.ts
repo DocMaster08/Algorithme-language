@@ -15,6 +15,12 @@ import {
   structures,
   vector,
 } from "../src/features/playground/structure-model.js";
+import {
+  callStep,
+  scopeOf,
+  signature,
+} from "../src/features/playground/call-model.js";
+import { callExamples } from "../src/features/playground/call-examples.js";
 import { structureExamples } from "../src/features/playground/structure-examples.js";
 import { scoreExample } from "../src/features/playground/score-example.js";
 import { explain } from "../src/features/playground/explain.js";
@@ -182,6 +188,18 @@ Fin`,
   expect(last).toMatchObject({ kind: "done" });
   const exits = history.moments.filter((p) => p.phase === "return");
   expect(exits.map((p) => p.result)).toEqual(["0", "1", "3", "6"]);
+  expect(
+    exits[0]!.frames.map((f) => [f.kind, f.recursion ?? 0, f.site?.start.line]),
+  ).toEqual([
+    ["function", 3, 7],
+    ["function", 2, 7],
+    ["function", 1, 7],
+    ["function", 0, 10],
+    ["global", 0, undefined],
+  ]);
+  history.seek(1);
+  expect(history.displayLine).toBe(10);
+  expect(history.current?.line).toBe(4);
   expect(exits[0]!.frames.map((f) => f.id)).toEqual([5, 4, 3, 2, 1]);
   expect(cell(exits[0]!, "n", 1)?.value).toBe("1");
   expect(output).toBe("6\n");
@@ -217,6 +235,12 @@ Fin`,
     [3, "before", 1],
     [4, "complete", 1],
   ]);
+  expect(standalone.history.moments[0]!.hasRoutines).toBe(true);
+  expect(cell(standalone.history.current!, "x")?.binding).toEqual({
+    initial: "7",
+  });
+  expect(standalone.history.current!.frames[0]?.kind).toBe("procedure");
+  expect(standalone.history.current!.frames[0]?.site).toBeUndefined();
   expect(cell(standalone.history.current!, "x")?.value).toBe("8");
 });
 it("keeps the last valid state on failure and tracks pointer aliases without copying live references", async () => {
@@ -236,6 +260,10 @@ Fin`,
   });
   expect(last.kind).toBe("diagnostic");
   expect(history.current?.line).toBe(10);
+  expect(history.displayLine).toBe(9);
+  history.seek(1);
+  expect(history.displayLine).toBe(5);
+  history.seek(history.moments.length - 1);
   expect(cell(history.current!, "p")).toMatchObject({
     value: "@1",
     state: "released",
@@ -903,6 +931,10 @@ Fin`,
   });
   expect(last).toMatchObject({ kind: "done" });
   const pos = history.moments.findIndex((p) => p.phase === "return");
+  expect(cell(history.moments[pos]!, "x")?.binding).toEqual({
+    argument: "T[5]",
+    initial: "—",
+  });
   const caller = structures(
     history.moments[pos]!.frames[1]!,
     history.moments[pos - 1]!.frames[1],
@@ -1216,4 +1248,173 @@ Fin`,
     value: "130",
   });
   expect(follow(items)!.root.name).toBe("B");
+});
+
+it("highlights the executed instruction through replay without moving breakpoints", async () => {
+  const { history: h } = await record({ source: code, input: "2" });
+  h.toggle(5);
+  h.seek(0);
+  expect(h.displayLine).toBe(4);
+  h.seek(1);
+  expect(h.displayLine).toBe(4);
+  expect(h.atBreakpoint).toBe(true);
+  h.seek(3);
+  expect(h.displayLine).toBe(6);
+  expect(h.current?.line).toBe(7);
+  h.seek(h.moments.length - 1);
+  expect(h.displayLine).toBe(5);
+});
+
+it.each([true, false])(
+  "keeps copied and shared bindings separate in the trace (school %s)",
+  async (school) => {
+    const demo = callExamples.passing;
+    const { source, rows } = splitDeclarations(demo.source);
+    const req = {
+      ...demo,
+      ...(school ? { source, declarations: rows } : {}),
+      trace: true,
+    };
+    const { history: h, output, last } = await record(req);
+    expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+    expect(last).toEqual((await record(req, false)).last);
+    const entry = h.moments.find((p) => p.depth === 2)!;
+    const exit = h.moments.find((p) => p.phase === "return")!;
+    expect(entry.frames[0]!.site?.start.line).toBe(school ? 5 : 7);
+    expect(entry.frames[1]!.kind).toBe(school ? "main" : "global");
+    expect(cell(exit, "copie")).toMatchObject({
+      binding: { argument: "a", initial: "2" },
+      byReference: false,
+      value: "3",
+    });
+    expect(cell(exit, "cible")).toMatchObject({
+      binding: { argument: "b", initial: "10" },
+      byReference: true,
+      value: "13",
+    });
+    expect(cell(entry, "cible")?.value).toBe("10");
+    expect(cell(exit, "a", 1)?.value).toBe("2");
+    expect(cell(exit, "b", 1)?.value).toBe("13");
+    expect(output.trim()).toMatch(/^2\s*13$/);
+    h.seek(h.moments.indexOf(exit) + 1);
+    expect(h.displayLine).toBe(school ? 5 : 7);
+  },
+);
+
+it("distinguishes local names, globals, parameters and the function result", async () => {
+  const { history: h, last } = await record({
+    source: `Algorithme Portee
+Var x, total:Entier
+Début
+ x ← 5
+ total ← 0
+ Écrire(Plus(x))
+Fin
+Fonction Plus(n:Entier):Entier
+Var x: Entier
+Début
+ x ← n+1
+ total ← total+x
+ Plus ← total
+Fin`,
+    input: "",
+  });
+  expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+  const exit = h.moments.find((p) => p.phase === "return")!;
+  const { locals, result, parameters } = scopeOf(exit.frames[0]!);
+  expect(parameters.map((p) => p.name)).toEqual(["n"]);
+  expect(locals).toMatchObject([
+    { name: "x", value: "6", shadowsGlobal: true },
+  ]);
+  expect(result).toMatchObject({ name: "Plus", value: "6" });
+  expect(cell(exit, "x", 1)?.value).toBe("5");
+  expect(cell(exit, "total", 1)?.value).toBe("6");
+});
+
+it.each([false, true])(
+  "shows each recursive call and each returned value in order (school %s)",
+  async (school) => {
+    const req = {
+      ...callExamples.recursive,
+      ...(school ? { declarations: [] } : {}),
+      trace: true,
+    };
+    const { history: h, output, last } = await record(req);
+    expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+    expect(output).toBe("6\n");
+    expect(last).toEqual((await record(req, false)).last);
+    const steps = h.moments.map((p, i) => callStep(p, h.moments[i - 1]));
+    expect(
+      steps.flatMap((s) => (s.entering ? [signature(s.entering)] : [])),
+    ).toEqual(["Total(3)", "Total(2)", "Total(1)", "Total(0)"]);
+    expect(
+      steps.flatMap((s) =>
+        s.leaving ? [[s.returned, signature(s.receiver!)]] : [],
+      ),
+    ).toEqual([
+      ["0", "Total(1)"],
+      ["1", "Total(2)"],
+      ["3", "Total(3)"],
+      ["6", "Somme"],
+    ]);
+    const i = steps.findIndex((s) => s.returned === "1");
+    const scene = explain(h.moments[i]!, h.moments[i - 1]);
+    expect(scene.body).toContain("Total(1) = 1");
+    expect(scene.body).toContain("Total(2)");
+    h.seek(i);
+    expect(h.displayLine).toBe(11);
+    h.seek(i - 2);
+    expect(h.displayLine).toBe(9);
+  },
+);
+it("resumes the caller between sibling calls at the same depth", async () => {
+  const { history: h, output } = await record({
+    source: callExamples.recursive.source.replace(
+      "Total(3)",
+      "Total(0) + Total(1)",
+    ),
+    input: "",
+  });
+  expect(output).toBe("1\n");
+  const jump = h.moments
+    .map((p, i) => callStep(p, h.moments[i - 1]))
+    .find((s) => s.entering && s.leaving)!;
+  expect(signature(jump.leaving!)).toBe("Total(0)");
+  expect(signature(jump.entering!)).toBe("Total(1)");
+  expect(jump.receiver?.name).toBe("Somme");
+  expect(jump.entering!.recursion).toBeUndefined();
+});
+
+it("bounds deep recursion and retains the actual depth and entry arguments", async () => {
+  const { history: h, output } = await record({
+    source: callExamples.recursive.source.replace("Total(3)", "Total(19)"),
+    input: "",
+  });
+  const base = h.moments.find((p) => p.phase === "return")!;
+  expect(base.frames).toHaveLength(16);
+  expect(base.truncated).toBe(true);
+  expect(base.depth).toBe(21);
+  expect(base.frames[0]?.recursion).toBe(19);
+  expect(signature(base.frames.at(-1)!)).toBe("Total(15)");
+  expect(output).toBe("190\n");
+});
+it("escapes argument text in the entry and return diagrams", async () => {
+  const { history: h } = await record({
+    source: `Algorithme Salut
+Début
+ Écrire(Echo("<demo>"))
+Fin
+Fonction Echo(s:Chaine):Chaine
+Début
+ Retourner s
+Fin`,
+    input: "",
+  });
+  expect(h.moments[0]?.hasRoutines).toBe(true);
+  for (const [i, p] of h.moments.entries()) {
+    if (!i) continue;
+    const body = explain(p, h.moments[i - 1]).body;
+    expect(body).toContain("&lt;demo&gt;");
+    expect(body).not.toContain("<demo>");
+  }
 });
