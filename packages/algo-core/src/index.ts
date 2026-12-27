@@ -29,6 +29,7 @@ export type {
   DebugHook,
   DebugFrame,
   DebugSnapshot,
+  MemoryShape,
   MemoryCell,
 } from "./runtime/debug.js";
 export type {

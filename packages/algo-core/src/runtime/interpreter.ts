@@ -238,6 +238,7 @@ export class Interpreter {
           : "—";
         await location.write(value, target.span);
         this.debug?.visual?.assign(target, statement.value, old, value);
+        this.debug?.accessed(location, "write");
         this.io.observer?.write(location, value, "assignment");
         return;
       }
@@ -277,6 +278,7 @@ export class Interpreter {
             const item = this.files.read(file, false, statement.span);
             await dest.write(item, statement.span);
             this.io.observer?.file("read", file);
+            this.debug?.accessed(dest, "write");
             this.io.observer?.write(dest, item, "builtin");
             return;
           }
@@ -286,6 +288,7 @@ export class Interpreter {
             : "—";
           await location.write(item, target.span);
           this.debug?.visual?.input(target, old, item);
+          this.debug?.accessed(location, "write");
           this.io.observer?.write(location, item, "input");
         }
         return;
@@ -327,6 +330,7 @@ export class Interpreter {
           location: local(target, value),
         };
         await location.write(pointer, statement.target.span);
+        this.debug?.accessed(location, "write");
         this.io.observer?.write(location, pointer, "allocation");
         return;
       }
@@ -434,6 +438,7 @@ export class Interpreter {
             statement.span,
           );
           this.io.observer?.iteration();
+          this.debug?.accessed(variable, "write");
           this.io.observer?.write(variable, index, "counter");
           visual?.counted(
             statement.variableName,
@@ -518,6 +523,7 @@ export class Interpreter {
       case "FieldAccessExpression":
       case "DereferenceExpression": {
         const location = await this.locate(expression, frame);
+        this.debug?.accessed(location, "read");
         this.io.observer?.read(location);
         return readValue(location, expression.span);
       }
@@ -718,6 +724,7 @@ export class Interpreter {
         await parent.write(container, span);
       },
     };
+    this.debug?.member(child, parent, key);
     this.io.observer?.member(child, parent, key);
     return child;
   }
@@ -738,6 +745,7 @@ export class Interpreter {
         destination = await this.locate(arg, frame);
         if (name !== "lire_ligne" && name !== "convch") {
           // Insert and Efface read the old string before writing the new one.
+          this.debug?.accessed(destination, "read");
           this.io.observer?.read(destination);
           args.push(await readValue(destination, arg.span));
         }
@@ -768,6 +776,7 @@ export class Interpreter {
         const item = this.files.read(file, true, span);
         await destination!.write(item, span);
         this.io.observer?.file("read", file);
+        this.debug?.accessed(destination!, "write");
         this.io.observer?.write(destination!, item, "builtin");
         return;
       }
@@ -784,6 +793,7 @@ export class Interpreter {
           });
         p.location = null;
         await destination!.write(null, span);
+        this.debug?.accessed(destination!, "write");
         return;
       }
       case "convch":
@@ -793,6 +803,7 @@ export class Interpreter {
         if (!destination) return calculate(name, args, span);
         const value = calculate(name, args, span);
         await destination.write(value, span);
+        this.debug?.accessed(destination, "write");
         this.io.observer?.write(destination, value, "builtin");
         return;
       default:

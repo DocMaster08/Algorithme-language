@@ -20,6 +20,7 @@ import { user } from "../../account/client.js";
 import "./playground.css";
 import { labelVisualizer, visualize } from "./xray.js";
 import { createLab } from "./lab.js";
+import { structureExamples } from "./structure-examples.js";
 import { scoreExample } from "./score-example.js";
 import { routineExamples } from "./examples.js";
 
@@ -46,6 +47,7 @@ const starter = [
 const examples = {
   hello: { filename: "bonjour.algo", source: starter, input: "" },
   score: scoreExample,
+  ...structureExamples,
   prices: {
     filename: "prix.algo",
     input: "12500\n5410\n3000\n4320\n10235\n44500\n2000",
@@ -374,6 +376,9 @@ function translate() {
         "Choisis un exemple",
         "Bonjour, Algo !",
         "X-Ray · Suivre le score",
+        "X-Ray · Permuter deux cases",
+        "X-Ray · Diagonale d’une matrice",
+        "X-Ray · Fiches d’élèves",
         "Liste de prix",
         "Supprimer les espaces",
         "Fichiers texte",
@@ -384,6 +389,9 @@ function translate() {
         "Choose an example",
         "Hello, Algo!",
         "X-Ray · Follow the score",
+        "X-Ray · Swap two cells",
+        "X-Ray · Matrix diagonal",
+        "X-Ray · Student records",
         "Weekly prices",
         "Remove spaces",
         "Text files",
