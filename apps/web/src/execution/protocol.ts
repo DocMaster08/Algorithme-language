@@ -41,7 +41,7 @@ export type RunResult =
       invocation?: InvocationResult;
     }
   | { kind: "diagnostic"; diagnostic: Diagnostic; row?: number }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; unavailable?: true };
 
 // The web layer maps source spans back to the code visible in the editor.
 export type DebugPoint = Omit<DebugSnapshot, "span" | "stops" | "executed"> & {

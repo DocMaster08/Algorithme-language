@@ -1,6 +1,7 @@
-import { lessonFor, stepRoute as url } from "./route.js";
-import { reviews } from "./chapters.js";
-import { escapeText } from "./mission-view.js";
+import { lessonFor, stepRoute as url, details, isPage } from "./outline.js";
+import { openSection, finishNavigation } from "../transition.js";
+import { reviews } from "./reviews.js";
+import { esc as escapeText, overviewChapter } from "./contents.js";
 import mathArt from "./math.svg?url";
 import recordArt from "./record.svg?url";
 import fileArt from "./file.svg?url";
@@ -9,11 +10,10 @@ import searchArt from "./search.svg?url";
 import sortArt from "./sort.svg?url";
 import grid from "./grid.svg?url";
 import { isProject } from "./projects.js";
-import { projectView } from "./project-view.js";
+
 import cycle from "./cycle.svg?url";
 import fork from "./fork.svg?url";
-import { isPage } from "./reader/curriculum.js";
-import { renderPage, overviewChapter, recapLesson } from "./reader/view.js";
+
 import "./reader/reader.css";
 import { mountNavigation } from "../navigation.js";
 import { t, local } from "../journal.js";
@@ -21,12 +21,11 @@ import { problems } from "../course.js";
 import {
   chapters,
   chapterFor,
-  steps,
   path,
   type StepId,
   type Lesson,
   type Chapter,
-} from "./course.js";
+} from "./outline.js";
 import {
   finished,
   fresh,
@@ -45,7 +44,6 @@ import "./final.css";
 import "./reading.css";
 import "./bac/bac.css";
 import "./fac/fac.css";
-import { readLink, chapterReading } from "./reading-view.js";
 
 const root = document.querySelector<HTMLElement>("#app")!;
 const third = loadProgress();
@@ -87,7 +85,7 @@ function overview() {
   const title = showRecap
     ? t("All chapters complete", "Tous les chapitres sont terminés")
     : started
-      ? local(steps[next].title)
+      ? local(lesson.title)
       : fac
         ? t("Faculté · Algorithms in V2", "Faculté · Algorithmique en V2")
         : bac
@@ -112,34 +110,57 @@ function overview() {
  ${courseChapters.map((c) => overviewChapter(progress, c)).join("")}
  <p class="practice-link">${t("Already know the basics?", "Tu connais déjà les bases ?")} <a href="./practice.html">${t("Practice algorithms", "Entraîne-toi aux algorithmes")} →</a></p>`;
 }
-function lessonView(id: StepId) {
-  running?.abort();
+async function lessonView(id: StepId, signal: AbortSignal) {
   const index = path.indexOf(id);
-  const current = (progress.attempts[id] ??= fresh());
-  progress.last = id;
-  saveProgress(progress);
+  function visit() {
+    const current = (progress.attempts[id] ??= fresh());
+    progress.last = id;
+    saveProgress(progress);
+    return current;
+  }
   const chapter = chapterFor(id);
   const previous =
     index > 0 && chapterFor(path[index - 1]!).track === chapter.track
       ? path[index - 1]
       : undefined;
   if (isPage(id)) {
-    running = new AbortController();
-    renderPage(root, id, progress, running.signal);
+    const reader = await openSection(
+      root,
+      signal,
+      () => import("./reader/view.js"),
+      t("Opening lesson…", "Ouverture de la leçon…"),
+      home(),
+    );
+    if (reader) {
+      visit();
+      reader.renderPage(root, id, progress, signal);
+    }
     return;
   }
   if (isProject(id)) {
-    running = new AbortController();
-    projectView(
+    const project = await openSection(
       root,
-      id,
-      current,
-      running.signal,
-      () => saveProgress(progress),
-      overviewLink() + readLink(chapter),
-      url(previous!),
-      render,
+      signal,
+      () => import("./project.js"),
+      t("Opening project…", "Ouverture du projet…"),
+      home(),
     );
+    if (project)
+      project.projectView(
+        root,
+        id,
+        visit(),
+        signal,
+        () => saveProgress(progress),
+        overviewLink() +
+          '<a class="read-link" href="#read/' +
+          chapter.number +
+          '">' +
+          t("Read chapter", "Lire le chapitre") +
+          "</a>",
+        url(previous!),
+        render,
+      );
     return;
   }
 }
@@ -147,7 +168,7 @@ function review(number: number) {
   const { title, lines } = reviews[number]!;
   return `<h1 tabindex="-1">${local(title)}</h1><div class="stage summary-code">${lines.map(([code, text]) => `<code>${code}</code><p>${local(text)}</p>`).join("")}</div>`;
 }
-function recap(chapter: Chapter) {
+function recap(chapter: Chapter, recapLesson: () => string) {
   document.title = t("Chapter recap", "Bilan du chapitre") + " · Algorithme";
   const remaining = chapter.steps.find((k) => !progress.attempts[k]?.completed);
   const following =
@@ -170,7 +191,7 @@ function recap(chapter: Chapter) {
          .filter((l) => l.id !== "project")
          .map(
            (l) =>
-             `<a class="read-link" href="${url(l.steps[0]!)}">${local(l.title)}</a><p>${escapeText(local(steps[l.steps[0]!].success))}</p>`,
+             `<a class="read-link" href="${url(l.steps[0]!)}">${local(l.title)}</a><p>${escapeText(local(details[l.steps[0]!].success ?? l.goal))}</p>`,
          )
          .join("")}</div>`
      : chapter.number === 1
@@ -194,12 +215,13 @@ function recap(chapter: Chapter) {
  <div class="stage summary-code"><code>Si n MOD 2 = 0 Alors</code><p>${t("Zero passes this test because its remainder is zero.", "Zéro vérifie cette condition car son reste est nul.")}</p>
  <code>Si n &lt; 0 Alors … Sinon Si n > 0 Alors … Sinon … Fin Si</code><p>${t("Only the first matching branch runs. Test −1, 0 and 1 to check all three outcomes.", "Seule la première branche qui convient s’exécute. Teste −1, 0 et 1 pour vérifier les trois résultats.")}</p></div>`
  }</div>
- <div class="footer done"><p>${remaining ? local(steps[remaining].title) : chapterLabel(chapter) + t(" complete", " terminé")}</p>
+ <div class="footer done"><p>${remaining ? local(lessonFor(remaining).title) : chapterLabel(chapter) + t(" complete", " terminé")}</p>
  <a class="primary" href="${target ? url(target) : home()}">${label} →</a></div></article></div>`;
 }
 
-function render() {
+async function render() {
   running?.abort();
+  const signal = (running = new AbortController()).signal;
   const hash = location.hash.slice(1);
   // Keep bookmarks from the original skill map, including scheduled reviews.
   if (
@@ -232,25 +254,26 @@ function render() {
   }
   progress = track === "fac" ? university : track === "bac" ? fourth : third;
   if (series) {
-    const signal = (running = new AbortController()).signal;
-    root.textContent = t("Loading exercises…", "Chargement des exercices…");
-    void import("./bac/series/view.js")
-      .then(({ renderWorkbook }) => {
-        if (!signal.aborted) renderWorkbook(root, Number(series[1]), signal);
-      })
-      .catch(() => {
-        if (!signal.aborted)
-          root.innerHTML =
-            '<a class="read-link" href="#bac">' +
-            t(
-              "Could not open the exercises. Return to Bac.",
-              "Chargement impossible. Retour au Bac.",
-            ) +
-            "</a>";
-      });
+    const workbook = await openSection(
+      root,
+      signal,
+      () => import("./bac/series/view.js"),
+      t("Loading exercises…", "Chargement des exercices…"),
+      "#bac",
+    );
+    if (workbook) workbook.renderWorkbook(root, Number(series[1]), signal);
     return;
   }
   if (reading) {
+    const view = await openSection(
+      root,
+      signal,
+      () => import("./reading-view.js"),
+      t("Opening chapter…", "Ouverture du chapitre…"),
+      home(),
+    );
+    if (!view) return;
+    const { chapterReading } = view;
     document.title = local(reading.title) + " · Algorithme";
     const last = progress.last;
     const back =
@@ -262,16 +285,25 @@ function render() {
     <h1 tabindex="-1">${local(reading.title)}</h1>
     ${chapterReading(reading, (lesson) => url(resume(progress, lesson.steps)))}
     </article>`;
-  } else if (id) lessonView(id);
-  else if (chapter) recap(chapter);
-  else overview();
+  } else if (id) await lessonView(id, signal);
+  else if (chapter) {
+    const reader = await openSection(
+      root,
+      signal,
+      () => import("./reader/view.js"),
+      t("Opening recap…", "Ouverture du bilan…"),
+      home(),
+    );
+    if (reader) recap(chapter, reader.recapLesson);
+  } else overview();
 }
 mountNavigation("learn", render, () =>
   progress.track === "fac" ? "university" : "school",
 );
-window.addEventListener("hashchange", () => {
-  render();
-  window.scrollTo(0, 0);
-  root.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+window.addEventListener("hashchange", async () => {
+  const task = render(),
+    active = running;
+  await task;
+  if (active === running) finishNavigation(root);
 });
-render();
+await render();

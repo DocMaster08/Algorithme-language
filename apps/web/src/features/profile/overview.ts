@@ -1,8 +1,8 @@
 import { problems } from "../learn/course.js";
 import { journal, local, t } from "../learn/journal.js";
-import { path, chapterFor, type Track } from "../learn/basics/course.js";
+import { path, chapterFor, type Track } from "../learn/basics/outline.js";
 import { loadProgress, resume } from "../learn/basics/progress.js";
-import { stepRoute, lessonFor } from "../learn/basics/route.js";
+import { stepRoute, lessonFor } from "../learn/basics/outline.js";
 import { catalog } from "../challenges/catalog.js";
 import { savedState } from "../challenges/progress.js";
 import { type SavedExercise } from "../challenges/library.js";

@@ -447,6 +447,10 @@ export function practice(
             control.signal,
           );
           if (!checked || control.signal.aborted) return;
+          if (checked.result.kind === "error" && checked.result.unavailable) {
+            status.textContent = editorText[journal.language].workerError;
+            return;
+          }
           if (checked.result.kind !== "done") {
             result = {
               kind: "error",

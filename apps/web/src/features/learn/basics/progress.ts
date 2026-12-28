@@ -1,15 +1,10 @@
 import { upgradeOutputLesson } from "./reader-version.js";
-import {
-  isPage,
-  isReview,
-  reviewTargets,
-  pages,
-  type PageId,
-} from "./reader/curriculum.js";
+import type { PageId } from "./reader/curriculum.js";
+import { details, isReview, isPage } from "./outline.js";
 import { progressStore } from "../../challenges/storage.js";
-import { hasExample } from "./course-examples.js";
+
 import { restoreDraft, isProject, type Draft } from "./projects.js";
-import { path, chapterFor, steps, type Track, type StepId } from "./course.js";
+import { path, chapterFor, type Track, type StepId } from "./outline.js";
 
 // Existing Practice journals, including the original Find 9 puzzle, stay independent.
 const storageKey = (track: Track = "course") =>
@@ -50,7 +45,7 @@ export function fresh(): Attempt {
   return { position: 0, completed: false };
 }
 export function lengthOf(id: StepId) {
-  return isPage(id) ? pages[id].concepts.length : steps[id].answer.length || 1;
+  return details[id].sizes.length || details[id].answer.length || 1;
 }
 export function finished(id: StepId, attempt: Attempt) {
   return attempt.position === lengthOf(id);
@@ -61,7 +56,7 @@ export function finished(id: StepId, attempt: Attempt) {
 export function creditReview(progress: Progress, id: PageId) {
   if (!isReview(id) || !progress.attempts[id]?.completed) return;
   const chapter = chapterFor(id);
-  const covered = new Set(pages[id].concepts.flatMap(reviewTargets));
+  const covered = details[id].covered!;
   for (const key of covered) {
     if (isReview(key) || !chapter.steps.includes(key)) continue;
     const attempt = (progress.attempts[key] ??= {
@@ -139,9 +134,9 @@ export function loadProgress(track: Track = "course"): Progress {
                   0,
                   Math.max(
                     6,
-                    pages[id].concepts[attempt.position]?.questions[
+                    details[id].sizes[attempt.position]?.[
                       study.variant === 1 ? 1 : 0
-                    ].answer.length ?? 0,
+                    ] ?? 0,
                   ),
                 )
                 .map((v: unknown) =>
@@ -178,7 +173,7 @@ export function loadProgress(track: Track = "course"): Progress {
       )
         attempt.lab = entry.lab;
       if (
-        hasExample(id) &&
+        details[id].example &&
         Array.isArray(entry.example) &&
         entry.example.length <= 481 &&
         entry.example.every(
@@ -248,13 +243,13 @@ export function resume(
 export function pick(id: StepId, attempt: Attempt, index: number) {
   if (
     finished(id, attempt) ||
-    !steps[id].answer.length ||
+    !details[id].answer.length ||
     !Number.isInteger(index) ||
     index < 0
   )
     return;
   delete attempt.hint;
-  if (steps[id].answer[attempt.position] !== index) {
+  if (details[id].answer[attempt.position] !== index) {
     attempt.mistake = index;
     return;
   }

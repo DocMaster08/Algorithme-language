@@ -198,8 +198,8 @@ export function mountSaves() {
       "Télécharger les modifications",
     );
     reload.textContent = t(
-      "Load other tab’s changes",
-      "Charger les modifications de l’autre onglet",
+      "Load newer work",
+      "Charger les modifications récentes",
     );
     versions.textContent =
       t("Recovered versions", "Versions récupérées") + " (" + count + ")";

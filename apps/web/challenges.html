@@ -7,14 +7,14 @@
     <link rel="icon" href="./src/brand.svg" type="image/svg+xml" />
     <title>Challenges · Algorithme</title>
   </head>
-  <body>
+  <body data-launch>
+    <!--launch-->
     <header class="top"></header>
-    <main id="app" class="basics challenges"></main>
+    <main id="app" aria-busy="true" class="basics challenges"></main>
     <dialog id="guide" aria-labelledby="guide-title"></dialog>
     <script type="module">
-      import { boot } from "/src/account/client.ts";
-      if ((await boot()) !== false)
-        await import("/src/features/challenges/main.ts");
+      import { start } from "/src/startup.ts";
+      await start(() => import("/src/features/challenges/main.ts"));
     </script>
   </body>
 </html>

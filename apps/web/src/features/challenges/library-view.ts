@@ -1,7 +1,7 @@
 import { action, requestPublication } from "./publication.js";
 import { user } from "../../account/client.js";
 import { collectionTools } from "./collections-view.js";
-import { chapters, type Track } from "../learn/basics/course.js";
+import { chapters, type Track } from "../learn/basics/outline.js";
 import { t, local, journal } from "../learn/journal.js";
 import { catalog } from "./catalog.js";
 import { openImport } from "./local.js";

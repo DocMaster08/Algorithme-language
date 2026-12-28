@@ -5,6 +5,13 @@ import type {
   RunResult,
 } from "./protocol.js";
 
+export function unavailable() {
+  return {
+    kind: "error",
+    unavailable: true,
+    message: "The playground could not run this program.",
+  } as const;
+}
 const TIME_LIMIT_MS = 10_000;
 
 export function startExecution(
@@ -62,12 +69,11 @@ export function startExecution(
     }
   };
 
-  worker.onerror = () => {
-    finish({
-      kind: "error",
-      message: "The playground could not run this program.",
-    });
+  worker.onerror = (event) => {
+    event.preventDefault();
+    finish(unavailable());
   };
+  worker.onmessageerror = () => finish(unavailable());
 
   try {
     worker.postMessage(

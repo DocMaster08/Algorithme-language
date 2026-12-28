@@ -1,7 +1,8 @@
 import { relatedTo } from "./connections.js";
-import { destinations } from "./destinations.js";
+
 import { mountNavigation } from "./navigation.js";
 import { topics, problems, challenges, type Problem } from "./course.js";
+import { finishNavigation } from "./transition.js";
 import { t, local, journal, persist, dueItems } from "./journal.js";
 import { openGuide } from "./guide.js";
 import { binary } from "./binary.js";
@@ -117,7 +118,7 @@ function dashboard() {
 function route() {
   view?.dispose();
   view = undefined;
-  window.scrollTo(0, 0);
+
   const hash = location.hash.slice(1);
   const review = hash.startsWith("review/");
   const item = problems.find((p) => p.id === (review ? hash.slice(7) : hash));
@@ -150,8 +151,30 @@ function route() {
         t("Useful first · ", "À revoir · ") + local(foundation.title);
       app.querySelector(".crumbs span")!.after(link);
     }
-    if (related)
-      get("related").innerHTML = destinations(related, "practice", done(item!));
+    if (related) {
+      const target = get("related");
+      target.setAttribute("aria-busy", "true");
+      target.textContent = t(
+        "Loading related activities…",
+        "Chargement des activités associées…",
+      );
+      void import("./destinations.js")
+        .then(({ destinations }) => {
+          if (target.isConnected)
+            target.innerHTML = destinations(related, "practice", done(item!));
+        })
+        .catch(() => {
+          target.textContent = t(
+            "Related activities unavailable. ",
+            "Activités associées indisponibles. ",
+          );
+          const back = document.createElement("a");
+          back.href = "./learn.html";
+          back.textContent = t("Learn", "Apprendre");
+          target.append(back);
+        })
+        .finally(() => target.removeAttribute("aria-busy"));
+    }
     const next = problems[problems.indexOf(item!) + 1];
     get("continue").innerHTML =
       `<a href="#map">← ${t("Skill map", "Carte des compétences")}</a>${next && !review ? `<a href="#${next.id}">${local(next.title)} →</a>` : ""}`;
@@ -181,8 +204,6 @@ mountNavigation("practice", () => {
 });
 window.addEventListener("hashchange", () => {
   route();
-  const heading = app.querySelector("h1") ?? app;
-  heading.tabIndex = -1;
-  heading.focus({ preventScroll: true });
+  finishNavigation(app);
 });
 route();

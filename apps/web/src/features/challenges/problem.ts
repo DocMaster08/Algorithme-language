@@ -7,7 +7,7 @@ import { splitDeclarations } from "@algo/core";
 import { local, t } from "../learn/journal.js";
 import { relatedTo } from "../learn/connections.js";
 import { destinations } from "../learn/destinations.js";
-import { chapters, steps } from "../learn/basics/course.js";
+import { chapters, lessonFor } from "../learn/basics/outline.js";
 import { editorMarkup, mountExercise } from "../learn/basics/project-view.js";
 import { routinePlan } from "../../grading/routines.js";
 import { entry, save, activeWork } from "./progress.js";
@@ -93,7 +93,7 @@ export function problem(
  <p class="io-guide">${routine ? t("The example shows the complete program’s input and output.", "L’exemple montre les entrées et sorties du programme complet.") : t("Use one line per value. Print only the requested results.", "Utilise une ligne par valeur. Affiche uniquement les résultats demandés.")} ${routine ? "" : fac ? t("Write a full program with inline declarations.", "Écris le programme complet avec ses déclarations.") : t("Use the TDO and TDNT for declarations.", "Utilise le TDO et le TDNT pour les déclarations.")}</p>
  <button class="reveal"></button>
  </div><div class="example-io"><div><small>${t("Example input", "Entrée")}</small><pre></pre></div><div><small>${t("Expected output", "Sortie attendue")}</small><pre></pre></div></div></div>
- ${related ? destinations(related, "challenges", false, local(steps[related.lesson].title)) : ""}
+ ${related ? destinations(related, "challenges", false, local(lessonFor(related.lesson).title)) : ""}
  <section id="solution" hidden></section>
  ${
    plan

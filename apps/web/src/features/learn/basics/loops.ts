@@ -1,4 +1,5 @@
-import { t } from "../journal.js";
+import { t, journal } from "../journal.js";
+import { describeRunFailure } from "../../../editor/text.js";
 import type { Attempt } from "./progress.js";
 import { runCase } from "../assessment.js";
 import { listing } from "./reader/blocks.js";
@@ -109,7 +110,7 @@ export function bindDemo(
       return;
     }
     const controller = (running = new AbortController());
-    output.textContent = "…";
+    output.textContent = t("Running…", "Exécution en cours…");
     const trial = await runCase(
       loopRequest(id, field.value),
       controller.signal,
@@ -118,10 +119,12 @@ export function bindDemo(
       output.textContent =
         trial.result.kind === "done"
           ? trial.output.trim() || t("(empty string)", "(chaîne vide)")
-          : t(
-              "Check the input and try again.",
-              "Vérifie la saisie et réessaie.",
-            );
+          : trial.result.kind === "error" && trial.result.unavailable
+            ? describeRunFailure(trial.result, journal.language)
+            : t(
+                "Check the input and try again.",
+                "Vérifie la saisie et réessaie.",
+              );
   }
   field.form!.onsubmit = (e) => {
     e.preventDefault();

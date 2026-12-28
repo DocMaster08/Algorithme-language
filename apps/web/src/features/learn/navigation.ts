@@ -60,7 +60,8 @@ export function mountNavigation(
   get(page).setAttribute("aria-current", "page");
   if (page === "practice") get(page).setAttribute("href", "#map");
 
-  if (page === "play")
+  navigationFeedback();
+  if (page === "play" && !new URLSearchParams(location.search).has("lesson"))
     get("play").onclick = (event) => {
       event.preventDefault();
       window.scrollTo(0, 0);
@@ -92,4 +93,75 @@ export function mountNavigation(
       translate();
     };
   }
+}
+// Preserve list position on hash history traversal without writing location
+// data to storage or overriding native Back on a full document navigation.
+function navigationFeedback() {
+  const note = document.createElement("div");
+  note.className = "page-wait";
+  note.hidden = true;
+  const message = document.createElement("span");
+  message.role = "status";
+  const retry = document.createElement("a");
+  const close = document.createElement("button");
+  close.type = "button";
+  close.onclick = reset;
+  note.append(message, retry, close);
+  document.body.append(note);
+  let timer: number | undefined;
+  function reset() {
+    clearTimeout(timer);
+    note.hidden = true;
+    document
+      .querySelectorAll("[data-opening]")
+      .forEach((el) => el.removeAttribute("data-opening"));
+  }
+  window.addEventListener("pageshow", reset);
+  window.addEventListener("hashchange", reset);
+  document.addEventListener("click", (e) => {
+    if (
+      e.defaultPrevented ||
+      e.button ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      e.shiftKey
+    )
+      return;
+    const link = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
+    if (!link || link.target || link.hasAttribute("download")) return;
+    if (link === retry) {
+      if (!navigator.onLine) e.preventDefault();
+      return;
+    }
+    const next = new URL(link.href);
+    if (next.origin !== location.origin) return;
+    if (
+      next.pathname === location.pathname &&
+      next.search === location.search &&
+      next.hash
+    ) {
+      if (next.hash !== location.hash)
+        history.replaceState({ ...history.state, algoScroll: scrollY }, "");
+      return;
+    }
+    reset();
+    const offline = !navigator.onLine;
+    if (offline) e.preventDefault();
+    note.hidden = false;
+    retry.hidden = close.hidden = !offline;
+    retry.href = link.href;
+    retry.textContent = t("Retry", "Réessayer");
+    close.textContent = t("Stay here", "Rester ici");
+    message.textContent = offline
+      ? t(
+          "You’re offline. Reconnect before changing pages.",
+          "Tu es hors ligne. Reconnecte-toi pour changer de page.",
+        )
+      : t("Opening…", "Ouverture…");
+    if (!offline) {
+      link.dataset.opening = "";
+      timer = window.setTimeout(reset, 10000);
+    }
+  });
 }

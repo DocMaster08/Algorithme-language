@@ -7,14 +7,14 @@
     <link rel="icon" href="./src/brand.svg" type="image/svg+xml" />
     <title>Profile · Algorithme</title>
   </head>
-  <body>
+  <body data-launch>
+    <!--launch-->
     <header class="top"></header>
-    <main id="app" class="student"></main>
+    <main id="app" aria-busy="true" class="student"></main>
     <dialog id="guide" aria-labelledby="guide-title"></dialog>
     <script type="module">
-      import { boot } from "/src/account/client.ts";
-      if ((await boot()) !== false)
-        await import("/src/features/profile/main.ts");
+      import { start } from "/src/startup.ts";
+      await start(() => import("/src/features/profile/main.ts"));
     </script>
   </body>
 </html>

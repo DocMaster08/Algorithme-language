@@ -1,5 +1,5 @@
 import type { RunRequest, RunResult } from "../../execution/protocol.js";
-import { startExecution } from "../../execution/runner.js";
+import { startExecution, unavailable } from "../../execution/runner.js";
 
 export function runCase(
   request: RunRequest,
@@ -13,15 +13,20 @@ export function runCase(
       stop();
       resolve(null);
     };
-    const stop = startExecution(request, {
-      onOutput(chunk) {
-        output += chunk;
-      },
-      onFinish(result) {
-        signal.removeEventListener("abort", abort);
-        resolve({ result, output });
-      },
-    });
-    signal.addEventListener("abort", abort, { once: true });
+    let stop: () => void;
+    try {
+      stop = startExecution(request, {
+        onOutput(chunk) {
+          output += chunk;
+        },
+        onFinish(result) {
+          signal.removeEventListener("abort", abort);
+          resolve({ result, output });
+        },
+      });
+      signal.addEventListener("abort", abort, { once: true });
+    } catch {
+      resolve({ result: unavailable(), output: "" });
+    }
   });
 }

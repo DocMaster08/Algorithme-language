@@ -17,14 +17,14 @@ import {
 import { startLibrary } from "./storage.js";
 import { mountNavigation } from "../learn/navigation.js";
 import { t, local } from "../learn/journal.js";
-import { chapters, type Track } from "../learn/basics/course.js";
+import { chapters, type Track } from "../learn/basics/outline.js";
 import { restoreLocal } from "./local.js";
 import { showLibrary } from "./library-view.js";
 import { rememberOpened, searchable } from "./library.js";
 import { catalog } from "./catalog.js";
 import { savedState } from "./progress.js";
 import type { Challenge } from "./model.js";
-import { problem } from "./problem.js";
+import { openSection, finishNavigation } from "../learn/transition.js";
 import "../learn/basics/basics.css";
 import "../learn/basics/conditions.css";
 import "../learn/basics/loops.css";
@@ -81,7 +81,9 @@ async function paste(text = "") {
   const button = root.querySelector<HTMLButtonElement>("#paste-exercise");
   if (!button || button.disabled || document.querySelector("dialog[open]"))
     return;
+  const previous = button.textContent;
   button.disabled = true;
+  button.textContent = t("Opening…", "Ouverture…");
   try {
     const { openAssistant } = await import("./assistant.js");
     if (!button.isConnected || document.querySelector("dialog[open]")) return;
@@ -103,6 +105,7 @@ async function paste(text = "") {
         ),
       );
   } finally {
+    button.textContent = previous;
     button.disabled = false;
   }
 }
@@ -464,10 +467,10 @@ async function render() {
   }
   let p = catalog.find((p) => p.track === track && p.id === id);
   if (configured && id && isPublic(id)) {
-    root.textContent = t(
-      "Checking community challenge…",
-      "Vérification du défi…",
+    root.replaceChildren(
+      el("p", t("Checking community challenge…", "Vérification du défi…")),
     );
+    root.firstElementChild!.setAttribute("role", "status");
     try {
       p = await openPublic(id, active.signal);
       if (active.signal.aborted) return;
@@ -478,15 +481,18 @@ async function render() {
         "This challenge is unavailable or no longer published. ",
         "Ce défi est indisponible ou a été retiré. ",
       );
-      root.append(communityLink(track));
+      root.append(
+        communityLink(track),
+        action(t("Retry", "Réessayer"), () => void render()),
+      );
       return;
     }
   }
   if (id?.startsWith("local.")) {
-    root.textContent = t(
-      "Opening local exercise…",
-      "Ouverture de l’exercice local…",
+    root.replaceChildren(
+      el("p", t("Opening local exercise…", "Ouverture de l’exercice local…")),
     );
+    root.firstElementChild!.setAttribute("role", "status");
     try {
       p = await restoreLocal(id, active.signal);
       if (active.signal.aborted) return;
@@ -504,10 +510,18 @@ async function render() {
     return;
   }
   if (p.id.startsWith("local.")) rememberOpened(p.id);
-  problem(
+  const page = await openSection(
+    root,
+    active.signal,
+    () => import("./problem.js"),
+    t("Opening challenge…", "Ouverture du défi…"),
+    "#" + track,
+  );
+  if (!page) return;
+  page.problem(
     root,
     p,
-    controller.signal,
+    active.signal,
     isPublic(p.id)
       ? t("Community", "Communauté")
       : p.localExercise
@@ -555,9 +569,12 @@ window.addEventListener("library-write-error", () => {
 mountNavigation("challenges", render, () =>
   track === "fac" ? "university" : "school",
 );
-window.addEventListener("hashchange", (event) => {
+window.addEventListener("hashchange", async (event) => {
   const previous = new URL(event.oldURL).hash;
-  render();
+  const task = render(),
+    active = controller;
+  await task;
+  if (active !== controller) return;
   // Keep the last problem in view when returning to a long, filtered list.
   const row = Array.from(
     root.querySelectorAll<HTMLAnchorElement>(".challenge-row"),
@@ -567,7 +584,6 @@ window.addEventListener("hashchange", (event) => {
     row.scrollIntoView({ block: "center" });
     return;
   }
-  root.querySelector("h1")?.focus({ preventScroll: true });
-  window.scrollTo(0, 0);
+  finishNavigation(root);
 });
-render();
+await render();

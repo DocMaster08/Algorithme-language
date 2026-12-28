@@ -1,0 +1,217 @@
+<style>
+  body[data-launch] {
+    margin: 0;
+    background: #f6f7f1;
+  }
+  body[data-launch] > :is(.top, #app, .work-status) {
+    display: none;
+  }
+  #launch {
+    font:
+      16px/1.5 system-ui,
+      sans-serif;
+    color: #162f35;
+    text-align: left;
+  }
+  #launch header {
+    background: #fffefa;
+    border-bottom: 1px solid #d5ddd8;
+  }
+  #launch .line,
+  #launch section {
+    max-width: 1192px;
+    width: calc(100% - 72px);
+    margin: auto;
+  }
+  #launch .line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 67px;
+    font-weight: 750;
+    font-size: 20px;
+    letter-spacing: -0.05em;
+  }
+  #launch b {
+    background: #162f35;
+    color: #b6f1d8;
+    padding: 9px;
+    border-radius: 9px;
+    font: 700 17px monospace;
+  }
+  #launch section {
+    padding-top: 48px;
+  }
+  #launch [role="heading"] {
+    font: 700 clamp(30px, 4vw, 42px)/1.2 system-ui;
+    letter-spacing: -0.04em;
+    margin: 0;
+  }
+  #launch p {
+    color: #516469;
+    margin: 12px 0 28px;
+  }
+  #launch .ghost {
+    height: 15px;
+    border-radius: 6px;
+    background: #dce5df;
+    width: min(85%, 590px);
+    margin: 14px 0;
+  }
+  #launch .ghost:last-child {
+    width: min(62%, 395px);
+  }
+  #launch .meter {
+    width: 100%;
+    height: 4px;
+    background: #dce5df;
+    overflow: hidden;
+  }
+  #launch .meter:before {
+    display: block;
+    content: "";
+    width: 34%;
+    height: 100%;
+    background: #096966;
+    animation: opening 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes opening {
+    to {
+      transform: translateX(195%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #launch .meter:before {
+      animation: none;
+    }
+  }
+  #launch button {
+    margin: 0 8px 12px 0;
+    padding: 10px 16px;
+    background: #096966;
+    border: 1px solid #096966;
+    border-radius: 9px;
+    font: 600 16px system-ui;
+    color: white;
+    cursor: pointer;
+  }
+  #launch button + button {
+    color: #096966;
+    background: #fffefa;
+  }
+  @media (max-width: 610px) {
+    #launch .line,
+    #launch section {
+      width: calc(100% - 32px);
+    }
+    #launch section {
+      padding-top: 32px;
+    }
+  }
+</style>
+<div id="launch">
+  <header>
+    <div class="line"><b aria-hidden="true">&gt;_</b>Algorithme</div>
+  </header>
+  <div class="meter"></div>
+  <section role="main">
+    <div role="heading" aria-level="1">__TITLE__</div>
+    <p role="status">Loading…</p>
+    <div aria-hidden="true">
+      <div class="ghost"></div>
+      <div class="ghost"></div>
+    </div>
+    <div hidden>
+      <button type="button">Retry</button><button type="button">Back</button>
+    </div>
+    <noscript
+      >Enable JavaScript to use Algorithme. Active JavaScript pour utiliser
+      Algorithme.</noscript
+    >
+  </section>
+</div>
+<script>
+  (() => {
+    const root = document.getElementById("launch"),
+      title = root.querySelector("[role=heading]"),
+      message = root.querySelector("p"),
+      buttons = root.querySelector("section div[hidden]");
+    let fr = false;
+    try {
+      fr = localStorage.getItem("algo.language") === "fr";
+    } catch {}
+    document.documentElement.lang = fr ? "fr" : "en";
+    if (fr) title.textContent = "__FRENCH__";
+    document.title = title.textContent + " · Algorithme";
+    message.textContent = fr ? "Chargement…" : "Loading…";
+    const [retry, back] = buttons.querySelectorAll("button");
+    retry.textContent = fr ? "Réessayer" : "Retry";
+    retry.onclick = () => {
+      if (navigator.onLine) location.reload();
+      else fail();
+    };
+    back.textContent = fr ? "Retour" : "Back";
+    back.onclick = () =>
+      history.length > 1 ? history.back() : location.assign("./");
+    let failed = false;
+    const slow = setTimeout(() => {
+      message.textContent = fr
+        ? "La page met plus de temps que prévu. Vérifie ta connexion."
+        : "This page is taking longer than usual. Check your connection.";
+      buttons.hidden = false;
+    }, 4000);
+    function fail() {
+      if (!root.isConnected || failed) return;
+      failed = true;
+      clearTimeout(slow);
+      clearTimeout(timeout);
+      root.querySelector(".meter").hidden = true;
+      message.nextElementSibling.hidden = true;
+      message.textContent = navigator.onLine
+        ? fr
+          ? "Impossible d’ouvrir cette page. Réessaie pour charger la dernière version."
+          : "Could not open this page. Retry to load the latest version."
+        : fr
+          ? "Tu es hors ligne. Reconnecte-toi puis réessaie."
+          : "You’re offline. Reconnect and retry.";
+      buttons.hidden = false;
+    }
+    const timeout = setTimeout(fail, 30000);
+    window.addEventListener(
+      "error",
+      (e) => {
+        if (e.target instanceof HTMLScriptElement) fail();
+      },
+      true,
+    );
+    document.addEventListener("launch-failed", fail, { once: true });
+    document.addEventListener(
+      "launch-ready",
+      () => {
+        clearTimeout(slow);
+        clearTimeout(timeout);
+        document.body.removeAttribute("data-launch");
+        root.remove();
+        const main = document.getElementById("app");
+        main.removeAttribute("aria-busy");
+        if (
+          (document.referrer.startsWith(location.origin + "/") ||
+            location.hash === "#xray-revision") &&
+          performance.getEntriesByType("navigation")[0]?.type === "navigate" &&
+          !document.querySelector("dialog[open]") &&
+          document.activeElement === document.body
+        ) {
+          const section =
+            location.hash === "#xray-revision"
+              ? document.getElementById("xray-revision")
+              : null;
+          const dest = section || main.querySelector("h1") || main;
+          section?.scrollIntoView();
+          dest.tabIndex = -1;
+          dest.focus({ preventScroll: true });
+        }
+      },
+      { once: true },
+    );
+  })();
+</script>
