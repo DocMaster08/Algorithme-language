@@ -4,6 +4,7 @@ import { reserve, type AccountConfig } from "../assistant/queue.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   requestSchema,
+  containsPersonalData,
   splitSheet,
   MAX_REPLY,
   MAX_QUESTIONS,
@@ -30,29 +31,33 @@ async function readRequest(req: IncomingMessage & { body?: unknown }) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-// A warm instance has a small burst limit. The provider account's own
-// free quota is the hard ceiling across instances.
 export function createHandler(
   key: string | undefined,
   geminiKey?: string,
   account?: AccountConfig,
 ) {
-  const starts: number[] = [];
+  const enabled = !!(
+    account?.key.trim() &&
+    /^https:\/\/[^/?#@]+\/?$/.test(account.url) &&
+    (key || geminiKey)
+  );
   return async function handle(req: IncomingMessage, res: ServerResponse) {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     const send = (code: number, body: unknown) => {
+      if (code === 429 || code === 504 || code === 503)
+        console.warn("hosted_exercise", code);
       res.statusCode = code;
       res.end(JSON.stringify(body));
     };
     if (req.method === "GET")
       return send(200, {
-        available: !!key,
-        ...(account ? { requiresAccount: true } : {}),
-        ...(geminiKey ? { gemini: true } : {}),
+        available: enabled && !!key,
+        ...(enabled ? { requiresAccount: true } : {}),
+        ...(enabled && geminiKey ? { gemini: true } : {}),
       });
     if (req.method !== "POST") return send(405, { error: "method" });
-    if (!key && !geminiKey) return send(503, { error: "disabled" });
+    if (!enabled || !account) return send(503, { error: "disabled" });
     if (!/^application\/json(?:;|$)/i.test(req.headers["content-type"] ?? ""))
       return send(415, { error: "json" });
     if (req.headers["sec-fetch-site"] === "cross-site")
@@ -65,6 +70,7 @@ export function createHandler(
       )
         return send(403, { error: "origin" });
       input = requestSchema.parse(await readRequest(req));
+      if (containsPersonalData(input)) return send(400, { error: "privacy" });
       const blocks = splitSheet(input.text).blocks;
       if (
         blocks.length > MAX_QUESTIONS ||
@@ -77,20 +83,14 @@ export function createHandler(
     const gemini = input.provider === "gemini";
     const token = gemini ? geminiKey : key;
     if (!token) return send(503, { error: "disabled" });
-    const now = Date.now();
-    while (starts.length && starts[0]! <= now - 60000) starts.shift();
-    if (!account && starts.length >= 6) return send(429, { error: "quota" });
-    if (!account) starts.push(now);
     const stop = new AbortController();
     res.once("close", () => stop.abort());
-    const ticket = account
-      ? await reserve(
-          account,
-          req.headers.authorization,
-          gemini ? "gemini" : "groq",
-          stop.signal,
-        )
-      : undefined;
+    const ticket = await reserve(
+      account,
+      req.headers.authorization,
+      gemini ? "gemini" : "groq",
+      stop.signal,
+    );
     if (typeof ticket === "string")
       return send(
         ticket === "signin" ? 401 : ticket === "disabled" ? 503 : 429,
@@ -121,7 +121,22 @@ export function createHandler(
         return respond(502, {
           error: response.status === 413 ? "size" : "provider",
         });
-      const choice = (await response.json()).choices?.[0];
+      const reader = response.body?.getReader();
+      if (!reader) throw Error();
+      const chunks: Uint8Array[] = [];
+      let bytes = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > MAX_REPLY * 6 + 65536) {
+          void reader.cancel().catch(() => {});
+          return respond(422, { error: "size" });
+        }
+        chunks.push(value);
+      }
+      const choice = JSON.parse(Buffer.concat(chunks).toString("utf8"))
+        .choices?.[0];
       if (choice?.finish_reason === "length")
         return respond(422, { error: "size" });
       const content = choice?.message?.content;
@@ -138,7 +153,7 @@ export function createHandler(
         });
     } finally {
       clearTimeout(timer);
-      if (ticket) await ticket();
+      await ticket();
       if (!res.destroyed) send(status, body);
     }
   };

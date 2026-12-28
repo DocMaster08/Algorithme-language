@@ -26,6 +26,24 @@ export const requestSchema = z.strictObject({
 });
 export type RequestData = z.infer<typeof requestSchema>;
 
+// Check every user-controlled field including repair diagnostics. This catches
+// common identifiers only. Names and unusual formats still need human review.
+export function containsPersonalData(data: RequestData) {
+  const fields = [
+    data.text,
+    data.retry?.previous,
+    data.retry?.question,
+    data.retry?.diagnostic,
+  ];
+  return fields.some(
+    (value) =>
+      value &&
+      /[\w.+-]+@[\w.-]+\.[a-z]{2,}|\+\d(?:[ .()-]?\d){8,14}\b|\b(?:phone|tél(?:éphone)?|student id|cin|matricule|password|mot de passe|api[_ -]?key)\s*[:=]\s*\S|\b(?:sb_secret_|gsk_|sk-)[a-z0-9_-]{10,}/iu.test(
+        value,
+      ),
+  );
+}
+
 // A deliberately small wire format. The server and the local model use
 // the same constrained decoding schema. Each candidate is checked separately.
 const bilingual = z.strictObject({ en: z.string(), fr: z.string() });

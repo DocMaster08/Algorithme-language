@@ -98,7 +98,7 @@ The 3ème SI course includes 59 lessons across ten chapters. Each chapter also o
 
 **Practice** (`practice.html`) contains the original algorithm map, guided exercises and challenges. The exercises keep their Faculté indexing. Old Learn links to the map, problems and reviews open the corresponding Practice screen.
 
-**Profile** (`profile.html`) shows Learn progress by study level, Practice progress and scheduled reviews, solved challenges, private exercises and publication requests. The history filter combines recorded Practice attempts with exercise runs and checks. Earlier official results still count toward progress even when there is no dated attempt. Playground code and declarations are kept in the current browser tab, separately per account and mode.
+**Profile** (`profile.html`) shows Learn progress by study level, Practice progress and scheduled reviews, solved challenges, private exercises and publication requests. The history filter combines recorded Practice attempts with exercise runs and checks. Earlier official results still count toward progress even when there is no dated attempt. Playground code and declarations are kept in this browser, separately per account and mode.
 
 **Challenges → Explore** (`challenges.html`) groups problems by the last required chapter. Official and published community problems share one search and an optional source filter. Choose 3ème SI (`#course`), Bac (`#bac`) or Faculté (`#fac`) in the running app. Filter by chapter, difficulty or progress. Run with your own input or check the full set of cases. A solution must match the expected outputs and pass the listed method checks. Revealing a solution keeps the draft and gives no completion credit.
 
@@ -126,7 +126,7 @@ To add a catalog problem, use a stable ID and the track’s local chapter number
 
 ### Accounts and cloud synchronization
 
-[Configure Supabase Google sign-in, email links and Vercel](docs/SUPABASE.md) to enable optional accounts. On the original device, sign in and select **Account → Copy guest work** to merge saved progress, exercises and attempt history. Guest originals stay on the device. Signed-in learners can use **Sync now** to receive edits from another device. The hosted assistant uses per-account usage limits when Supabase is enabled.
+[Configure Supabase Google sign-in, email links and Vercel](docs/SUPABASE.md) to enable optional accounts. On the original device, sign in and select **Account → Copy guest work** to merge saved progress, exercises and attempt history. Guest originals stay on the device. Signed-in learners can use **Sync now** to receive edits from another device. The hosted assistant requires account and shared usage limits. Review the [account rollout checklist](docs/ACCOUNT-ROLLOUT.md) before enabling it. Use **Privacy** to export or remove local work and request account deletion.
 
 [Enable Community challenges and assign a moderator](docs/COMMUNITY.md) to accept publication requests. Anyone can solve approved challenges. Signed-in learners can propose a copy of a private exercise or report a problem.
 

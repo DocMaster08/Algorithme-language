@@ -21,6 +21,7 @@
 }
 .account-button:is(
   [data-state="offline"],
+  [data-state="capacity"],
   [data-state="changed"],
   [data-state="unavailable"]
 ) {

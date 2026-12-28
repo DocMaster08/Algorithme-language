@@ -49,9 +49,9 @@ Remove personal information and material you cannot share before using an extern
 
 1. Use a dedicated [Groq Console API key](https://console.groq.com/keys) on a **Free** organization. Review [current rate limits](https://console.groq.com/docs/rate-limits), [data controls](https://console.groq.com/docs/your-data) and [service terms](https://console.groq.com/docs/legal/services-agreement), including obligations for student users, before enabling a public deployment. The app cannot determine your billing plan. A paid account may incur charges.
 2. In Vercel, add a sensitive environment variable named `GROQ_API_KEY` for the intended environments, then redeploy. Both supported Vercel root directories use the same handler. For local development, put `GROQ_API_KEY=your_key` in the ignored file `apps/web/.env.local` and restart `npm run playground`. Keep secrets out of browser code and variables prefixed with `VITE_`.
-3. Open `/api/exercises` on the app origin. An enabled server returns `available: true`. With Supabase enabled it also returns `requiresAccount: true`. This indicates that a credential is present. Run **Try an example → Generate challenges** to verify authorization and quota.
+3. Open `/api/exercises` on the app origin. An enabled server returns `available: true`. It requires Supabase and returns `requiresAccount: true`. This indicates that a credential is present. Run **Try an example → Generate challenges** to verify authorization and quota.
 
-The API accepts a constrained exercise request. It fixes the provider URL, model and [structured output](https://console.groq.com/docs/structured-outputs) format. Requests have a 45-second provider timeout, a 6,000-token completion budget and, by default, a limit of six calls per minute per warm server instance. With [Supabase enabled](SUPABASE.md), signed-in users share a database-backed queue across instances with a limit of 20 hosted calls per user per UTC day instead. These controls help limit accidental bursts. For a public deployment, configure a deployment-wide rate limit or access restrictions on `POST /api/exercises` as well. The endpoint shares the operator’s provider quota. Serving only the built static files leaves hosted generation disabled.
+The API accepts a constrained exercise request. It fixes the provider URL, model and [structured output](https://console.groq.com/docs/structured-outputs) format. Requests have a 45-second provider timeout, a 6,000-token completion budget and a required [account queue](SUPABASE.md) with 20 starts per user and 200 per project per UTC day. The server denies hosted requests if the queue is unavailable. These controls help limit accidental bursts. For a public deployment, configure a deployment-wide rate limit or access restrictions on `POST /api/exercises` as well. The endpoint shares the operator’s provider quota. Serving only the built static files leaves hosted generation disabled.
 
 ### Local generation
 
@@ -71,7 +71,7 @@ The same complete literal format works for structured function answers and chang
 
 ## Automatic repair
 
-Groq and Gemini try to repair failed drafts by default. Uncheck **Automatically send failed AI drafts and validation feedback** before generating to use one request. Ollama and pasted replies keep their existing behavior.
+Hosted generation requires a classroom permission and privacy confirmation for each edited exercise. Groq and Gemini use a single request by default. Check **Automatically send failed AI drafts and validation feedback** before generating to opt in to repairs. Ollama and pasted replies keep their existing behavior.
 
 The app checks every question first and saves each passing challenge immediately. It then sends the failed AI draft, relevant exercise block, shared context and latest diagnostic back to the selected model. A compiler error requests only corrected code, preserving the tests. Invalid local variable changes in program tests request only corrected examples. Other validation failures can lead to revised code and tests. Each revision must pass the same local compiler, reference tests and required method checks.
 

@@ -139,6 +139,44 @@ async function install(
   if (stale) throw Error("changed");
 }
 
+// Account for UTF-8, JSON escaping and PostgreSQL jsonb spacing. Keep
+// normal batches small while accepting legacy single records up to the
+// server limit. Never truncate an attempt to make it fit.
+export function* batches(changes: Changes) {
+  const encoder = new TextEncoder();
+  let batch: Changes = {},
+    bytes = 2;
+  for (const [key, value] of Object.entries(changes)) {
+    const size =
+      encoder.encode(JSON.stringify({ [key]: value })).byteLength + 1;
+    if (size + 2 > 16 * 1024 * 1024 || key.length > 250)
+      throw Error("capacity");
+    if (bytes > 2 && bytes + size > 2 * 1024 * 1024) {
+      yield batch;
+      batch = {};
+      bytes = 2;
+    }
+    batch[key] = value;
+    bytes += size;
+  }
+  if (bytes > 2) yield batch;
+}
+
+// Only advance the acknowledged baseline. Edits made while uploading
+// remain in records/attempts for the next sync.
+async function checkpoint(db: IDBDatabase, base: Base, next: Base) {
+  const tx = db.transaction("sync", "readwrite");
+  const store = tx.objectStore("sync");
+  const current = store.get("base");
+  let stale = false;
+  current.onsuccess = () => {
+    if ((current.result?.revision ?? 0) !== base.revision) stale = true;
+    else store.put(next, "base");
+  };
+  await finished(tx);
+  if (stale) throw Error("changed");
+}
+
 // Pull at page boundaries or on explicit refresh. Background writes never
 // replace an open editor. The server rejects stale writes across devices.
 export async function synchronize(
@@ -158,16 +196,17 @@ export async function synchronize(
     base = { revision: remote.revision, data: next };
   }
   if (guest) data = merge(new Map(), data, separate(guest, data));
-  const changes = diff(base.data, data);
-  let revision = base.revision;
-  if (Object.keys(changes).length) {
-    revision = await cloud.save(base.revision, changes);
-    if (revision !== base.revision + 1) throw Error("changed");
-  }
-  if (revision !== before.base.revision || guest) {
-    await install(db, before, { revision, data }, data);
+  if (base.revision !== before.base.revision || guest) {
+    await install(db, before, base, data);
     if (onRemoteChange && Object.keys(diff(before.data, data)).length)
       onRemoteChange();
   }
-  return revision;
+  for (const batch of batches(diff(base.data, data))) {
+    const revision = await cloud.save(base.revision, batch);
+    if (revision !== base.revision + 1) throw Error("changed");
+    const next = { revision, data: apply(base.data, batch) };
+    await checkpoint(db, base, next);
+    base = next;
+  }
+  return base.revision;
 }

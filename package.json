@@ -7,6 +7,7 @@
     "build": "npm run build -w @algo/web && npm run build -w @algo/cli",
     "start": "node packages/algo-cli/dist/main.js",
     "test": "vitest run",
+    "test:safety": "node apps/web/tests/safety.browser.mjs",
     "test:experience": "node apps/web/tests/experience.browser.mjs",
     "test:preservation": "node apps/web/tests/preservation.browser.mjs",
     "test:watch": "vitest",

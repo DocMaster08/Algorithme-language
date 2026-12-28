@@ -171,3 +171,15 @@ it("does not navigate when Google sign-in fails to start", async () => {
   );
   expect(assign).not.toHaveBeenCalled();
 });
+
+it("restores only safe playground lessons, rejecting callback parameters in routes", () => {
+  expect(destination(home, "index.html?lesson=loop-1", true).search).toBe(
+    "?lesson=loop-1&account=1",
+  );
+  for (const route of [
+    "index.html?lesson=test&code=secret",
+    "learn.html#access_token=secret",
+    "practice.html#//bad?code=secret",
+  ])
+    expect(destination(home, route, true).pathname).toBe("/challenges.html");
+});

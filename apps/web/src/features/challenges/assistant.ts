@@ -1,5 +1,5 @@
 import listExample from "../../../../../examples/assistant/doubly-linked-lists.json?raw";
-import { user } from "../../account/client.js";
+import { user, client } from "../../account/client.js";
 import { checkpoint, recoveryPrefix, type Recovery } from "./recovery.js";
 import { inferredItems, saveCollection, collectionFor } from "./collections.js";
 import { libraryStorage, forget, persistent } from "./storage.js";
@@ -56,6 +56,10 @@ function message(e: unknown) {
     signin: t(
       "Sign in to use the hosted assistant, or choose manual mode or Ollama.",
       "Connecte-toi pour utiliser l’assistant hébergé ou choisis le mode manuel ou Ollama.",
+    ),
+    privacy: t(
+      "Remove contact details and private identifiers from the exercise or retry.",
+      "Retire les coordonnées et identifiants privés de l’énoncé ou de la correction.",
     ),
     busy: t(
       "Another request is running. Resume this exercise in a moment.",
@@ -159,7 +163,9 @@ export function openAssistant(
  <div class="ai-caption"><span id="ai-count"></span><span id="ai-length"></span></div>
  <div class="ai-previous" hidden><span></span><a></a></div>
  <p class="ai-privacy"></p>
- <label class="ai-auto" hidden><input type="checkbox" checked> ${t("Automatically send failed AI drafts and validation feedback to this assistant for repair", "Renvoyer automatiquement les brouillons IA refusés et le diagnostic à cet assistant pour correction")} (${PER_QUESTION} ${t("tries per question", "essais par question")}, ${PER_SHEET} ${t("per sheet", "par feuille")}).</label>
+ <p class="ai-note">${t("Generated exercises are drafts. Ask a teacher to check the statement, solution and tests before class use.", "Les exercices générés sont des brouillons. Fais vérifier l’énoncé, la solution et les tests par un enseignant avant utilisation en classe.")}</p>
+ <label class="ai-consent" hidden><input type="checkbox"> ${t("My class allows external AI. I removed names and private details and agree to send this exercise.", "Ma classe autorise l’IA externe. J’ai retiré les noms et données privées et j’accepte d’envoyer cet énoncé.")}</label>
+ <label class="ai-auto" hidden><input type="checkbox"> ${t("Automatically send failed AI drafts and validation feedback to this assistant for repair", "Renvoyer automatiquement les brouillons IA refusés et le diagnostic à cet assistant pour correction")} (${PER_QUESTION} ${t("tries per question", "essais par question")}, ${PER_SHEET} ${t("per sheet", "par feuille")}).</label>
  ${persistent() ? `<p class="ai-note">${t("You can resume unfinished work in My exercises on this device.", "Retrouve tes brouillons dans Mes exercices sur cet appareil.")}</p>` : ""}
  <section class="ai-manual" hidden>
  <button class="plain copy">${t("Copy prompt", "Copier la consigne")}</button>
@@ -224,6 +230,8 @@ export function openAssistant(
   function request(): RequestData {
     return requestSchema.parse({ track: level.value, text: source.value });
   }
+  const consent = find<HTMLInputElement>(".ai-consent input");
+  consent.onchange = update;
   const auto = find<HTMLInputElement>(".ai-auto input");
   const history = find<HTMLSelectElement>(".ai-history");
   const inspector = find<HTMLDetailsElement>(".ai-inspect");
@@ -318,6 +326,8 @@ export function openAssistant(
     clearExchanges();
     find(".ai-auto").hidden = !supportsRepair(provider.value as Provider);
     status.className = "";
+    consent.parentElement!.hidden =
+      !ready || !["groq", "gemini"].includes(provider.value);
     const isManual = provider.value === "manual";
     const n = source.value.trim() ? splitSheet(source.value).blocks.length : 0;
     find("#ai-count").textContent =
@@ -368,11 +378,17 @@ export function openAssistant(
     submit.textContent = isManual
       ? t("Check reply", "Vérifier la réponse")
       : t("Generate challenges", "Générer les défis");
-    submit.disabled = !ready || !valid || (isManual && !reply.value.trim());
+    submit.disabled =
+      (!consent.parentElement!.hidden && !consent.checked) ||
+      !ready ||
+      !valid ||
+      (isManual && !reply.value.trim());
     status.textContent =
       clipped || n > MAX_QUESTIONS ? message(Error("large")) : "";
   }
   function resetReply() {
+    consent.checked = false;
+    auto.checked = false;
     reply.value = "";
     btn("copy").textContent = t("Copy prompt", "Copier la consigne");
     update();
@@ -527,6 +543,10 @@ export function openAssistant(
     });
   }
   async function run(repair?: Item) {
+    if (!consent.parentElement!.hidden && !consent.checked) {
+      consent.focus();
+      return;
+    }
     if (active) return;
     const controller = (active = new AbortController());
     const { signal } = controller;
@@ -784,7 +804,17 @@ export function openAssistant(
   })
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null)
-    .then((info) => {
+    .then(async (info) => {
+      if (user && info?.requiresAccount) {
+        const usage = await client
+          ?.rpc("algo_usage")
+          .abortSignal(AbortSignal.timeout(4000))
+          .then(
+            ({ data }) => data?.sharedQuota,
+            () => null,
+          );
+        if (!usage) info = null;
+      }
       hosted = info?.available === true;
       needsLogin =
         !!info?.requiresAccount && !user && (hosted || !!info?.gemini);

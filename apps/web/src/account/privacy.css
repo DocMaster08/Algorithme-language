@@ -1,0 +1,65 @@
+.privacy {
+  max-width: 46rem;
+  margin: clamp(16px, 4vw, 48px) auto 5rem;
+  padding: 0 18px;
+  line-height: 1.65;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.privacy h1 {
+  font-size: clamp(28px, 5vw, 42px);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.privacy h2 {
+  margin: 1.6em 0 0.4em;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.privacy p {
+  margin: 0.6rem 0 1rem;
+  color: var(--muted);
+}
+.privacy section {
+  padding: clamp(16px, 4vw, 28px);
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  border-radius: 16px;
+}
+.privacy section h2 {
+  margin-top: 0;
+}
+.privacy label {
+  display: block;
+  margin: 1rem 0;
+}
+.privacy input {
+  width: 1.15rem;
+  height: 1.15rem;
+  vertical-align: middle;
+  accent-color: var(--teal);
+}
+.privacy button {
+  padding: 11px 15px;
+  border: 1px solid var(--teal);
+  border-radius: 10px;
+  color: var(--teal);
+  background: var(--paper);
+  font-weight: 650;
+}
+.privacy button.primary {
+  background: var(--teal);
+  color: white;
+}
+.privacy #erase,
+.privacy [role="alert"] {
+  color: #923922;
+  border-color: currentColor;
+}
+.privacy button:disabled {
+  opacity: 0.6;
+}
+.privacy :focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 4px;
+}

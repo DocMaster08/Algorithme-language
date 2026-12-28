@@ -13,7 +13,17 @@ export async function createAccountClient() {
 
 const returnKey = "algo.email.return";
 const googleReturnKey = "algo.google.return";
-const currentPage = () => location.pathname.split("/").pop() + location.hash;
+function currentPage() {
+  const page = location.pathname.split("/").pop() || "index.html";
+  const lesson = new URL(location.href).searchParams.get("lesson");
+  return (
+    page +
+    (page === "index.html" && lesson && /^[\w.-]+$/.test(lesson)
+      ? "?lesson=" + lesson
+      : "") +
+    location.hash
+  );
+}
 export const signInRedirect = () => new URL("./", location.href).href;
 
 // OAuth returns to the initiating tab. Email links may open in a new tab.
@@ -55,7 +65,10 @@ export function destination(
 ) {
   // Allow only app pages. Never use a redirect URL supplied by the callback.
   const route =
-    page && /^(learn|practice|challenges|profile)\.html(#[^?#]*)?$/.test(page)
+    page &&
+    /^(?:(?:learn|practice|challenges|profile|privacy)\.html|index\.html(?:\?lesson=[\w.-]+)?)(?:#[\w./-]*)?$/.test(
+      page,
+    )
       ? page
       : "challenges.html";
   const target = new URL("./" + route, base);
@@ -82,14 +95,14 @@ export function signInCallback(page: URL) {
 }
 
 // Supabase sends both Google and email sign-ins to the site root.
-// The Playground has no account bootstrap, so finish before its editor loads.
+// Finish before opening a profile or evaluating any editor module.
 export async function finishSignIn() {
   const page = new URL(location.href);
-  if (!configured) return false;
   const googlePage = clearGoogleReturn();
   const callback = signInCallback(page);
   if (!callback) return false;
   history.replaceState(null, "", page.pathname);
+  if (!configured) return false;
   let success = false;
   if (callback.code) {
     try {
@@ -105,7 +118,7 @@ export async function finishSignIn() {
   let route = googlePage;
   try {
     route ??= localStorage.getItem(returnKey);
-    if (success) localStorage.removeItem(returnKey);
+    localStorage.removeItem(returnKey);
   } catch {
     /* Fall back to Challenges. */
   }

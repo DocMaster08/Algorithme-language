@@ -22,6 +22,8 @@ import { createHandler } from "../api/exercises.js";
 import { createServer } from "node:http";
 import { once } from "node:events";
 
+const admission = vi.hoisted(() => vi.fn(async () => async () => {}));
+vi.mock("../assistant/queue.js", () => ({ reserve: admission }));
 const input: RequestData = {
   track: "bac",
   text: "Soit n entier.\n1. Trouver le double.\n2. Écrire son triple.",
@@ -541,10 +543,12 @@ describe("Assistant providers", () => {
     fn: (url: string) => Promise<void>,
     geminiKey?: string,
   ) {
-    const app = createServer(createHandler(key, geminiKey)).listen(
-      0,
-      "127.0.0.1",
-    );
+    const app = createServer(
+      createHandler(key, geminiKey, {
+        url: "https://fixture.invalid",
+        key: "public",
+      }),
+    ).listen(0, "127.0.0.1");
     await once(app, "listening");
     try {
       const port = (app.address() as { port: number }).port;
@@ -574,9 +578,25 @@ describe("Assistant providers", () => {
       expect(
         (await post(url, input, { origin: "https://foreign.invalid" })).status,
       ).toBe(403);
+      expect(
+        (
+          await post(url, {
+            ...input,
+            retry: {
+              block: 1,
+              question: "example",
+              previous: "draft",
+              diagnostic: "student@example.org",
+            },
+          })
+        ).status,
+      ).toBe(400);
       for (const text of [
         " ",
         "x".repeat(6001),
+        "name@example.org",
+        "Matricule: 123",
+        "phone: +216 11 222 333",
         Array(9).fill("1) Count").join("\n"),
       ])
         expect((await post(url, { ...input, text })).status).toBe(400);
@@ -608,6 +628,7 @@ describe("Assistant providers", () => {
       async (url) => {
         expect(await (await call(url)).json()).toEqual({
           available: true,
+          requiresAccount: true,
           gemini: true,
         });
         expect(await (await post(url, req)).json()).toEqual(JSON.parse(json));
@@ -627,6 +648,42 @@ describe("Assistant providers", () => {
       "gemini-key",
     );
   });
+  it("rejects oversized provider streams and sanitizes timeouts", async () => {
+    const schedule = globalThis.setTimeout;
+    const spy = vi.spyOn(globalThis, "setTimeout");
+    const abort = vi.fn();
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValueOnce(new Response("x".repeat(700000)))
+          .mockImplementationOnce(async (_url, request) => {
+            await once(request.signal, "abort");
+            abort();
+            throw Error("private provider details");
+          }),
+      );
+      await server("key", async (url) => {
+        expect((await post(url, input)).status).toBe(422);
+
+        spy.mockImplementation(((
+          fn: () => void,
+          ms: number,
+          ...args: unknown[]
+        ) => {
+          if (ms === 45000) return setImmediate(fn);
+          return schedule(fn, ms, ...args);
+        }) as unknown as typeof schedule);
+        const timeout = await post(url, input);
+        expect(timeout.status).toBe(504);
+        expect(await timeout.json()).toEqual({ error: "timeout" });
+        expect(abort).toHaveBeenCalled();
+      });
+    } finally {
+      spy.mockRestore();
+    }
+  });
   it("sends a fixed model, bounds calls and sanitizes provider errors", async () => {
     const mock = vi
       .fn()
@@ -637,8 +694,11 @@ describe("Assistant providers", () => {
     mock.mockResolvedValueOnce(new Response("secret", { status: 401 }));
     vi.stubGlobal("fetch", mock);
     await server("test-secret", async (url) => {
-      expect(await (await call(url)).json()).toEqual({ available: true });
-      for (const code of [429, 502, 200, 200, 200, 200, 429]) {
+      expect(await (await call(url)).json()).toEqual({
+        available: true,
+        requiresAccount: true,
+      });
+      for (const code of [429, 502, 200, 200, 200, 200]) {
         const res = await post(url, input);
         expect(res.status).toBe(code);
         const text = await res.text();

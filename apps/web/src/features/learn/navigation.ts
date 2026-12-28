@@ -27,7 +27,7 @@ function labels() {
 }
 
 export function mountNavigation(
-  page: "learn" | "practice" | "challenges" | "play" | "profile",
+  page: "learn" | "practice" | "challenges" | "play" | "profile" | "privacy",
   translate: () => void,
   courseEdition?: () => "university" | "school",
 ) {
@@ -57,7 +57,7 @@ export function mountNavigation(
     target.focus();
     target.scrollIntoView({ block: "start" });
   };
-  get(page).setAttribute("aria-current", "page");
+  if (page !== "privacy") get(page).setAttribute("aria-current", "page");
   if (page === "practice") get(page).setAttribute("href", "#map");
 
   navigationFeedback();

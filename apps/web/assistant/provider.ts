@@ -71,6 +71,7 @@ export async function generate(
   if (!response.ok) {
     if (local) throw Error("local");
     if (response.status === 401) throw Error("signin");
+    if (reply?.error === "privacy") throw Error("privacy");
     if (reply?.error === "busy") throw Error("busy");
     if (response.status === 429) throw Error("quota");
     if (response.status === 503) throw Error("disabled");
