@@ -810,7 +810,7 @@ export class Interpreter {
         this.io.observer?.write(destination, value, "builtin");
         return;
       default:
-        return calculate(name, args, span);
+        return calculate(name, args, span, this.io.random);
     }
   }
 

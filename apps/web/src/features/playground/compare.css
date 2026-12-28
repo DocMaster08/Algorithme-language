@@ -1,0 +1,307 @@
+dialog.xi-dialog {
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--paper);
+  width: min(1100px, 96vw);
+  height: min(815px, 96dvh);
+  max-width: none;
+  max-height: none;
+  font:
+    0.91rem/1.45 system-ui,
+    sans-serif;
+}
+.xi-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.xi-dialog::backdrop {
+  background: #092429be;
+}
+.xi-dialog :is(h2, h3, p, pre) {
+  margin: 0;
+}
+.xi-dialog h2 {
+  font-size: 1.28rem;
+  margin-right: auto;
+}
+.xi-dialog h3 {
+  font-size: 1rem;
+}
+.xi-dialog header,
+.xi-nav,
+.xi-travel,
+.xi-foot {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.xi-dialog header {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--edge);
+  flex-wrap: wrap;
+}
+.xi-dialog :is(button, select) {
+  font: 600 0.86rem/1.3 system-ui;
+  min-height: 36px;
+  border-radius: 7px;
+  border: 1px solid #9fbdb3;
+  background: white;
+  color: #145c53;
+  padding: 6px 12px;
+  max-width: 100%;
+}
+.xi-dialog [hidden] {
+  display: none;
+}
+.xi-dialog button:enabled:hover {
+  background: #e3f4ec;
+}
+.xi-dialog button:disabled {
+  opacity: 0.55;
+}
+.xi-dialog .xi-primary,
+.xi-dialog .xi-primary:enabled:hover {
+  background: #09675b;
+  color: white;
+}
+.xi-dialog :focus-visible {
+  outline: 3px solid #15806f;
+  outline-offset: 2px;
+}
+.xi-area {
+  padding: 16px 20px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  overflow: auto;
+}
+.xi-editing {
+  grid-template-rows: auto minmax(12rem, 1fr) auto auto;
+}
+.xi-edit,
+.xi-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+  gap: 12px;
+}
+.xi-dialog label {
+  font-weight: 650;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.xi-dialog textarea {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  padding: 12px;
+  border-radius: 9px;
+  white-space: pre;
+  overflow: auto;
+  font: 0.93rem/1.65 var(--mono);
+  background: #fff;
+  color: #142c32;
+  border: 1px solid #90b8ae;
+}
+.xi-dialog textarea:read-only,
+.xi-dialog .xi-instruction {
+  background: #142c32;
+  color: #ebfffa;
+}
+.xi-input {
+  flex: 1;
+}
+.xi-input textarea {
+  height: 4.4rem;
+  padding: 6px 10px;
+}
+.xi-foot {
+  align-items: end;
+}
+.xi-results {
+  grid-template-rows: auto auto auto minmax(10rem, 1fr);
+}
+.xi-nav {
+  flex-wrap: wrap;
+}
+.xi-status {
+  margin-left: auto;
+  color: #1e6756;
+  font-weight: 600;
+}
+.xi-side {
+  min-width: 0;
+  padding: 12px;
+  background: #f3f8f4;
+  border: 1px solid #c9ddd4;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.xi-side:last-child {
+  background: #e6f5f0;
+}
+.xi-side p {
+  font-size: 0.84rem;
+  max-height: 5rem;
+  overflow: auto;
+}
+.xi-dialog .xi-error {
+  color: #8c341b;
+  font-weight: 600;
+}
+.xi-dialog pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 0.84rem/1.45 var(--mono);
+  max-height: 5rem;
+  overflow: auto;
+}
+.xi-side select {
+  margin-top: auto;
+  width: 100%;
+  font-family: var(--mono);
+}
+.xi-result {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.xi-result strong {
+  font-size: 0.78rem;
+  flex: none;
+}
+.xi-instruction {
+  border-radius: 6px;
+  padding: 9px;
+  min-height: 3.6rem;
+}
+.xi-result + select[hidden] + .xi-instruction {
+  margin-top: auto;
+}
+.xi-travel {
+  font: 600 0.85rem var(--mono);
+}
+.xi-travel input {
+  accent-color: #0d7364;
+  width: 0;
+  flex: 1;
+}
+.xi-table {
+  overflow: auto;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+}
+.xi-table table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  font: 500 0.86rem/1.4 var(--mono);
+}
+.xi-table :is(td, th) {
+  padding: 7px 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  border-bottom: 1px solid #d6e5df;
+}
+.xi-table thead th {
+  position: sticky;
+  top: 0;
+  background: #e3eee8;
+  font-family: system-ui;
+}
+.xi-change {
+  background: #fff0d8;
+  color: #603c17;
+}
+.xi-change td:last-child {
+  font-weight: 750;
+  border-left: 3px solid #c67b2c;
+}
+@media (max-width: 660px) {
+  dialog.xi-dialog {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    font-size: 0.82rem;
+  }
+  .xi-dialog header,
+  .xi-area {
+    padding: 9px;
+    gap: 6px;
+  }
+  .xi-dialog h2 {
+    font-size: 1.02rem;
+  }
+  .xi-dialog :is(button, select) {
+    font-size: 0.76rem;
+    padding: 5px 8px;
+  }
+  .xi-edit {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.8fr);
+  }
+  .xi-editing {
+    grid-template-rows: auto minmax(16rem, 1fr) auto auto;
+  }
+  .xi-dialog textarea {
+    font-size: 0.8rem;
+    padding: 7px;
+  }
+  .xi-pair,
+  .xi-nav,
+  .xi-foot {
+    gap: 5px;
+  }
+  .xi-side {
+    padding: 6px;
+  }
+  .xi-status {
+    width: 100%;
+  }
+  .xi-side :is(h3, p),
+  .xi-table table,
+  .xi-dialog pre {
+    font-size: 0.75rem;
+  }
+  .xi-side .xi-instruction {
+    padding: 5px;
+    max-height: 6.3rem;
+  }
+  .xi-table :is(th, td) {
+    padding: 6px;
+  }
+  .xi-result {
+    display: block;
+  }
+  .xi-result pre {
+    max-height: 3rem;
+  }
+  .xi-foot button {
+    max-width: 46%;
+  }
+}
+
+.xi-dialog .xi-side select,
+.xi-dialog .xi-nav select {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.xi-dialog .xi-pair,
+.xi-dialog .xi-nav,
+.xi-dialog .xi-travel {
+  min-width: 0;
+}

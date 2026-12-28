@@ -15,6 +15,7 @@ import type {
 } from "@algo/core";
 
 export interface RunRequest {
+  readonly debugSeed?: number;
   readonly definition?: unknown;
   readonly exercise?: {
     french: boolean;
