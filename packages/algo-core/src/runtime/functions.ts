@@ -14,6 +14,7 @@ export function calculate(
   name: string,
   args: Value[],
   span: SourceSpan,
+  random: () => number = Math.random,
 ): Value {
   const [x, y, z] = args;
   const text = String(x);
@@ -61,7 +62,7 @@ export function calculate(
           "The Aléa range is too large.",
           "L’intervalle de Aléa est trop grand.",
         );
-      return lo + BigInt(Math.floor(Math.random() * Number(width)));
+      return lo + BigInt(Math.floor(random() * Number(width)));
     }
     case "succ":
     case "pred":

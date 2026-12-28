@@ -1,3 +1,17 @@
+import {
+  trace,
+  compare,
+  visits,
+  values,
+} from "../src/features/playground/comparison.js";
+import { reasoningExamples } from "../src/features/playground/reason-examples.js";
+import {
+  assess,
+  choices,
+  matches,
+  feedback,
+  type Answer,
+} from "../src/features/playground/prediction.js";
 import { solutions } from "../src/features/learn/basics/reader/followups.js";
 import { facPrograms } from "../src/features/learn/basics/fac/programs.js";
 import {
@@ -1736,6 +1750,9 @@ Fin`,
   });
   expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
   expect(output).toBe("8\n");
+  expect(
+    h.moments.filter((m) => m.prompt?.kind === "write").map((m) => m.line),
+  ).toEqual([17]);
   expect(h.moments[6]!.heap?.lost).toBeUndefined();
   expect(h.current?.heap?.lost).toEqual([1]);
 });
@@ -1752,3 +1769,249 @@ Fin`,
   expect(h.moments[0]?.heap?.live).toBe(1);
   expect(h.current?.heap?.nodes[0]?.data[0]?.value).toBe("7");
 });
+
+it.each([false, true])(
+  "asks before executing and grades the exact replay visit (school %s)",
+  async (school) => {
+    const { source, rows } = splitDeclarations(
+      code.replace("Var i,s:", "Var\n i, s :"),
+    );
+    const { history: h } = await record(
+      school
+        ? { source, declarations: rows, input: "2" }
+        : { source: code, input: "2" },
+    );
+    const m = h.moments;
+    expect(m[0]?.prompt).toBeUndefined();
+    expect(m[1]?.prompt).toEqual({ kind: "loop" });
+    expect(m[2]?.prompt).toEqual({ kind: "assign", target: "s" });
+    expect(choices(m, 2)).not.toContain("3");
+    expect(assess(m, { index: 2, guess: "3" }, 3)).toMatchObject({
+      correct: true,
+      actual: "3",
+    });
+    expect(assess(m, { index: 5, guess: "3" }, 6)).toMatchObject({
+      correct: false,
+      actual: "5",
+    });
+    expect(assess(m, { index: 6, guess: "5" }, 7)).toMatchObject({
+      correct: true,
+    });
+    expect(assess(m, { index: 7, guess: "Non" }, 8)).toMatchObject({
+      correct: true,
+    });
+    expect(m.at(-1)?.prompt).toBeUndefined();
+  },
+);
+it("waits through recursion and grades the frame which asked", async () => {
+  const { history: h } = await record(callExamples.recursive);
+  const m = h.moments;
+  expect(assess(m, { index: 0, guess: "6" }, 1)).toBe("pending");
+  expect(assess(m, { index: 0, guess: "6" }, m.length - 1)).toMatchObject({
+    correct: true,
+  });
+  const index = m.findIndex((p) => p.prompt?.kind === "return");
+  expect(assess(m, { index, guess: "6" }, m.length - 2)).toMatchObject({
+    correct: true,
+  });
+});
+it("compares exact integers, decimals, booleans and literal output without running guesses", () => {
+  expect(matches("9007199254740992", "9007199254740993")).toBe(false);
+  expect(matches("0003,50", "3.5")).toBe(true);
+  expect(matches("2e3", "2000")).toBe(true);
+  expect(matches("Vrai", "Faux")).toBe(false);
+  expect(matches("true", "Vrai")).toBe(true);
+  expect(matches("012", "12", true)).toBe(false);
+  expect(matches("1+2", "3")).toBe(false);
+  expect(matches(" chat ", '" chat "')).toBe(true);
+});
+
+it.each([false, true])(
+  "traces a failed swap to the prior write using visible code lines (school %s)",
+  async (school) => {
+    const demo = reasoningExamples.swapGuess;
+    const split = splitDeclarations(demo.source);
+    const { history: h } = await record(
+      school
+        ? { source: split.source, declarations: split.rows, input: "" }
+        : demo,
+    );
+    const m = h.moments;
+    expect(choices(m, 3)).toContain("5");
+    const answer = assess(m, { index: 3, guess: "5" }, 4) as Answer;
+    expect(answer).toMatchObject({ correct: false, actual: "8" });
+    const note = feedback(m, answer);
+    expect(note.review).toBe(3);
+    expect(note.text).toContain(school ? "5 replaced" : "7 replaced");
+    expect(note.text).toContain("x = 5");
+    expect(feedback(m, { ...answer, guess: "42" }).review).toBeUndefined();
+  },
+);
+it("explains intermediate calculations and short circuits from the real trace", async () => {
+  const { history: h } = await record({
+    input: "",
+    source: `Algorithme Calcul
+Var x:Entier
+Début
+ x ← 3+2*5
+ Si (x=0) ET (1 Div 0 = 1) Alors
+   Écrire(1)
+ FinSi
+Fin`,
+  });
+  const why = (index: number, guess: string) =>
+    feedback(
+      h.moments,
+      assess(h.moments, { index, guess }, index + 1) as Answer,
+    ).text;
+  expect(why(0, "10")).toContain("intermediate");
+  expect(why(1, "Yes")).toContain("Skipped");
+});
+it("asks about loop continuation, including the inverted Jusqu’à test", async () => {
+  const { history: h } = await record({
+    input: "",
+    source: `Algorithme Tours
+Var x:Entier
+Début
+ x ← 1
+ Répéter
+  x ← x+1
+ Jusqu'à x=2
+ TantQue x<3 Faire
+  x ← x+1
+ FinTQ
+Fin`,
+  });
+  const m = h.moments;
+  const pos = m.findIndex((p) => p.explanation?.action.kind === "until");
+  const answer = assess(m, { index: pos - 1, guess: "Yes" }, pos) as Answer;
+  expect(answer.correct).toBe(false);
+  expect(feedback(m, answer).text).toContain("Jusqu’à");
+  expect(assess(m, { index: pos, guess: "Oui" }, pos + 1)).toMatchObject({
+    correct: true,
+  });
+  expect(
+    assess(m, { index: m.length - 2, guess: "Non" }, m.length - 1),
+  ).toMatchObject({ correct: true });
+});
+it("leaves overly long output and unrelated steps unscored", async () => {
+  const { history: h } = await record({
+    input: "",
+    source: 'Algorithme Texte\nDébut\n Écrire("' + "a".repeat(170) + '")\nFin',
+  });
+  expect(assess(h.moments, { index: 0, guess: "a" }, 1)).toBe("unavailable");
+});
+
+async function trial(req: RunRequest) {
+  const { history, output, last } = await record(req);
+  if (last.kind === "output" || last.kind === "step")
+    throw Error("missing end");
+  return { history, output, result: last };
+}
+it.each([false, true])(
+  "compares the stalled and repaired search by step and by loop visit (school %s)",
+  async (school) => {
+    const demo = reasoningExamples.searchGuess;
+    const split = splitDeclarations(demo.source);
+    const req = school
+      ? { source: split.source, declarations: split.rows, input: "1" }
+      : demo;
+    const left = await trial(req);
+    const right = await trial({
+      ...req,
+      source: req.source.replace("gauche ← milieu", "gauche ← milieu + 1"),
+    });
+    expect(left.result, JSON.stringify(left.result)).toMatchObject({
+      kind: "done",
+    });
+    expect(left.output).toBe("0 4\n");
+    expect(right.output).toBe("1 1\n");
+    const all = compare(left, right);
+    expect(all.a[all.first]!.line).toBe(school ? 10 : 12);
+    const loop = school ? 7 : 9;
+    const visits = compare(left, right, [loop, loop]);
+    expect(visits.a).toHaveLength(5);
+    expect(visits.b).toHaveLength(2);
+    expect(visits.first).toBe(1);
+    expect(values(visits.b[1]?.point).get("gauche")).toBe("1");
+    expect(compare(left, left).first).toBe(-1);
+  },
+);
+it("replays random draws consistently in both comparison workers", async () => {
+  const req = {
+    source:
+      "Algorithme Hasard\nDébut\n Écrire(Aléa(1,100000),Aléa(1,100000))\nFin",
+    input: "",
+    debugSeed: 18,
+  };
+  const one = await trial(req),
+    two = await trial(req);
+  expect(one.result).toMatchObject({ kind: "done" });
+  expect(one.output).toBe(two.output);
+  expect(compare(one, two).first).toBe(-1);
+  expect((await trial({ ...req, debugSeed: 19 })).output).not.toBe(one.output);
+});
+it("distinguishes a failed variant and a changed output even when memory is identical", async () => {
+  const req = { source: "Algorithme Test\nDébut\n Écrire(1)\nFin", input: "" };
+  const left = await trial(req);
+  const right = await trial({
+    ...req,
+    source: req.source.replace("(1)", "(2)"),
+  });
+  expect(compare(left, right).first).toBe(1);
+  const bad = await trial({ ...req, source: "Algorithme" });
+  expect(bad.result).toMatchObject({ kind: "diagnostic" });
+  expect(compare(left, bad).b).toEqual([]);
+});
+it("recognizes repeated visible loop state without treating it as proof of a hang", async () => {
+  const { history } = await record({ source: code, input: "3" });
+  const p = history.moments.find((m) => m.explanation?.action.kind === "for")!;
+  const repeated = new Timeline();
+  repeated.add(p, 0);
+  repeated.add(p, 0);
+  const rows = visits({ history: repeated, output: "", result: "limit" });
+  expect(rows[1]!.repeat).toBe(0);
+});
+it("terminates an alternative worker on cancellation and ignores late events", async () => {
+  const controller = new AbortController();
+  const terminate = vi.fn();
+  class WorkerMock {
+    terminate = terminate;
+    postMessage = vi.fn();
+  }
+  vi.useFakeTimers();
+  vi.stubGlobal("window", globalThis);
+  vi.stubGlobal("Worker", WorkerMock);
+  try {
+    const pending = trace({ source: code, input: "1" }, controller.signal);
+    controller.abort();
+    expect((await pending).result).toBe("cancelled");
+    expect(terminate).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([false, true])(
+  "can repair a lost value with a temporary in the experiment (school %s)",
+  async (school) => {
+    const demo = reasoningExamples.swapGuess;
+    const split = splitDeclarations(demo.source);
+    const req = school
+      ? { source: split.source, declarations: split.rows, input: "" }
+      : demo;
+    const original = await trial(req);
+    const fixed = await trial({
+      ...req,
+      source: req.source
+        .replace("x ← y", "tmp ← x\n    x ← y")
+        .replace("y ← x", "y ← tmp"),
+    });
+    expect(original.output).toBe("8 8\n");
+    expect(fixed.output).toBe("8 5\n");
+    const write = school ? 7 : 9;
+    expect(compare(original, fixed, [write, write + 1]).first).toBe(0);
+  },
+);

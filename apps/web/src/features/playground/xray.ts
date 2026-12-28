@@ -1,3 +1,5 @@
+import { mountComparison } from "./compare-view.js";
+import { mountPredict } from "./predict-view.js";
 import { startExecution } from "../../execution/runner.js";
 import type { RunRequest, RunResult } from "../../execution/protocol.js";
 import { highlightTokens } from "../../editor/workspace.js";
@@ -28,6 +30,8 @@ const render = () => `
 <header class="xr-title">
 <div class="xr-logo">${logo}</div><h2 id="xr-title">Algo X-Ray</h2>
 <span class="xr-version"></span>
+<button class="xp-toggle" aria-pressed="false" aria-controls="xp-panel" disabled>${icon("M7 8a5 5 0 1 1 8 4c-2 1-3 2-3 4m0 4h.01")}${t("Predict", "Prédire")}</button>
+<button class="xi-toggle" disabled>${icon("M4 4h5v16H4zM15 4h5v16h-5z")}${t("What if?", "Et si ?")}</button>
 <button class="xc-toggle" aria-expanded="false" aria-controls="xc-panel" hidden>${icon("M3 6l9-4 9 4-9 4-9-4Zm0 6 9 4 9-4M3 18l9 4 9-4")}${t("Calls", "Appels")} <span></span></button>
 <button class="xr-close" aria-label="${t("Close debugger", "Fermer le débogueur")}">${icon("M6 6l12 12M18 6L6 18")}</button>
 </header>
@@ -38,6 +42,7 @@ const render = () => `
 <div class="xr-help"><span aria-hidden="true"></span>${t("Select a line number to set a breakpoint.", "Clique sur un numéro de ligne pour placer un point d’arrêt.")}</div>
 </section>
 <div class="xr-inspector">
+<section class="xp-panel" id="xp-panel" aria-live="polite"></section>
 <section id="xc-panel" class="xc-panel" aria-label="${t("Call stack", "Pile d’appels")}">
 <div class="xc-event" role="status"></div>
 <div class="xc-list" role="group" aria-label="${t("Select a frame", "Choisir un cadre")}"></div>
@@ -74,6 +79,7 @@ const render = () => `
 </div></footer>`;
 
 export function visualize(request: RunRequest, markRow: (row: number) => void) {
+  request = { ...request, debugSeed: Math.floor(Math.random() * 4294967296) };
   const dialog = document.createElement("dialog");
   dialog.className = "xray";
   dialog.setAttribute("aria-labelledby", "xr-title");
@@ -95,8 +101,25 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
   const showExplanation = mountExplanation(dialog);
   const structureView = mountStructures(dialog);
   let errorLine: number | undefined;
+  const predict = mountPredict(dialog, history, request.source, {
+    pause: pauseRun,
+    draw,
+    run: () => playRun("continue"),
+    seek,
+  });
+  const compareView = mountComparison(dialog, request);
+  const whatIf = get<HTMLButtonElement>(".xi-toggle");
+  whatIf.onclick = () => {
+    pauseRun();
+    controls();
+    compareView.open(
+      history.index,
+      history.atBreakpoint ? history.current!.line : (activeLine() ?? 1),
+    );
+  };
   const activeLine = () =>
-    (history.latest ? errorLine : undefined) ?? history.displayLine;
+    (history.latest ? errorLine : undefined) ??
+    (predict.asking() ? history.current?.line : history.displayLine);
   let output = "",
     mode: "step" | "play" | "continue" = "step",
     lastLine: HTMLElement | undefined;
@@ -205,6 +228,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
 
   function controls() {
     const busy = mode !== "step";
+    whatIf.disabled = pending || busy || !history.current;
     const end = history.latest && !resume && !pending;
     const active = document.activeElement;
     action("first").disabled = action("back").disabled =
@@ -255,6 +279,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
   function draw() {
     const m = history.current;
     controls();
+    predict.render(pending || mode !== "step", !!failure && history.latest);
     if (m) {
       highlight(activeLine()!);
       showExplanation(m, history.moments[history.index - 1]);
@@ -326,6 +351,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
   }
   function arrived() {
     if (
+      predict.arriving() ||
       history.atBreakpoint ||
       history.current?.phase === "complete" ||
       (history.latest && failure)
@@ -352,6 +378,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
   function seek(index: number) {
     if (pending) return;
     pauseRun();
+    predict.reset();
     history.seek(index);
     draw();
   }
@@ -363,6 +390,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
     }
     mode = next;
     controls();
+    predict.render(true, false);
     advance();
   }
   action("back").onclick = () => seek(history.index - 1);
@@ -381,6 +409,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
   range.oninput = () => seek(range.valueAsNumber);
   dialog.onkeydown = (event) => {
     if (
+      event.target instanceof HTMLTextAreaElement ||
       event.target instanceof HTMLInputElement ||
       event.target instanceof HTMLSelectElement ||
       event.altKey ||
@@ -407,6 +436,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
     observer.disconnect();
     cancelAnimationFrame(revealRequest);
     structureView.dispose();
+    compareView.dispose();
     pauseRun();
     stop?.();
     dialog.remove();

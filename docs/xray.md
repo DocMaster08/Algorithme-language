@@ -2,6 +2,26 @@
 
 In Playground, choose **Visualize** (French **Visualiser**) to pause at the first executable instruction. Use the same input, TDO and TDNT rows, or routine arguments you would use for **Run code**. Both Lycée and Faculté are supported.
 
+## Predict the next step
+
+Choose **X-Ray · Did they swap?** and **Visualize**. Set a breakpoint on `y ← x`, then **Continue**. Choose **Predict** (**Prédire**). The highlight moves to the instruction you’re about to predict. Look at memory before answering.
+
+1. Try **5**. The interpreter actually stores **8**. Select **Review line** to see where `x ← y` overwrote the only copy of 5.
+2. Return to the breakpoint, enable **Predict** again and try **8**. The first-try score still counts that visit once. Another loop iteration gets a fresh attempt. The score lasts only for this debugger session.
+3. Open **What if?** (**Et si ?**). In the experiment, insert `tmp ← x` immediately before `x ← y` and replace `y ← x` with `y ← tmp`. Compare the output lines. The original prints `8 8` and the repair prints `8 5`.
+
+Predict also asks about conditions, loop entry, return values and console output. Use **Skip** to move on without scoring. If execution pauses inside a call, resume to check the caller’s prediction. Errors and results that cannot be checked reliably stay unscored.
+
+## Compare two executions
+
+Open **X-Ray · Stalled search**, keep the input at 1 and select **Visualize**. The search starts with two candidates, 0 and 1. It stops after at most four rounds so you can inspect the mistake.
+
+1. Open **What if?** and change `gauche ← milieu` to `gauche ← milieu + 1` in the copy. Select **Compare**, then **First difference**. The midpoint is 0. The original keeps 0 in the interval even after ruling it out.
+2. Choose **By line visit** and select the `TantQue` line on each side. On its second visit the repaired loop exits. The original keeps going. Use separate line selectors when edits shift the code.
+3. Compare the final outputs. The first number is the candidate and the second is the number of rounds. The result changes from `0 4` to `1 1`.
+
+Both copies run from the beginning in separate workers with the same random seed, declaration tables and routine arguments. You can change the experiment’s source and input. Comparisons cover recorded steps and visible state. A repeated visible loop state can help you spot a stall, but it cannot prove that a loop runs forever. Check each side for diagnostics or recording limits. **Back to X-Ray** returns to the paused session. Experiment edits never change your Playground program.
+
 ## Try a breakpoint
 
 1. Open the default greeting example. Select the line number beside the last `Écrire`.

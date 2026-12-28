@@ -152,7 +152,15 @@ worker.onmessage = async ({
           resume = resolve;
         });
     };
+    // A debug session and its experiments start with the same sequence of
+    // fractions. Ordinary execution and grading keep the default generator.
+    let seed = data.debugSeed ?? 0;
+    const random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
     const io: InterpreterIO = {
+      ...(data.debug && data.debugSeed !== undefined ? { random } : {}),
       ...(data.debug ? { debug: checkpoint } : {}),
       ...(observer ? { observer } : {}),
       readLine: async () => inputLines[nextInput++],

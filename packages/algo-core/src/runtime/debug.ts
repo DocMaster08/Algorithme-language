@@ -56,6 +56,9 @@ export interface DebugFrame {
   readonly cells: readonly MemoryCell[];
 }
 export interface DebugSnapshot {
+  readonly prompt?:
+    | { kind: "assign"; target: string }
+    | { kind: "if" | "loop" | "write" | "return" };
   readonly heap?: HeapSnapshot;
   readonly executed?: SourceSpan;
   readonly explanation?: Explanation;
@@ -87,15 +90,42 @@ interface Scope {
 function copySpan({ start, end }: SourceSpan): SourceSpan {
   return { start: { ...start }, end: { ...end } };
 }
-function stopPoints(program: Program) {
+type Prompts = WeakMap<SourceSpan, NonNullable<DebugSnapshot["prompt"]>>;
+function stopPoints(
+  program: Program,
+  prompts: Prompts,
+  source: string,
+  writeTargets: WeakMap<SourceSpan, string>,
+) {
   const points: SourceSpan[] = [];
   function visit(body: readonly Statement[]) {
     for (const s of body) {
       points.push(copySpan(s.span));
       switch (s.kind) {
+        case "AssignmentStatement": {
+          const { start, end } = s.target.span;
+          if (end.offset - start.offset <= 100)
+            prompts.set(s.span, {
+              kind: "assign",
+              target: source.slice(start.offset, end.offset),
+            });
+          break;
+        }
+        case "ReturnStatement":
+          if (s.value) prompts.set(s.span, { kind: "return" });
+          break;
+        case "WriteStatement":
+          prompts.set(s.span, { kind: "write" });
+          if (s.arguments[0]?.kind === "Identifier")
+            writeTargets.set(s.span, s.arguments[0].normalizedName);
+          break;
         case "IfStatement":
+          prompts.set(s.span, { kind: "if" });
           s.branches.forEach((branch, i) => {
-            if (i) points.push(copySpan(branch.condition.span));
+            if (i) {
+              points.push(copySpan(branch.condition.span));
+              prompts.set(branch.condition.span, { kind: "if" });
+            }
             visit(branch.body);
           });
           visit(s.elseBranch ?? []);
@@ -105,11 +135,13 @@ function stopPoints(program: Program) {
           visit(s.elseBranch ?? []);
           break;
         case "RepeatStatement":
+          prompts.set(s.condition.span, { kind: "loop" });
           points.push(copySpan(s.condition.span));
           visit(s.body);
           break;
         case "WhileStatement":
         case "ForStatement":
+          prompts.set(s.span, { kind: "loop" });
           visit(s.body);
           break;
       }
@@ -139,6 +171,8 @@ export class DebugRecorder {
     this.heap.change(kind, p, span, this.source);
   }
   private sequence = 0;
+  private readonly writeTargets = new WeakMap<SourceSpan, string>();
+  private readonly prompts: Prompts = new WeakMap();
   private hasRoutines = false;
   private stops: SourceSpan[] | undefined;
   constructor(
@@ -150,7 +184,12 @@ export class DebugRecorder {
   ) {}
   start(program: Program) {
     this.hasRoutines = program.subprograms.length > 0;
-    this.stops = stopPoints(program);
+    this.stops = stopPoints(
+      program,
+      this.prompts,
+      this.source,
+      this.writeTargets,
+    );
   }
   push(
     scope: { scopeName: string; locals: ReadonlyMap<string, Location> },
@@ -468,7 +507,17 @@ export class DebugRecorder {
     );
     const executed = this.visual?.instruction;
     const explanation = this.visual?.checkpoint(span);
+    let prompt = phase === "before" ? this.prompts.get(span) : undefined;
+    if (prompt?.kind === "write" && scope) {
+      const name = this.writeTargets.get(span);
+      if (
+        name &&
+        this.symbols.lookup(scope.scopeName, name)?.type.kind === "file"
+      )
+        prompt = undefined;
+    }
     await this.hook({
+      ...(prompt ? { prompt: { ...prompt } } : {}),
       ...(heap ? { heap } : {}),
       ...(explanation ? { explanation } : executed ? { executed } : {}),
       phase,

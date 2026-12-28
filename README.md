@@ -40,6 +40,8 @@ Samples allow up to 4,096 values per argument, counting individual record fields
 
 Choose **Visualize** to step through your own program or routine in [Algo X-Ray](docs/xray.md). Select an executable line number to set a breakpoint. Inspect variables, follow calls and rewind to see how the output changed. Try **X-Ray · Follow the score** to see how the interpreter evaluates expressions, chooses a branch and updates the score each round. For arrays, matrices and records, choose **Swap two cells**, **Matrix diagonal** or **Student records** in the same menu. Open **Structures** to inspect individual values. Try **Copy or Var** and **Recursive sum** with **Calls** open to compare local and shared values, inspect waiting callers and follow each return. In **Structures**, use **Shared address**, **Insert a node**, **Stack · LIFO**, **Queue · FIFO** and **Lost address** to follow pointer links, inspect allocations and diagnose memory mistakes.
 
+Try **Predict** with **X-Ray · Did they swap?** to trace a wrong answer back to the assignment that lost a value. Open **What if?** with **X-Ray · Stalled search** to test a repair in a copy and compare the two runs by step or loop visit.
+
 After a failed run, **Go to error** selects the reported location in the editor. **Tab** inserts four spaces, **Shift+Tab** removes indentation, and **Esc** followed by **Tab** moves focus out of the editor.
 
 ### Learning and practice

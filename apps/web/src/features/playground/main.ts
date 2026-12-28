@@ -1,3 +1,4 @@
+import { reasoningExamples } from "./reason-examples.js";
 import "../../editor/styles.css";
 import linkedList from "../../../../../examples/linked-list.algo?raw";
 import dynamicArray from "../../../../../examples/dynamic-array.algo?raw";
@@ -52,6 +53,7 @@ const examples = {
   ...structureExamples,
   ...callExamples,
   ...heapExamples,
+  ...reasoningExamples,
   prices: {
     filename: "prix.algo",
     input: "12500\n5410\n3000\n4320\n10235\n44500\n2000",
@@ -390,6 +392,8 @@ function translate() {
         "X-Ray · Pile · LIFO",
         "X-Ray · File · FIFO",
         "X-Ray · Adresse perdue",
+        "X-Ray · Un échange réussi ?",
+        "X-Ray · Recherche bloquée",
         "Liste de prix",
         "Supprimer les espaces",
         "Fichiers texte",
@@ -410,6 +414,8 @@ function translate() {
         "X-Ray · Stack · LIFO",
         "X-Ray · Queue · FIFO",
         "X-Ray · Lost address",
+        "X-Ray · Did they swap?",
+        "X-Ray · Stalled search",
         "Weekly prices",
         "Remove spaces",
         "Text files",
