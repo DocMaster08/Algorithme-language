@@ -1,0 +1,87 @@
+.work-status {
+  display: flex;
+  align-items: center;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 1192px;
+  width: calc(100% - 72px);
+  margin: 6px auto 0;
+  color: var(--muted);
+  font: 500 13px/1.5 system-ui;
+}
+.work-status span:empty {
+  display: none;
+}
+.work-status button,
+.work-dialog button {
+  background: transparent;
+  color: var(--teal);
+  font: 600 14px/1.4 system-ui;
+  border: 0;
+  padding: 5px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.work-status.work-error {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: #fff3df;
+  color: #803f15;
+  padding: 8px 14px;
+  border-left: 4px solid #a9571d;
+  justify-content: flex-start;
+}
+.work-dialog {
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--paper);
+  width: min(34rem, 94vw);
+  padding: clamp(16px, 4vw, 28px);
+}
+.work-dialog::backdrop {
+  background: rgb(22 47 53 / 45%);
+}
+.work-dialog h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.work-dialog p {
+  font-size: 15px;
+}
+.work-dialog p:empty {
+  display: none;
+}
+.work-dialog select,
+.work-dialog textarea {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+.work-dialog select + select {
+  margin-top: 8px;
+}
+.work-dialog textarea {
+  font: 14px/1.5 var(--mono);
+  height: 34vh;
+  margin: 12px 0;
+}
+.work-dialog div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.work-dialog button:last-child {
+  margin-left: auto;
+}
+@media (max-width: 650px) {
+  .work-status {
+    width: calc(100% - 28px);
+    justify-content: flex-start;
+  }
+}

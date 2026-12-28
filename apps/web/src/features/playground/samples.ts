@@ -660,8 +660,8 @@ export function virtualFiles(reset: () => void) {
       node(
         "small",
         t(
-          "Add text files for routines that open a file by name. These samples stay in this tab and reset on every run.",
-          "Ajoute les fichiers ouverts par leur nom. Ces exemples restent dans cet onglet et sont réinitialisés à chaque exécution.",
+          "Add text files for routines that open a file by name. These samples are saved on this device and reset on every run.",
+          "Ajoute les fichiers ouverts par leur nom. Ces exemples sont enregistrés sur cet appareil et sont réinitialisés à chaque exécution.",
         ),
       ),
       list,

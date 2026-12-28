@@ -1,5 +1,9 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { database, startProfile } from "../features/challenges/storage.js";
+import {
+  database,
+  startProfile,
+  startLibrary,
+} from "../features/challenges/storage.js";
 import { guestWork, synchronize, type Cloud } from "./sync.js";
 
 import {
@@ -76,7 +80,7 @@ function schedule() {
 }
 
 export async function boot() {
-  if (!configured) return;
+  if (!configured) return startLibrary();
   if (await finishSignIn()) return false;
   try {
     const api = (client = await createAccountClient());
@@ -103,7 +107,7 @@ export async function boot() {
       )
         window.location.reload();
     });
-    if (!id) return;
+    if (!id) return startLibrary();
     db = await database(projectHost() + "-" + id);
     cloud = service(api, id);
     await sync(true).catch(() => {});
@@ -129,6 +133,7 @@ export async function boot() {
       throw Error("Profile storage unavailable");
     }
     state("unavailable");
+    await startLibrary();
   }
 }
 

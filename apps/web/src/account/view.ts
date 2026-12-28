@@ -5,13 +5,20 @@ import {
   clearGoogleReturn,
 } from "./links.js";
 import { t } from "../features/learn/journal.js";
-import { listValues } from "../features/challenges/storage.js";
+import { listValues, saveStatus } from "../features/challenges/storage.js";
 import { client, configured, user, sync, status } from "./client.js";
 import { guestWork } from "./sync.js";
 import "./style.css";
 
 let button: HTMLButtonElement;
 function description() {
+  const { failed, pending, unavailable } = saveStatus();
+  if (failed.length || unavailable)
+    return t(
+      "Storage unavailable or unsaved work",
+      "Stockage indisponible ou travail non enregistré",
+    );
+  if (pending) return t("Saving…", "Enregistrement…");
   return {
     guest: t(
       "Guest · Saved on this device",

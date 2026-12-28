@@ -105,10 +105,10 @@ beforeAll(async () => {
   await startLibrary();
 });
 
-it("migrates only private keys and preserves old drafts", () => {
-  expect(libraryStorage().length).toBe(2);
+it("migrates private and official progress without removing legacy drafts", () => {
+  expect(libraryStorage().length).toBe(3);
   expect(readValue(progressPrefix + a)).toContain("draft");
-  expect(readValue(progressPrefix + "catalog")).toBeNull();
+  expect(readValue(progressPrefix + "catalog")).toBe("unrelated");
   expect(loadLibrary([]).items[0]?.status).toBe("started");
   expect(old.size).toBe(3);
 });

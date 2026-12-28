@@ -6,15 +6,26 @@
 
 Try [Shrink the interval](https://web-eight-iota-37.vercel.app/learn.html#search/narrowRange), then follow **Find 9**, **First qualifying score** and the V1 binary search experiment. Compare the middle indices for a present and an absent target. The links carry a lesson identifier. Answers, programs and scores stay in their respective tools.
 
-Playground uses V1 for 3ème SI and 4ème SI and V2 for Faculté. With browser session storage available, each experiment keeps its own draft in the tab, including its inputs and declarations. **My Playground** returns to the ordinary workspace. Practice retains its V2 conventions.
+Playground uses V1 for 3ème SI and 4ème SI and V2 for Faculté. Each experiment saves its own draft in this browser, including inputs and declarations. **My Playground** returns to the ordinary workspace. Practice retains its V2 conventions.
 
 Every Bac lesson has a direct 3ème SI prerequisite. [A sum of powers](https://web-eight-iota-37.vercel.app/learn.html#bac/powerSeries) retains the saved lesson ID `series`. The [Bac workbook](https://web-eight-iota-37.vercel.app/learn.html#bac/series) keeps its original bookmark and separate progress. Exercises 34, 35 and 41 return to the lesson.
+
+## Saving and recovering work
+
+Learn, Practice, the Bac workbook and Challenges save to IndexedDB as you edit. The first visit copies existing guest progress and leaves the older records intact. Guest work is shared by anyone who uses the same browser profile on the same site. Accounts have separate stores. Check the save status before leaving. If saving fails, keep the tab open, download the unsaved work, allow site storage and choose **Retry**.
+
+Concurrent saves merge independent activities. If another tab changes your work, load the other tab’s changes when you are ready. **Recovered versions** lets you select and copy earlier answers or download the complete record as JSON. These downloads contain personal work. They are for manual recovery.
+
+Playground saves on this device only, with separate program and routine drafts. Opening a file or an example after editing lets you cancel, keep a copy or download your source first. **Restore previous draft** swaps the active draft with its last backup, including inputs. A later replacement can replace that backup. Save a file for longer-term storage.
+
+Use **Save .algo** in Playground, course projects, Challenges or Practice code editors. The file contains UTF-8 source with V1 declarations assembled into the program. Inputs, test arguments, progress and virtual files stay outside the source file. Reopen in the appropriate mode and edition.
 
 ## Keyboard use
 
 - Use **Skip to content** to focus the page heading. In a lesson or workbook question, the next Tab reaches **Skip to exercise**. It moves focus to the question.
 - On a desktop coding question, **Full width** toggles the chapter sidebar without reloading the editor.
 - Open **Syntax guide** to focus its search field. Escape closes the dialog and returns focus to the button.
+- In Playground, Ctrl+S or Command+S downloads the current source.
 - In the Playground code editor, Escape followed by Tab leaves the editor. Tab alone indents.
 
 ## Checks performed

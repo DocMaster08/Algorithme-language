@@ -1,3 +1,4 @@
+import { mountSaves } from "../../account/saves.js";
 import { mountAccount, labelAccount } from "../../account/view.js";
 import "./styles.css";
 import "./course.css";
@@ -68,6 +69,7 @@ export function mountNavigation(
         ?.focus({ preventScroll: true });
     };
   mountAccount();
+  const saves = mountSaves();
   labels();
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
@@ -75,6 +77,7 @@ export function mountNavigation(
     restoreLanguage();
     if (journal.language !== previous) {
       labels();
+      saves();
       translate();
     }
   });
@@ -85,6 +88,7 @@ export function mountNavigation(
     button.onclick = () => {
       setLanguage(button.dataset.lang === "fr" ? "fr" : "en");
       labels();
+      saves();
       translate();
     };
   }

@@ -89,11 +89,7 @@ export function renderWorkbook(
       ? `<a class="book-primary" href="${seriesRoute(no + 1)}">${label(no + 1)} →</a>`
       : `<a class="book-primary" href="${seriesRoute()}">${title()} →</a>`;
   function save() {
-    if (!saveWorkbook(progress))
-      root.querySelector("[data-warning]")!.textContent = t(
-        "This draft could not be saved on this device.",
-        "Impossible d’enregistrer ce brouillon sur cet appareil.",
-      );
+    saveWorkbook(progress);
   }
   const layout = readerLayout(root);
   function draw(focus = "h1") {
@@ -111,7 +107,6 @@ export function renderWorkbook(
  <h1 tabindex="-1">${esc(local(c.heading))}</h1><p>${esc(local(c.explanation))}</p></header>
  <section>${c.blocks.map((b) => block(b)).join("")}
  ${prerequisite ? `<p><a class="read-link" href="${stepRoute(prerequisite)}">3ème SI · ${esc(local(pages[prerequisite].title))} →</a></p>` : ""}</section>
- <p data-warning role="status"></p>
  <div class="book-current" tabindex="-1" role="group" aria-label="${label(no)}">
  ${a.original?.some(Boolean) ? `<details class="book-solved"><summary>${t("Your first draft", "Ton premier brouillon")}</summary><p>${esc(local(c.questions[0].task))}</p>${solution({ ...c.questions[0], answer: a.original.slice(0, c.questions[0].answer.length) })}</details>` : ""}
  ${

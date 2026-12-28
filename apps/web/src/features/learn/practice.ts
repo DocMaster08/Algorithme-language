@@ -1,3 +1,4 @@
+import { download } from "../../account/saves.js";
 import { traceButton } from "../playground/launch.js";
 import type { RunResult } from "../../execution/protocol.js";
 import { orderExample } from "./order.js";
@@ -47,7 +48,12 @@ export function practice(
   complete: () => void,
 ) {
   const entry: Entry = review
-    ? { stage: "code", hints: 0, reviews: 0 }
+    ? {
+        stage: "code",
+        hints: 0,
+        reviews: 0,
+        ...journal.entries[item.id]?.review,
+      }
     : journal.entries[item.id]!;
   const ordering: string[] = [];
   let frame = 0;
@@ -90,7 +96,15 @@ export function practice(
   const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
     root.querySelector<T>(selector)!;
   function save() {
-    if (!review) persist();
+    if (review) {
+      const { draft, hints, backup } = entry;
+      journal.entries[item.id]!.review = {
+        hints,
+        ...(draft !== undefined ? { draft } : {}),
+        ...(backup !== undefined ? { backup } : {}),
+      };
+    }
+    persist();
   }
   function focusTask() {
     const h = get("#problem h2");
@@ -247,7 +261,7 @@ export function practice(
     const program = get("#program");
     program.innerHTML = `<div class="panel-head"><h2>${t("Your program", "Votre programme")}</h2><span class="filename">${item.id}.algo</span></div>
    <textarea id="draft" aria-label="${editorText[journal.language].sourceLabel}" spellcheck="false" autocapitalize="off" wrap="off"></textarea>
-   <div class="code-actions"><button id="check">${t("Run all cases", "Tout vérifier")}</button><button id="reset">${t("Restore starter", "Code initial")}</button></div>`;
+   <div class="code-actions"><button id="check">${t("Run all cases", "Tout vérifier")}</button><button id="export-draft">${t("Save .algo", "Enregistrer .algo")}</button><button id="reset">${t("Restore starter", "Code initial")}</button></div>`;
     const draft = get<HTMLTextAreaElement>("#draft");
     const check = get<HTMLButtonElement>("#check");
     draft.value = entry.draft ?? item.source;
@@ -377,12 +391,18 @@ export function practice(
         check.click();
       }
     };
+    get<HTMLButtonElement>("#export-draft").onclick = () =>
+      download(item.id + ".algo", draft.value, "text/plain");
     const reset = get<HTMLButtonElement>("#reset");
-    let backup: string | undefined;
+    let backup = entry.backup;
+    if (backup !== undefined)
+      reset.textContent = t("Undo reset", "Annuler la réinitialisation");
     reset.onclick = () => {
       const previous = draft.value;
       draft.value = backup ?? item.source;
       backup = backup === undefined ? previous : undefined;
+      if (backup === undefined) delete entry.backup;
+      else entry.backup = backup;
       reset.textContent =
         backup === undefined
           ? t("Restore starter", "Code initial")

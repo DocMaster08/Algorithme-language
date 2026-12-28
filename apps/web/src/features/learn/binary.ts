@@ -1,6 +1,6 @@
 import template from "./binary.html?raw";
 import { traceButton } from "../playground/launch.js";
-import { journal, record } from "./journal.js";
+import { journal, record, persist } from "./journal.js";
 import { describeRunFailure } from "../../editor/text.js";
 import type { RunResult } from "../../execution/protocol.js";
 import { runCase } from "./assessment.js";
@@ -15,11 +15,24 @@ export function binary(
   complete: () => void,
 ) {
   root.innerHTML = template;
-  let state = review ? fresh(journal.language) : restore();
+  const previous = journal.entries.find9?.review?.draft;
+  let state = review
+    ? previous
+      ? restore(previous)
+      : fresh(journal.language)
+    : restore();
   state.language = journal.language;
   const save = (progress: typeof state) => {
     if (!review) storeProgress(progress);
+    else if (!reviewComplete) {
+      journal.entries.find9!.review = {
+        draft: JSON.stringify(progress),
+        hints: 0,
+      };
+      persist();
+    }
   };
+  let reviewComplete = false;
   let trace: Trace | undefined;
   let failure: Exclude<RunResult, { kind: "done" }> | "assignment" | undefined;
   let pending: AbortController | undefined;
@@ -317,7 +330,10 @@ export function binary(
             trace.outcome === "found" || trace.outcome === "absent";
           if (!restoring || !journal.entries.find9?.passed)
             record("find9", success, false, review);
-          if (success) complete();
+          if (success) {
+            reviewComplete = review;
+            complete();
+          }
         }
       } else {
         failure = checked.result;
@@ -389,6 +405,7 @@ export function binary(
   node("restart").addEventListener("click", () => {
     pending?.abort();
     pending = undefined;
+    reviewComplete = false;
     state = fresh(state.language);
     trace = undefined;
     failure = undefined;

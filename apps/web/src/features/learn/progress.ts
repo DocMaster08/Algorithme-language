@@ -23,10 +23,10 @@ export function fresh(language: Language): Progress {
   };
 }
 
-export function restore(): Progress {
+export function restore(review?: string): Progress {
   const state = fresh("en");
   try {
-    const raw = progressStore.getItem(key);
+    const raw = review ?? progressStore.getItem(key);
     if (!raw) {
       const old = JSON.parse(
         progressStore.getItem("algo.learn.first-programs.v1") ?? "null",

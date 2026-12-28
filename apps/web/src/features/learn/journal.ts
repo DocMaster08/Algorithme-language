@@ -4,6 +4,8 @@ import { restore } from "./progress.js";
 import type { Language } from "../../editor/text.js";
 export interface Entry {
   draft?: string;
+  backup?: string;
+  review?: { draft?: string; backup?: string; hints: number };
   prediction?: number;
   stage?: "observe" | "code";
   hints: number;
@@ -30,7 +32,7 @@ export function loadJournal(): Journal {
   const old = restore();
   const result: Journal = { language: old.language, entries: {}, attempts: [] };
   try {
-    const data = JSON.parse(progressStore.getItem(key) ?? "null");
+    const data = JSON.parse(progressStore.getItem(key, result) ?? "null");
     if (!data) {
       if (old.choice) {
         result.last = "find9";
@@ -53,6 +55,15 @@ export function loadJournal(): Journal {
           : 0,
       };
       if (typeof saved.draft === "string") entry.draft = saved.draft;
+      if (typeof saved.backup === "string") entry.backup = saved.backup;
+      if (saved.review && Number.isInteger(saved.review.hints)) {
+        entry.review = {
+          hints: Math.max(0, Math.min(item.hints.length, saved.review.hints)),
+        };
+        for (const field of ["draft", "backup"] as const)
+          if (typeof saved.review[field] === "string")
+            entry.review[field] = saved.review[field];
+      }
       if (saved.stage === "observe" || saved.stage === "code")
         entry.stage = saved.stage;
       if (
@@ -103,9 +114,10 @@ export const t = (en: string, fr: string) =>
 export const local = (text: Text) => t(...text);
 export function persist() {
   try {
-    progressStore.setItem(key, JSON.stringify(journal));
+    progressStore.setItem(key, JSON.stringify(journal), journal);
+    return true;
   } catch {
-    /* Continue in memory. */
+    return false;
   }
 }
 export function record(
@@ -119,6 +131,7 @@ export function record(
   journal.attempts.push({ id, time, success, helped, review });
   journal.attempts = journal.attempts.slice(-500);
   if (success) {
+    if (review) delete entry.review;
     entry.passed ??= time;
     if (!helped) entry.independent = true;
     // Replaying the same solved review must not advance multiple intervals.

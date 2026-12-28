@@ -80,7 +80,7 @@ export function loadProgress(track: Track = "course"): Progress {
   const result: Progress = { track, attempts: {} };
   try {
     const saved = JSON.parse(
-      progressStore.getItem(storageKey(track)) ?? "null",
+      progressStore.getItem(storageKey(track), result) ?? "null",
     );
     if (!saved) return result;
     if (track === "course") upgradeOutputLesson(saved);
@@ -227,9 +227,11 @@ export function saveProgress(progress: Progress) {
         ...progress,
         readerVersion: !progress.track || progress.track === "course" ? 3 : 2,
       }),
+      progress,
     );
+    return true;
   } catch {
-    /* The learner can still finish in this tab. */
+    return false;
   }
 }
 export function resume(

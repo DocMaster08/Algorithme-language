@@ -1,5 +1,7 @@
 // Guests keep the original library and progress keys. Signed-in profiles
 // each have a separate database, including their course and catalog work.
+import { merge, portable } from "../../account/merge.js";
+export { newId } from "../../account/id.js";
 import type { Draft } from "../learn/basics/projects.js";
 
 export interface AttemptRecord {
@@ -11,13 +13,6 @@ export interface AttemptRecord {
   detail: string;
   draft: Draft;
   dependencies: string[];
-}
-
-// getRandomValues also works when a classroom uses a local network HTTP origin.
-export function newId() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
 }
 
 let db: IDBDatabase | undefined;
@@ -44,20 +39,174 @@ export function database(profile = "") {
         .createObjectStore("attempts", { keyPath: "key" })
         .createIndex("exercise", "exercise");
     };
+    let blocked = false;
+    req.onblocked = () => {
+      blocked = true;
+      reject(Error("Storage blocked"));
+    };
     req.onerror = () => reject(req.error);
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      if (blocked) req.result.close();
+      else resolve(req.result);
+    };
   });
 }
 
 let signedIn = false;
 let changed = () => {};
+// Each live editor owns its own baseline. Keep the last submitted snapshot,
+// not the merged one: another tab's answers never became part of this editor.
+const baselines = new WeakMap<object, string | null>();
+const defaultViewKeys = new Set<string>();
+const defaultTokens = new Map<string, object>();
+type Write = { key: string; value: string; token: object; failed: boolean };
+const writes = new Map<object, Write>();
+let reopening = false;
+let channel: BroadcastChannel | undefined;
+let external = false;
+const notify = () => {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event("algo-save"));
+};
+export function saveStatus() {
+  return {
+    external,
+    pending: reopening || [...writes.values()].some((w) => !w.failed),
+    failed: [...writes.values()]
+      .filter((w) => w.failed)
+      .map(({ key, value }) => ({ key, value })),
+    unavailable: !!opening && !db,
+  };
+}
+export async function retryWrites() {
+  if (reopening) return;
+  if (opening && !db && !signedIn) {
+    reopening = true;
+    notify();
+    opening = undefined;
+    await startLibrary();
+    reopening = false;
+    notify();
+  }
+  for (const write of [...writes.values()]) if (write.failed) submit(write);
+}
+export function recoveryCopies() {
+  return [...records]
+    .filter(([key]) => /^(conflict|device-copy)\./.test(key))
+    .flatMap(([id, value]) => {
+      try {
+        const row = JSON.parse(value);
+        if (
+          typeof row?.key === "string" &&
+          typeof row.other === "string" &&
+          Number.isFinite(row.time)
+        )
+          return [
+            {
+              id,
+              key: row.key as string,
+              time: row.time as number,
+              other: row.other as string,
+            },
+          ];
+      } catch {
+        /* Skip malformed copies. */
+      }
+      return [];
+    })
+    .sort((a, b) => b.time - a.time);
+}
+
+function reconcile(write: Write, current: string | null) {
+  const { key, value, token } = write;
+  const before = baselines.get(token) ?? null;
+  const data = (v: string | null) =>
+    new Map<string, string>(v === null ? [] : [[key, v]]);
+  if (key === "algo.xray.revision.v1" && current !== before && current) {
+    const history = [...JSON.parse(current), ...JSON.parse(value)];
+    const unique = new Map(history.map((e) => [JSON.stringify(e), e]));
+    return data(
+      JSON.stringify(
+        [...unique.values()].sort((a, b) => a.time - b.time).slice(-80),
+      ),
+    );
+  }
+  return merge(data(before), data(value), data(current));
+}
+
+function submit(write: Write) {
+  const { key, value, token } = write;
+  writes.set(token, write);
+  write.failed = false;
+
+  notify();
+  const failed = () => {
+    if (writes.get(token) === write) write.failed = true;
+    notify();
+  };
+  let committed = false;
+  const done = (changes: Map<string, string>) => {
+    baselines.set(token, value);
+    if (writes.get(token) === write) writes.delete(token);
+    for (const [id, text] of changes)
+      if (id !== key || ![...writes.values()].some((w) => w.key === id))
+        records.set(id, text);
+    if (!changes.has(key)) records.delete(key);
+    if (db && committed) {
+      channel?.postMessage(key);
+      if (signedIn && portable(key)) changed();
+    }
+    notify();
+  };
+  try {
+    if (!db) {
+      if (opening) throw Error("Storage unavailable");
+      const result = reconcile(write, localStorage.getItem(key));
+      // Write recovery copies first when only synchronous storage exists.
+      for (const [id, v] of result) if (id !== key) localStorage.setItem(id, v);
+      if (result.has(key)) localStorage.setItem(key, result.get(key)!);
+      done(result);
+      return true;
+    }
+    const tx = db.transaction("records", "readwrite");
+    const table = tx.objectStore("records");
+    const request = table.get(key);
+    let result: Map<string, string>;
+    request.onsuccess = () => {
+      try {
+        result = reconcile(write, request.result ?? null);
+        for (const [id, v] of result)
+          if (id !== key || v !== request.result) {
+            table.put(v, id);
+            committed = true;
+          }
+      } catch {
+        tx.abort();
+      }
+    };
+    records.set(key, value);
+    void finished(tx).then(() => done(result), failed);
+    return true;
+  } catch {
+    failed();
+    return false;
+  }
+}
+
+function identity(key: string) {
+  if (!defaultTokens.has(key)) defaultTokens.set(key, {});
+  return defaultTokens.get(key)!;
+}
 export const progressStore = {
-  getItem(key: string) {
-    return signedIn ? readValue(key) : localStorage.getItem(key);
+  getItem(key: string, token = identity(key)) {
+    defaultViewKeys.add(key);
+    const value = readValue(key);
+    baselines.set(token, value);
+    return value;
   },
-  setItem(key: string, value: string) {
-    if (signedIn) saveValue(key, value);
-    else localStorage.setItem(key, value);
+  setItem(key: string, value: string, token = identity(key)) {
+    if (!submit({ key, value, token, failed: false }))
+      throw Error("Save failed");
   },
 };
 
@@ -91,8 +240,10 @@ async function initialize(connection: IDBDatabase) {
         if (
           !k ||
           records.has(k) ||
-          !/^(algo\.private\.(definitions|source|lastOpened)\.v1\b|algo\.challenges\.v1\.local\.)/.test(
-            k,
+          !(
+            (k.startsWith("algo.") && portable(k)) ||
+            k === "algo.learn.first-programs.v1" ||
+            k === "algo.xray.revision.v1"
           )
         )
           continue;
@@ -108,6 +259,38 @@ async function initialize(connection: IDBDatabase) {
   };
   await finished(tx);
   db = connection;
+  if (typeof window !== "undefined") {
+    try {
+      channel = new BroadcastChannel("work." + db.name);
+      channel.onmessage = (e) => {
+        if (
+          !external &&
+          typeof e.data === "string" &&
+          defaultViewKeys.has(e.data)
+        ) {
+          external = true;
+          notify();
+        }
+      };
+    } catch {
+      /* Cross-tab hints are optional. Transactions still serialize saves. */
+    }
+    window.addEventListener("pageshow", (event) => {
+      if (!event.persisted) return;
+      // A frozen document can miss broadcasts. Don't replace a live editor.
+      const tx = connection.transaction("records");
+      const table = tx.objectStore("records");
+      for (const key of defaultViewKeys) {
+        const read = table.get(key);
+        read.onsuccess = () => {
+          if (read.result !== records.get(key)) {
+            external = true;
+            notify();
+          }
+        };
+      }
+    });
+  }
 }
 
 export function startLibrary() {
@@ -182,7 +365,8 @@ export async function forget(key: string) {
   tx.objectStore("records").delete(key);
   await finished(tx);
   records.delete(key);
-  changed();
+  notify();
+  if (portable(key)) changed();
 }
 export async function attemptsFor(exercise: string): Promise<AttemptRecord[]> {
   if (!db) return [];
