@@ -146,6 +146,7 @@ export async function synchronize(
   cloud: Cloud,
   pull = true,
   guest?: Data,
+  onRemoteChange?: () => void,
 ) {
   const before = await snapshot(db);
   let { base, data } = before;
@@ -163,7 +164,10 @@ export async function synchronize(
     revision = await cloud.save(base.revision, changes);
     if (revision !== base.revision + 1) throw Error("changed");
   }
-  if (revision !== before.base.revision || guest)
+  if (revision !== before.base.revision || guest) {
     await install(db, before, { revision, data }, data);
+    if (onRemoteChange && Object.keys(diff(before.data, data)).length)
+      onRemoteChange();
+  }
   return revision;
 }

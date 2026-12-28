@@ -22,7 +22,8 @@ import { mountNavigation } from "../learn/navigation.js";
 import { journal, t, local } from "../learn/journal.js";
 import { user } from "../../account/client.js";
 import "./playground.css";
-import { labelVisualizer, visualize } from "./xray.js";
+import { labelVisualizer } from "./visualizer-button.js";
+import "./xray.css";
 import { createLab } from "./lab.js";
 import { heapExamples } from "./heap-examples.js";
 import { callExamples } from "./call-examples.js";
@@ -133,7 +134,7 @@ function changed() {
   example = "";
   examplesSelect.value = "";
   tables?.mark();
-  workspace.stop();
+  workspace.invalidate();
   if (routines) lab.refresh(true);
 }
 const workspace = mountWorkspace(
@@ -152,7 +153,7 @@ const workspace = mountWorkspace(
     onChange(draft, field) {
       if (field !== "source") {
         markEdited();
-        if (routines) workspace.resetOutput();
+
         return;
       }
       changed();
@@ -175,17 +176,36 @@ function reviewLink() {
   document.querySelector("#edition-note")!.after(a);
 }
 debugButton.onclick = () => debugDraft(false);
-function debugDraft(predict: boolean) {
+async function debugDraft(predict: boolean) {
+  if (debugButton.hasAttribute("aria-busy")) return;
   if (document.querySelector("dialog[open]")) return;
   const draft = workspace.getDraft();
   const request = routines ? lab.prepare(draft, debugButton) : draft;
   if (!request) return;
   workspace.stop();
   tables?.mark();
-  visualize(request, (row) => tables?.mark(row), {
-    predict,
-    onClose: reviewLink,
-  });
+  const version = revision;
+  debugButton.setAttribute("aria-busy", "true");
+  debugButton.textContent = t("Opening…", "Ouverture…");
+  try {
+    const { visualize } = await import("./xray.js");
+    if (version !== revision || document.querySelector("dialog[open]")) return;
+    visualize(request, (row) => tables?.mark(row), {
+      predict,
+      onClose: reviewLink,
+    });
+  } catch {
+    if (version === revision)
+      workspace.showError(
+        t(
+          "Could not open X-Ray. Retry or reload the page.",
+          "X-Ray indisponible. Réessaie ou recharge la page.",
+        ),
+      );
+  } finally {
+    debugButton.removeAttribute("aria-busy");
+    labelVisualizer(debugButton);
+  }
 }
 function load(
   program: { filename: string; source: string; input: string; target?: string },

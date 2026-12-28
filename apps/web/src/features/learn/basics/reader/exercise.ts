@@ -4,7 +4,7 @@ import { stepRoute } from "../route.js";
 import { pages, reviewTargets } from "./curriculum.js";
 import { splitDeclarations } from "@algo/core";
 import { indentation } from "../../../../editor/indent.js";
-import { describeRunFailure } from "../../../../editor/text.js";
+import { describeRunFailure, editorText } from "../../../../editor/text.js";
 import { runCase } from "../../assessment.js";
 import { journal, t, local } from "../../journal.js";
 import type { Attempt } from "../progress.js";
@@ -276,7 +276,16 @@ export function bindExercise(
     };
     const arrow = form.querySelector<HTMLButtonElement>("[data-arrow]");
     if (arrow) arrow.onclick = () => insert(" ← ");
+    let escape = false;
     editor.onkeydown = (e) => {
+      if (e.key === "Escape") {
+        escape = true;
+        return;
+      }
+      if (e.key === "Shift") return;
+      const leave = escape;
+      escape = false;
+      if (leave) return;
       if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
       if (
         e.shiftKey &&
@@ -335,8 +344,17 @@ export function bindExercise(
         const version = revision;
         const { request, variable, input, suffix } = sample();
         run.disabled = true;
-        const trial = await runCase(request, signal);
-        run.disabled = false;
+        feedback.textContent = t("Running…", "Exécution en cours…");
+        let trial;
+        try {
+          trial = await runCase(request, signal);
+        } catch {
+          if (version === revision && !signal.aborted)
+            feedback.textContent = editorText[journal.language].workerError;
+          return;
+        } finally {
+          run.disabled = false;
+        }
         if (
           !trial ||
           signal.aborted ||
@@ -362,7 +380,10 @@ export function bindExercise(
             "\n" +
             trial.output.trimEnd();
         } else {
-          const problem = checkAnswer(q, [editor.value]);
+          const problem =
+            r.kind === "error" && r.unavailable
+              ? undefined
+              : checkAnswer(q, [editor.value]);
           feedback.textContent = problem
             ? local(problem.message)
             : describeRunFailure(r, journal.language);
@@ -389,6 +410,10 @@ export function bindExercise(
             const trial = await evaluate(state.values[0]!, input);
             if (version !== revision || signal.aborted || !form.isConnected)
               return;
+            if (trial?.result.kind === "error" && trial.result.unavailable) {
+              feedback.textContent = editorText[journal.language].workerError;
+              return;
+            }
             if (
               !trial ||
               trial.result.kind !== "done" ||
@@ -432,6 +457,10 @@ export function bindExercise(
             feedback.scrollIntoView({ block: "nearest" });
             return;
           }
+        } catch {
+          if (version === revision && !signal.aborted)
+            feedback.textContent = editorText[journal.language].workerError;
+          return;
         } finally {
           submit.disabled = false;
         }

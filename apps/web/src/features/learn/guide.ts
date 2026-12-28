@@ -92,11 +92,20 @@ export function openGuide(edition?: "school" | "university") {
           article.querySelector(".sample-tables")!,
           split.rows,
           source.value,
-          () => tables?.mark(),
+          invalidate,
           journal.language === "fr",
         )
       : undefined;
-    source.oninput = () => tables?.update(source.value);
+    function invalidate() {
+      controller?.abort();
+      tables?.mark();
+      article.querySelector("pre")!.textContent = "";
+    }
+    source.oninput = () => {
+      invalidate();
+      tables?.update(source.value);
+    };
+    input.oninput = invalidate;
     input.value = example.input ?? "";
     const run = article.querySelector<HTMLButtonElement>("#run-sample")!;
     const next = article.querySelector<HTMLButtonElement>("#next-example")!;

@@ -2,6 +2,8 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import {
   database,
   startProfile,
+  hasLocalWork,
+  newerWork,
   startLibrary,
 } from "../features/challenges/storage.js";
 import { guestWork, synchronize, type Cloud } from "./sync.js";
@@ -52,12 +54,18 @@ function service(api: SupabaseClient, profile_id: string): Cloud {
   };
 }
 
-export function sync(pull: boolean, copy = false) {
+export function sync(pull: boolean, copy = false, background = false) {
   const action = pending.then(async () => {
     if (!db || !cloud) throw Error("unavailable");
     state("saving");
     try {
-      await synchronize(db, cloud, pull, copy ? await guestWork() : undefined);
+      await synchronize(
+        db,
+        cloud,
+        pull,
+        copy ? await guestWork() : undefined,
+        background ? newerWork : undefined,
+      );
       state(timer === undefined ? "saved" : "pending");
     } catch (e) {
       state(
@@ -84,7 +92,9 @@ export async function boot() {
   if (await finishSignIn()) return false;
   try {
     const api = (client = await createAccountClient());
-    const session = (await api.auth.getSession()).data.session;
+    const sessionResult = await api.auth.getSession();
+    if (sessionResult.error) throw sessionResult.error;
+    const session = sessionResult.data.session;
     user = session?.user;
     const id = user?.id;
     // Switching identities always recreates the in-memory journal and library.
@@ -110,8 +120,13 @@ export async function boot() {
     if (!id) return startLibrary();
     db = await database(projectHost() + "-" + id);
     cloud = service(api, id);
-    await sync(true).catch(() => {});
+    // A first sign-in needs its remote snapshot. Returning learners can use
+    // their own local copy while sync checks for changes. The transaction
+    // compares revisions again before installing any changes on disk.
+    const cached = await hasLocalWork(db);
+    if (!cached) await sync(true).catch(() => {});
     await startProfile(db, schedule);
+    if (cached) void sync(true, false, true).catch(() => {});
     window.addEventListener("online", schedule);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden" && timer !== undefined) {
@@ -120,20 +135,21 @@ export async function boot() {
         void sync(false).catch(() => {});
       }
     });
-  } catch {
+  } catch (error) {
     // Never open the guest store under a signed-in identity.
     if (user) {
       const host = document.getElementById("app")!;
       host.textContent =
         "Account storage unavailable. Enable site storage and reload. / Stockage indisponible. Autorise le stockage et recharge la page.";
       const out = document.createElement("button");
+      out.dataset.signout = "";
       out.textContent = "Sign out / Se déconnecter";
       out.onclick = () => client?.auth.signOut({ scope: "local" });
       host.append(out);
       throw Error("Profile storage unavailable");
     }
     state("unavailable");
-    await startLibrary();
+    throw error;
   }
 }
 

@@ -194,3 +194,112 @@
     border-bottom: 3px solid Highlight;
   }
 }
+.page-wait,
+.run-outcome,
+.route-progress {
+  color: var(--teal);
+  background: var(--paper);
+  font: 600 14px/1.5 system-ui;
+}
+.page-wait:not([hidden]) {
+  display: flex;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  align-items: center;
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  z-index: 80;
+  padding: 10px max(16px, calc((100vw - 1192px) / 2));
+  border-bottom: 3px solid var(--teal);
+  box-shadow: 0 5px 20px #162f351a;
+}
+.page-wait a,
+.page-wait button,
+.route-progress a {
+  color: inherit;
+  background: none;
+  font: inherit;
+  border: 0;
+  text-decoration: underline;
+  padding: 5px;
+}
+.top #nav [data-opening] {
+  background: #d6eee2;
+}
+.route-progress {
+  border-top: 3px solid var(--teal);
+  padding: 20px clamp(16px, 4vw, 40px);
+  margin-top: 18px;
+}
+.route-progress p {
+  margin: 0 0 14px;
+}
+.route-progress:not(.failed):after {
+  content: "";
+  display: block;
+  height: 64px;
+  background: linear-gradient(
+    #e7eee8 0 14px,
+    transparent 14px 26px,
+    #e7eee8 26px 40px,
+    transparent 40px
+  );
+  max-width: 520px;
+}
+.route-progress.failed {
+  color: #803f15;
+  border-color: currentColor;
+}
+.route-progress button {
+  margin-right: 14px;
+}
+.run-outcome {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 15px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  margin: 0 0 14px;
+  background: #e1f2e9;
+}
+.run-outcome[data-state="error"] {
+  background: #fff0e2;
+  color: #803f15;
+}
+.run-outcome:hover {
+  text-decoration: underline;
+}
+@media (max-width: 850px) {
+  .run-outcome {
+    position: sticky;
+    top: 6px;
+    z-index: 5;
+    width: 100%;
+    min-height: 44px;
+    box-shadow: 0 3px 12px #162f3512;
+  }
+  .top #nav a {
+    display: flex;
+    align-items: center;
+  }
+}
+@media (pointer: coarse) {
+  .playground .play-actions button,
+  .playground .edition button,
+  .playground select,
+  .project-actions button,
+  .code-actions button,
+  .top .language button,
+  .page-wait a,
+  .page-wait button,
+  .work-status button {
+    min-height: 44px;
+  }
+  input:not([type="radio"], [type="checkbox"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}

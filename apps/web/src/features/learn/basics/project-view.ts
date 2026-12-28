@@ -1,7 +1,7 @@
 import { traceButton } from "../../playground/launch.js";
 import { traceRequest } from "../../playground/trace-request.js";
 import type { RunRequest } from "../../../execution/protocol.js";
-import { followUp } from "./reader/followups.js";
+
 import { criteria } from "../../../grading/rubrics.js";
 import { assessMethods, requirements, type Summary } from "@algo/grading";
 import {
@@ -20,76 +20,9 @@ import { describeRunFailure } from "../../../editor/text.js";
 import { declarationTables } from "../../declarations.js";
 import { runCase } from "../assessment.js";
 import { journal, t, local } from "../journal.js";
-import { chapterFor } from "./course.js";
-import {
-  normalizeOutput,
-  projectCases,
-  projectSteps,
-  restoreDraft,
-  type Draft,
-  type ProjectId,
-} from "./projects.js";
-import type { Attempt } from "./progress.js";
 
-export function projectView(
-  root: HTMLElement,
-  id: ProjectId,
-  attempt: Attempt,
-  signal: AbortSignal,
-  save: () => void,
-  back: string,
-  previous: string,
-  redraw: () => void,
-) {
-  const chapter = chapterFor(id);
-  const fac = chapter.track === "fac";
-  const task = projectSteps[id];
-  const extra = followUp(id);
-  const help = extra?.help;
-  const retry = extra && attempt.retryDraft ? extra : undefined;
-  const tests = retry?.tests ?? projectCases[id];
-  const [sample, expected] = tests[0]!;
-  const draft = retry
-    ? attempt.retryDraft!
-    : (attempt.draft ??= restoreDraft(null));
-  const title = local(retry?.title ?? task.title);
-  document.title = title + " · Algorithme";
-  root.innerHTML = `<div class="crumb-line">${back}<span>${chapter.level} · ${t("Chapter", "Chapitre")} ${chapter.part}</span></div>
- <article class="project">
- <div class="project-intro"><div><div class="caps">${t("Chapter project · Write it yourself", "Projet de fin de chapitre · À toi d’écrire")}</div>
- <h1 tabindex="-1">${title}</h1><p>${local(retry?.prompt ?? task.prompt)}</p>
- ${
-   help
-     ? '<div id="project-help">' + help(!!retry, attempt.completed) + "</div>"
-     : `
- <p>${fac ? t("Write the complete V2 program. Put Const, Types and Var sections as needed before Début. Use Run with your input, then Check all cases.", "Écris le programme V2 complet. Place les sections Const, Types et Var nécessaires avant Début. Essaie tes entrées avec « Exécuter », puis vérifie tous les cas.") : t("Declare your variables in the TDO and any new types in the TDNT. Write the full program, from Algorithme and its name through Début and Fin. Use Run with your own input, then Check all cases to test your solution.", "Déclare tes variables dans le TDO et tes nouveaux types dans le TDNT. Écris le programme complet avec Algorithme, son nom, Début et Fin. Utilise « Exécuter » avec tes entrées, puis « Vérifier tous les cas » pour tester ta solution.")}</p>
- <details><summary>${t("Hint", "Indice")}</summary><p>${local(task.hint)}</p></details>`
- }</div>
- <div class="example-io"><div><small>${t("Example input", "Exemple d’entrée")}</small><pre>${sample}</pre></div><div><small>${t("Expected output", "Sortie attendue")}</small><pre>${expected}</pre></div></div></div>
- ${editorMarkup(fac, tests, chapter.recap, t("Chapter recap", "Bilan du chapitre"))}</article>
- <div class="step-actions"><a href="${previous}">← ${t("Previous step", "Étape précédente")}</a></div>`;
-  const reveal = root.querySelector<HTMLButtonElement>("#project-solution");
-  if (reveal)
-    reveal.onclick = () => {
-      attempt.retryDraft = restoreDraft(null);
-      attempt.position = 0;
-      attempt.methodChecked = false;
-      save();
-      redraw();
-      root.querySelector("h1")?.focus();
-    };
-  mountExercise(root, {
-    kind: "project",
-    id,
-    attempt,
-    draft,
-    signal,
-    save,
-    fac,
-    tests,
-    task,
-  });
-}
+import { normalizeOutput, type Draft } from "./projects.js";
+import type { Attempt } from "./progress.js";
 
 export function editorMarkup(
   fac: boolean,
@@ -122,6 +55,7 @@ export interface ExerciseLinks {
   ) => void;
 }
 interface Exercise {
+  onPassed?: () => void;
   links?: ExerciseLinks;
   record?: ExerciseLinks["record"];
 
@@ -154,6 +88,7 @@ export function mountExercise(
     fac,
     tests,
     task,
+    onPassed,
   }: Exercise,
 ) {
   const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
@@ -238,6 +173,7 @@ export function mountExercise(
     check.textContent = t("Check all cases", "Vérifier tous les cas");
   }
   function edited() {
+    workspace.invalidate();
     selectTrace();
     cancel();
     attempt.position = 0;
@@ -276,6 +212,7 @@ export function mountExercise(
   const workspace = mountWorkspace(container, run, {
     language: journal.language,
     onFinish(result, output, request) {
+      if (result.kind === "error" && result.unavailable) return;
       selectTrace();
       record?.(
         "run",
@@ -361,7 +298,7 @@ export function mountExercise(
       workspace.focusSource();
       return;
     }
-    workspace.stop();
+    workspace.resetOutput();
     tables?.mark();
     const controller = (pending = new AbortController());
     selectTrace();
@@ -370,7 +307,8 @@ export function mountExercise(
     badges.forEach((b) => (b.className = ""));
     const runs: Summary[] = [];
     const snapshot = structuredClone(draft);
-    let passed = false;
+    let passed = false,
+      graded = true;
     showChecks();
     try {
       for (const [i, [input, answer]] of tests.entries()) {
@@ -401,6 +339,14 @@ export function mountExercise(
         const trial = await runCase(request, controller.signal);
         if (!trial || controller.signal.aborted) return;
         const badge = badges[i]!;
+        if (trial.result.kind === "error" && trial.result.unavailable) {
+          graded = false;
+          feedback.textContent = describeRunFailure(
+            trial.result,
+            journal.language,
+          );
+          return;
+        }
         if (trial.result.kind !== "done") {
           selectTrace(request, i);
           badge.className = "failed";
@@ -469,16 +415,12 @@ export function mountExercise(
       passed = true;
       attempt.methodChecked = true;
       attempt.completed = true;
-      const projectHelp = root.querySelector("#project-help");
-      if (projectHelp && kind === "project")
-        projectHelp.innerHTML = followUp(id as ProjectId)!.help(
-          !!attempt.retryDraft,
-          true,
-        );
+      onPassed?.();
       attempt.position = 1;
       save();
       status();
     } catch {
+      graded = false;
       if (!controller.signal.aborted)
         feedback.textContent = t(
           "Could not run the tests. Try again.",
@@ -486,7 +428,8 @@ export function mountExercise(
         );
     } finally {
       if (pending === controller) {
-        record?.("check", passed, feedback.textContent ?? "", snapshot);
+        if (graded)
+          record?.("check", passed, feedback.textContent ?? "", snapshot);
         cancel();
         if (feedback.getBoundingClientRect().bottom > innerHeight)
           get(".project-results").scrollIntoView({ block: "nearest" });

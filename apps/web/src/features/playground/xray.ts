@@ -22,9 +22,7 @@ const textNode = (name: string, text: string, css = "") => {
   el.textContent = text;
   return el;
 };
-const icon = (path: string) =>
-  `<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
-const logo = icon("M8 3H4v4M16 3h4v4M4 17v4h4M20 17v4h-4M2 12h6l2-4 4 8 2-4h6");
+import { icon, logo } from "./visualizer-button.js";
 const play = icon("M6 4l13 8-13 8Z");
 const pause = icon("M8 5v14M16 5v14");
 const playLabel = () => play + t("Play", "Lecture");
@@ -576,8 +574,4 @@ export function visualize(
       message: editorText[journal.language].workerError,
     });
   }
-}
-export function labelVisualizer(button: HTMLButtonElement) {
-  button.innerHTML = logo + "<span>" + t("Visualize", "Visualiser") + "</span>";
-  button.title = t("Open Algo X-Ray", "Ouvrir Algo X-Ray");
 }

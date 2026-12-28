@@ -86,6 +86,31 @@ export function mountWorkspace(
   const statusText = container.querySelector("#status-text")!;
 
   const jump = container.querySelector<HTMLButtonElement>("#jump-error")!;
+  const outcome = document.createElement("button");
+  outcome.type = "button";
+  outcome.className = "run-outcome";
+  outcome.hidden = true;
+  runButton.closest(".intro, .project-actions")?.after(outcome);
+  outcome.addEventListener(
+    "click",
+    () => {
+      const panel = outputBody as HTMLElement;
+      panel.focus({ preventScroll: true });
+      panel.scrollIntoView({ block: "center" });
+    },
+    { signal },
+  );
+  let duration = 0;
+  function updateOutcome() {
+    const state = status.dataset.state;
+    outcome.hidden = state === "ready" || state === "running";
+    outcome.dataset.state = state;
+    outcome.textContent =
+      statusText.textContent +
+      " · " +
+      (state === "error" ? text.details : text.view) +
+      " ↓";
+  }
   function translate(language: Language) {
     const previous = text;
     options.language = language;
@@ -119,6 +144,9 @@ export function mountWorkspace(
     ] as const)
       if (emptyOutput.textContent === previous[key])
         emptyOutput.textContent = text[key];
+    if (status.dataset.state === "success")
+      statusText.textContent = text.finished(duration);
+    updateOutcome();
     updatePosition();
   }
   let issue: SourceSpan | undefined;
@@ -197,6 +225,7 @@ export function mountWorkspace(
   function setStatus(state: State, message: string) {
     status.dataset.state = state;
     statusText.textContent = message;
+    updateOutcome();
     runButton.dataset.running = String(state === "running");
     runLabel.textContent = state === "running" ? text.stop : text.run;
   }
@@ -284,6 +313,13 @@ export function mountWorkspace(
     setStatus("stopped", text.stopped);
   }
 
+  function invalidate() {
+    if (status.dataset.state === "ready") return;
+    cancelExecution?.();
+    cancelExecution = undefined;
+    clearOutput();
+    setStatus("ready", text.ready);
+  }
   function runProgram() {
     if (runButton.disabled) return;
     if (cancelExecution) {
@@ -292,6 +328,7 @@ export function mountWorkspace(
     }
 
     clearOutput();
+    setStatus("ready", text.ready);
     const draft = getDraft();
     const request = options.prepareRun ? options.prepareRun(draft) : draft;
     if (!request) return;
@@ -318,10 +355,8 @@ export function mountWorkspace(
               emptyOutput.textContent = text.noOutput;
               clearButton.disabled = false;
             }
-            setStatus(
-              "success",
-              text.finished(Math.round(performance.now() - started)),
-            );
+            duration = Math.round(performance.now() - started);
+            setStatus("success", text.finished(duration));
           } else if (result.kind === "diagnostic" && result.row !== undefined) {
             options.markRow?.(result.row);
             showError(describeRunFailure(result, options.language));
@@ -358,18 +393,19 @@ export function mountWorkspace(
   source.addEventListener(
     "input",
     () => {
-      if (issue) {
-        clearIssue();
-      } else {
-        renderSource();
-      }
+      const marked = !!issue;
+      invalidate();
+      if (!marked) renderSource();
       options.onChange?.(getDraft(), "source");
     },
     { signal },
   );
   stdin.addEventListener(
     "input",
-    () => options.onChange?.(getDraft(), "input"),
+    () => {
+      invalidate();
+      options.onChange?.(getDraft(), "input");
+    },
     {
       signal,
     },
@@ -457,6 +493,7 @@ export function mountWorkspace(
     load,
     getDraft,
     stop: stopRun,
+    invalidate,
     resetOutput() {
       stopRun();
       clearOutput();
@@ -466,6 +503,7 @@ export function mountWorkspace(
     focusSource: () => source.focus(),
     dispose() {
       cancelExecution?.();
+      outcome.remove();
       listeners.abort();
     },
   };

@@ -10,6 +10,8 @@ export const editorText = {
     run: "Run code",
     stop: "Stop",
     clear: "Clear",
+    view: "View output",
+    details: "See error",
     output: "Output",
     input: "Input",
     sourceLabel: "Algo source code",
@@ -34,7 +36,7 @@ export const editorText = {
       runtime: "Runtime error",
     },
     timeout: "Execution stopped after 10 seconds.",
-    workerError: "The playground could not run this program.",
+    workerError: "Execution unavailable. Retry or reload the page.",
   },
   fr: {
     keyboard: "Tab indente · Échap puis Tab quitte l’éditeur",
@@ -42,6 +44,8 @@ export const editorText = {
     run: "Exécuter",
     stop: "Arrêter",
     clear: "Effacer",
+    view: "Voir le résultat",
+    details: "Voir l’erreur",
     output: "Résultat",
     input: "Entrée",
     sourceLabel: "Code source Algo",
@@ -66,7 +70,7 @@ export const editorText = {
       runtime: "Erreur d’exécution",
     },
     timeout: "Exécution arrêtée après 10 secondes.",
-    workerError: "Le programme n’a pas pu être exécuté.",
+    workerError: "Exécution indisponible. Réessaie ou recharge la page.",
   },
 };
 
@@ -96,7 +100,11 @@ export function describeRunFailure(
     return describeDiagnostic(result.diagnostic, language);
   if (result.message === editorText.en.timeout)
     return editorText[language].timeout;
-  if (result.message === editorText.en.workerError)
+  if (
+    result.unavailable ||
+    result.message === "The playground could not run this program." ||
+    result.message === editorText.en.workerError
+  )
     return editorText[language].workerError;
   return result.message;
 }

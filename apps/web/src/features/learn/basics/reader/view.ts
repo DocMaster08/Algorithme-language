@@ -6,54 +6,16 @@ import { inventory, seriesRoute } from "../bac/series/inventory.js";
 import { bindTeaching } from "./playback.js";
 import { extraPractice } from "./labs.js";
 import { t, local } from "../../journal.js";
-import { chapterFor, type Chapter, steps, type StepId } from "../course.js";
+import { chapterFor } from "../course.js";
 import { stepRoute } from "../route.js";
 import { creditReview, saveProgress, type Progress } from "../progress.js";
 import { isReview, pages, type PageId } from "./curriculum.js";
 import { explanation, esc, listing } from "./blocks.js";
 import { bindExercise, exercise, startStudy } from "./exercise.js";
 
-import { isProject } from "../projects.js";
-const title = (id: StepId) => esc(local(steps[id].title));
-function done(progress: Progress, ids: StepId[]) {
-  return ids.filter((id) => progress.attempts[id]?.completed).length;
-}
-function stateLabel(progress: Progress, id: StepId) {
-  const a = progress.attempts[id];
-  if (a?.completed)
-    return a.study?.tested
-      ? t("Tested", "Validé au test")
-      : isProject(id)
-        ? t("Mastered", "Maîtrisé")
-        : t("Complete", "Terminé");
-  if (a?.study?.revealed) return t("Needs practice", "À retravailler");
-  if (a) return t("In progress", "En cours");
-  if (isProject(id)) return t("Project", "Projet");
-  if (isReview(id)) return t("10 questions", "10 questions");
-  return "";
-}
-function index(progress: Progress, ids: StepId[], current?: PageId) {
-  return ids
-    .map((id, i) => {
-      const completed = progress.attempts[id]?.completed;
-      const state = stateLabel(progress, id);
-      return `<a href="${stepRoute(id)}" class="book-link ${completed ? "checked" : ""}" ${id === current ? 'aria-current="step"' : ""}>
- <span class="book-num">${completed ? "✓" : String(i + 1).padStart(2, "0")}</span>
- <span>${title(id)}${!current ? `<small>${esc(local(isProject(id) ? steps[id].start : steps[id].prompt))}</small>` : ""}</span>
- ${!current ? `<span class="book-state ${state ? "" : "empty"}">${state || "→"}</span>` : ""}</a>`;
-    })
-    .join("");
-}
-export function overviewChapter(progress: Progress, chapter: Chapter) {
-  const ids = chapter.steps;
-  const count = done(progress, ids);
-  return `<details class="book-overview" ${count === ids.length ? "" : "open"}>
- <summary><strong>${t("Chapter", "Chapitre") + " " + chapter.part + " · " + local(chapter.title)}</strong><span>${count} / ${ids.length}</span></summary>
- <div class="book-quick"><a href="#read/${chapter.number}">${t("Read chapter", "Lire le chapitre")}</a>
- <a href="${stepRoute(ids.find(isReview)!)}">${t("Test your knowledge", "Teste tes acquis")} →</a>
- ${count === ids.length ? '<a href="' + chapter.recap + '">' + t("Recap", "Bilan") + "</a>" : ""}</div>
- ${index(progress, ids)}</details>`;
-}
+import { title, done, index } from "../contents.js";
+
+export { overviewChapter } from "../contents.js";
 export function recapLesson() {
   return (
     '<h1 tabindex="-1">' +

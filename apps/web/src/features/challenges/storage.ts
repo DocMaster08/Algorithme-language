@@ -30,14 +30,17 @@ export function database(profile = "") {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(
       profile ? "algorithme-profile-" + profile : "algorithme-exercises",
-      1,
+      2,
     );
-    req.onupgradeneeded = () => {
-      if (profile) req.result.createObjectStore("sync");
-      req.result.createObjectStore("records");
-      req.result
-        .createObjectStore("attempts", { keyPath: "key" })
-        .createIndex("exercise", "exercise");
+    req.onupgradeneeded = ({ oldVersion }) => {
+      if (oldVersion === 0) {
+        if (profile) req.result.createObjectStore("sync");
+        req.result.createObjectStore("records");
+        req.result
+          .createObjectStore("attempts", { keyPath: "key" })
+          .createIndex("exercise", "exercise");
+      }
+      req.transaction!.objectStore("attempts").createIndex("time", "time");
     };
     let blocked = false;
     req.onblocked = () => {
@@ -64,6 +67,17 @@ const writes = new Map<object, Write>();
 let reopening = false;
 let channel: BroadcastChannel | undefined;
 let external = false;
+export function newerWork() {
+  external = true;
+  notify();
+}
+export async function hasLocalWork(connection: IDBDatabase) {
+  const tx = connection.transaction(["sync", "records"]);
+  const base = tx.objectStore("sync").getKey("base");
+  const item = tx.objectStore("records").openKeyCursor();
+  await finished(tx);
+  return !!base.result || !!item.result;
+}
 const notify = () => {
   if (typeof window !== "undefined")
     window.dispatchEvent(new Event("algo-save"));
@@ -381,17 +395,27 @@ export type Activity = Pick<
   AttemptRecord,
   "exercise" | "time" | "kind" | "success"
 >;
-export async function activityLog(): Promise<Activity[]> {
+export async function activityLog(
+  limit = Infinity,
+  group = "",
+): Promise<Activity[]> {
   if (!db) return [];
   const tx = db.transaction("attempts");
-  const cursor = tx.objectStore("attempts").openCursor();
+  const cursor = tx
+    .objectStore("attempts")
+    .index("time")
+    .openCursor(null, "prev");
   const log: Activity[] = [];
   cursor.onsuccess = () => {
     const row = cursor.result;
     if (!row) return;
     const { exercise, time, kind, success } = row.value as AttemptRecord;
-    log.push({ exercise, time, kind, success });
-    row.continue();
+    if (
+      !group ||
+      group === (exercise.startsWith("local.") ? "private" : "catalog")
+    )
+      log.push({ exercise, time, kind, success });
+    if (log.length < limit) row.continue();
   };
   await finished(tx);
   return log;

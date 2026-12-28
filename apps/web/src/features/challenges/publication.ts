@@ -1,6 +1,6 @@
 import { challengeSchema, type Definition } from "@algo/challenge-engine";
 import { t, local } from "../learn/journal.js";
-import { chapters } from "../learn/basics/course.js";
+import { chapters } from "../learn/basics/outline.js";
 import { catalog } from "./catalog.js";
 import { validate } from "./local.js";
 import {

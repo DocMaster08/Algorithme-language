@@ -1,3 +1,5 @@
+import { outline } from "./src/features/learn/basics/outline-data.js";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createHandler, accountConfig } from "./api/exercises.js";
 import {
@@ -24,6 +26,65 @@ function attachAssistant(server: ViteDevServer | PreviewServer, dev = false) {
 }
 export default defineConfig({
   plugins: [
+    {
+      name: "course-outline",
+      apply: "build",
+      enforce: "pre",
+      load(id) {
+        if (id.endsWith("/learn/basics/outline-data.ts"))
+          return "export const outline=" + JSON.stringify(outline);
+      },
+    },
+    {
+      name: "page-shell",
+      transformIndexHtml: {
+        order: "pre",
+        handler(html) {
+          const title = html.match(/<title>(.*?) ·/)![1]!;
+          const french: Record<string, string> = {
+            Playground: "Bac à sable",
+            Learn: "Apprendre",
+            Practice: "S’entraîner",
+            Challenges: "Défis",
+            Profile: "Profil",
+          };
+          return html.replace("<!--launch-->", () =>
+            readFileSync(new URL("./src/launch.html", import.meta.url), "utf8")
+              .replace("__TITLE__", title)
+              .replace("__FRENCH__", french[title] ?? title),
+          );
+        },
+      },
+    },
+    {
+      name: "page-preload",
+      apply: "build",
+      transformIndexHtml: {
+        order: "post",
+        handler(html, { chunk, bundle }) {
+          if (!chunk || !bundle) return html;
+          const files = new Set<string>();
+          function include(file: string) {
+            const asset = bundle?.[file];
+            if (!asset || asset.type !== "chunk" || files.has(file)) return;
+            files.add(file);
+            asset.imports.forEach(include);
+          }
+          chunk.dynamicImports.forEach(include);
+          return [...files]
+            .filter((file) => !html.includes(file))
+            .map((file) => ({
+              tag: "link",
+              injectTo: "head" as const,
+              attrs: {
+                rel: "modulepreload",
+                crossorigin: true,
+                href: "./" + file,
+              },
+            }));
+        },
+      },
+    },
     {
       name: "exercise-assistant",
       configureServer: (server) => attachAssistant(server, true),

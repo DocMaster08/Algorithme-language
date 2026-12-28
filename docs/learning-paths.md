@@ -20,6 +20,26 @@ Playground saves on this device only, with separate program and routine drafts. 
 
 Use **Save .algo** in Playground, course projects, Challenges or Practice code editors. The file contains UTF-8 source with V1 declarations assembled into the program. Inputs, test arguments, progress and virtual files stay outside the source file. Reopen in the appropriate mode and edition.
 
+## Navigation and execution
+
+Each page displays its destination while loading. If startup is slow, Retry and Back appear after four seconds. A failed activity import leaves the main menu available. Retry reloads the current URL so the browser can fetch the current asset names after a deployment. Offline navigation between pages keeps the current screen open until you reconnect. This does not provide a fully offline installation.
+
+After a run, use **View output** or **See error** to reach the result. Editing the code, input or declarations cancels the running program and clears the previous output. If the browser cannot start the interpreter, retry the run. A startup failure does not count as a failed answer.
+
+Profile reads the most recent activity first using a time index added to version 2 of each local database. Open tabs running an earlier release may need a reload during the upgrade. Returning accounts can open their local work while synchronization checks for newer changes. Choose **Load newer work** after saving any active edits.
+
+### Browser checks
+
+Run `npm run build` followed by `npm run test:experience` in a guest build. Tests exercise both languages, slow and failed downloads, navigation races, keyboard focus, mobile widths, execution failures and output invalidation. The script checks initial decoded JavaScript and stylesheet sizes in decimal kB. Budgets cover the five entry screens. Opening a lesson, exercise or debugger can load additional assets.
+
+| Screen     | Initial budget (kB) |
+| ---------- | ------------------: |
+| Playground |                 450 |
+| Learn      |                 710 |
+| Practice   |                 390 |
+| Challenges |                 840 |
+| Profile    |                 800 |
+
 ## Keyboard use
 
 - Use **Skip to content** to focus the page heading. In a lesson or workbook question, the next Tab reaches **Skip to exercise**. It moves focus to the question.

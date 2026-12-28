@@ -5,11 +5,7 @@ import { lessonURL, activityURL, version } from "../learn/connections.js";
 import { mountNavigation } from "../learn/navigation.js";
 import { t, local, journal, dueItems } from "../learn/journal.js";
 import { user, configured } from "../../account/client.js";
-import {
-  activityLog,
-  startLibrary,
-  type Activity,
-} from "../challenges/storage.js";
+import { activityLog, startLibrary } from "../challenges/storage.js";
 import { loadLibrary, type SavedExercise } from "../challenges/library.js";
 import { catalog } from "../challenges/catalog.js";
 import { publications, type Summary } from "../challenges/community-api.js";
@@ -30,14 +26,12 @@ import "./profile.css";
 const root = document.querySelector<HTMLElement>("#app")!;
 await startLibrary();
 let items: SavedExercise[] = [],
-  recent: SavedExercise | undefined,
-  attempts: Activity[] = [];
+  recent: SavedExercise | undefined;
 let storageError = false;
 try {
   const library = loadLibrary(catalog);
   items = library.items;
   recent = library.resume;
-  attempts = await activityLog();
 } catch {
   storageError = true;
 }
@@ -119,33 +113,57 @@ function historyRow(a: EventRow) {
   return row;
 }
 
-function history() {
-  const area = root.querySelector(".events")!;
-  const rows = timeline(attempts, items, community).filter(
-    (a) => !filter || a.group === filter,
-  );
-  area.replaceChildren(...rows.slice(0, limit).map(historyRow));
-  if (!rows.length)
-    area.append(
-      el(
-        "p",
-        t(
-          "Check a challenge or try a Practice problem to see your attempts here.",
-          "Vérifie un défi ou fais un exercice d’entraînement pour voir tes essais ici.",
+let historyVersion = 0;
+async function history() {
+  const area = root.querySelector<HTMLElement>(".events")!;
+  const version = ++historyVersion;
+  area.setAttribute("aria-busy", "true");
+  if (!area.hasChildNodes())
+    area.textContent = t("Loading history…", "Chargement de l’historique…");
+  try {
+    const attempts =
+      filter === "practice" ? [] : await activityLog(limit + 1, filter);
+    if (version !== historyVersion || !area.isConnected) return;
+    const moreFocused = area.contains(document.activeElement);
+    const rows = timeline(attempts, items, community).filter(
+      (a) => !filter || a.group === filter,
+    );
+    area.replaceChildren(...rows.slice(0, limit).map(historyRow));
+    if (!rows.length)
+      area.append(
+        el(
+          "p",
+          t(
+            "Check a challenge or try a Practice problem to see your attempts here.",
+            "Vérifie un défi ou fais un exercice d’entraînement pour voir tes essais ici.",
+          ),
         ),
-      ),
-    );
-  if (rows.length > limit)
-    area.append(
-      action(
-        t("Show more", "Afficher la suite"),
-        () => {
-          limit += 10;
-          history();
-        },
-        "more",
-      ),
-    );
+      );
+    if (rows.length > limit)
+      area.append(
+        action(
+          t("Show more", "Afficher la suite"),
+          () => {
+            limit += 10;
+            history();
+          },
+          "more",
+        ),
+      );
+    if (moreFocused) {
+      const target = area.querySelector<HTMLElement>(".more") ?? area;
+      target.tabIndex = 0;
+      target.focus({ preventScroll: true });
+    }
+  } catch {
+    if (version === historyVersion)
+      area.replaceChildren(
+        el("p", t("History unavailable.", "Historique indisponible.")),
+        action(t("Retry", "Réessayer"), () => void history(), "more"),
+      );
+  } finally {
+    if (version === historyVersion) area.removeAttribute("aria-busy");
+  }
 }
 function progress() {
   const grid = root.querySelector(".stats")!;

@@ -7,14 +7,14 @@
     <link rel="icon" href="./src/brand.svg" type="image/svg+xml" />
     <title>Learn · Algorithme</title>
   </head>
-  <body>
+  <body data-launch>
+    <!--launch-->
     <header class="top"></header>
-    <main id="app" class="basics"></main>
+    <main id="app" aria-busy="true" class="basics"></main>
     <dialog id="guide" aria-labelledby="guide-title"></dialog>
     <script type="module">
-      import { boot } from "/src/account/client.ts";
-      if ((await boot()) !== false)
-        await import("/src/features/learn/basics/main.ts");
+      import { start } from "/src/startup.ts";
+      await start(() => import("/src/features/learn/basics/main.ts"));
     </script>
   </body>
 </html>
