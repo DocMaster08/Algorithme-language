@@ -1,3 +1,4 @@
+import { notices } from "./heap-model.js";
 import { instructionLine } from "./timeline.js";
 import { callStep, scopeOf, signature } from "./call-model.js";
 import type { Transfer, Operation, Explanation } from "@algo/core";
@@ -113,6 +114,17 @@ function diagram(a: Operation): [string, string] {
 }
 
 export function explain(point: DebugPoint, previous?: DebugPoint) {
+  const scene = explainStep(point, previous);
+  const warnings = point.heap ? notices(point.heap) : [];
+  if (!warnings.length) return scene;
+  return {
+    ...scene,
+    body:
+      warnings.map((w) => `<p class="xh-warning">⚠ ${text(w)}</p>`).join("") +
+      scene.body,
+  };
+}
+function explainStep(point: DebugPoint, previous?: DebugPoint) {
   const { entering, returning, leaving, receiver, returned } = callStep(
     point,
     previous,
@@ -184,6 +196,15 @@ export function explain(point: DebugPoint, previous?: DebugPoint) {
 }
 
 function operationScene(point: DebugPoint) {
+  const change = point.heap?.event;
+  if (change) {
+    const alloc = change.kind === "allocate";
+    const addr = "@" + change.id;
+    return {
+      title: alloc ? t("Allocation", "Allocation") : t("Release", "Libération"),
+      body: `<div class="xv-flow">${box(alloc ? t("Pointer", "Pointeur") : change.target, alloc ? change.target : addr)}${arrow}${box(alloc ? t("New address", "Nouvelle adresse") : change.target, alloc ? addr : "Nil", true)}</div><p class="xv-note">${alloc ? t("The pointer now holds the address of a new cell.", "Le pointeur contient maintenant l’adresse d’une nouvelle cellule.") : t("Other aliases to this address can no longer be followed.", "Les autres pointeurs vers cette adresse ne sont plus utilisables.")}</p>`,
+    };
+  }
   const e = point.explanation;
   if (!e) {
     if (point.executedLine)

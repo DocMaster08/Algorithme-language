@@ -1,3 +1,12 @@
+import { solutions } from "../src/features/learn/basics/reader/followups.js";
+import { facPrograms } from "../src/features/learn/basics/fac/programs.js";
+import {
+  notices,
+  views,
+  followChain,
+  operation,
+} from "../src/features/playground/heap-model.js";
+import { heapExamples } from "../src/features/playground/heap-examples.js";
 import { it, expect, vi } from "vitest";
 import {
   compile,
@@ -1417,4 +1426,329 @@ Fin`,
     expect(body).toContain("&lt;demo&gt;");
     expect(body).not.toContain("<demo>");
   }
+});
+
+it("records one allocated cell for two aliases and snapshots both sides of release", async () => {
+  const req = {
+    source: `Algorithme Partage
+Var p,q : ^Entier
+Début
+ Allouer(p)
+ p^ ← 7
+ q ← p
+ q^ ← 9
+ Libérer(q)
+Fin`,
+    input: "",
+    trace: true,
+  };
+  const { history: h, last } = await record(req);
+  expect(last).toMatchObject({ kind: "done" });
+  expect(last).toEqual((await record(req, false)).last);
+  expect(h.moments[0]!.heap?.roots.map((r) => r.to)).toEqual([null, null]);
+  expect(h.moments[1]!.heap?.event).toEqual({
+    kind: "allocate",
+    target: "p",
+    id: 1,
+  });
+  const alias = h.moments[3]!.heap!;
+  expect(alias.roots.map((r) => r.to)).toEqual([1, 1]);
+  expect(alias.nodes).toMatchObject([{ id: 1, data: [{ value: "7" }] }]);
+  expect(h.moments[4]!.heap!.nodes[0]!.data[0]!.value).toBe("9");
+  expect(h.current!.heap).toMatchObject({
+    live: 0,
+    event: { kind: "release", target: "q", id: 1 },
+    nodes: [],
+    roots: [
+      { name: "p", to: 1, released: true },
+      { name: "q", to: null },
+    ],
+  });
+  expect(h.displayLine).toBe(8);
+  expect(JSON.parse(JSON.stringify(h.current!.heap))).toEqual(h.current!.heap);
+});
+
+it.each([false, true])(
+  "follows insertion, bypass and release with editor coordinates (school %s)",
+  async (school) => {
+    const demo = heapExamples.links;
+    const { source, rows } = splitDeclarations(demo.source);
+    const req = school ? { source, declarations: rows, input: "" } : demo;
+    const { history: h, last, output } = await record(req);
+    expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+    expect(output).toBe("25\n");
+    const path = (i: number) => {
+      const heap = h.moments[i]!.heap!;
+      const first = views(heap)[0]!;
+      if (first.kind === "memory") throw Error("Expected a list");
+      return followChain(heap, first.root, first.field);
+    };
+    expect(path(0).nodes).toHaveLength(0);
+    expect(path(7).nodes.map((n) => n.id)).toEqual([1, 2]);
+    expect(path(8).nodes.map((n) => n.data[0]!.value)).toEqual([
+      "12",
+      "25",
+      "37",
+    ]);
+    expect(path(10).nodes.map((n) => n.id)).toEqual([1, 2]);
+    expect(path(8).end).toBe("nil");
+    expect(h.current!.heap?.live).toBe(0);
+  },
+);
+it("stops at a cycle even with a custom field name and a long path", async () => {
+  const req = {
+    source: `Algorithme Cercle
+Type Maillon = Enregistrement
+ x:Entier
+ lien:^Maillon
+Fin Enregistrement
+Var debutListe,temp: ^Maillon
+ i: Entier
+Début
+ Pour i De 1 à 12 Faire
+  Allouer(temp)
+  temp^.x ← i
+  temp^.lien ← debutListe
+  debutListe ← temp
+ FinPour
+ temp ← debutListe
+ TantQue temp^.lien # Nil Faire
+   temp ← temp^.lien
+ FinTQ
+ temp^.lien ← debutListe
+Fin`,
+    input: "",
+  };
+  const { history: h, last } = await record(req);
+  expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+  const heap = h.current!.heap!;
+  const chain = followChain(heap, heap.roots[0]!, "lien");
+  expect(chain.nodes).toHaveLength(12);
+  expect(chain.end).toBe("cycle");
+  expect(chain.target).toBe(12);
+  expect(heap.nodes).toHaveLength(12);
+});
+
+function moves(h: Timeline) {
+  return h.moments.flatMap((point, i) => {
+    const heap = point.heap;
+    if (!heap) return [];
+    const view = views(heap)[0]!;
+    if (view.kind === "memory") return [];
+    const op = operation(
+      view,
+      followChain(heap, view.root, view.field),
+      h.moments[i - 1]?.heap,
+    );
+    return op ? [[op.kind, op.node.id, op.node.data[0]!.value]] : [];
+  });
+}
+it.each([true, false])(
+  "detects pushes and pops through a Var alias in either edition (school %s)",
+  async (school) => {
+    const demo = heapExamples.stack;
+    const { source, rows } = splitDeclarations(demo.source);
+    const req = school ? { source, declarations: rows, input: "" } : demo;
+    const { history: h, last, output } = await record(req);
+    expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+    expect(moves(h)).toEqual([
+      ["push", 1, "4"],
+      ["push", 2, "7"],
+      ["pop", 2, "7"],
+      ["pop", 1, "4"],
+    ]);
+    expect(output).toBe("7\n4\n");
+    expect(h.current?.heap?.live).toBe(0);
+  },
+);
+it("recognizes the Faculté stack lesson with repeated values", async () => {
+  const { history: h, last } = await record({
+    source: facPrograms.facLifo,
+    input: "2\n8\n8",
+  });
+  expect(last).toMatchObject({ kind: "done" });
+  expect(moves(h)).toEqual([
+    ["push", 1, "8"],
+    ["push", 2, "8"],
+    ["pop", 2, "8"],
+    ["pop", 1, "8"],
+  ]);
+});
+
+it.each([false, true])(
+  "enqueues on link, dequeues at head and clears the final tail (school %s)",
+  async (school) => {
+    const demo = heapExamples.queue;
+    const { source, rows } = splitDeclarations(demo.source);
+    const req = school ? { source, declarations: rows, input: "" } : demo;
+    const { history: h, last, output } = await record(req);
+    expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+    expect(moves(h)).toEqual([
+      ["enqueue", 1, "4"],
+      ["enqueue", 2, "7"],
+      ["dequeue", 1, "4"],
+      ["dequeue", 2, "7"],
+    ]);
+    expect(output).toBe("4\n7\n");
+    expect(h.current!.heap?.roots.map((r) => r.to)).toEqual([null, null, null]);
+    expect(h.current!.heap?.live).toBe(0);
+  },
+);
+it("follows the actual printer exercise with its front and rear inside a record", async () => {
+  const { history: h, last } = await record({
+    source: solutions.facPrint,
+    input: "5\n5\n8\n0\n0\n0",
+  });
+  expect(last).toMatchObject({ kind: "done" });
+  expect(moves(h)).toEqual([
+    ["enqueue", 1, "5"],
+    ["enqueue", 2, "8"],
+    ["dequeue", 1, "5"],
+    ["dequeue", 2, "8"],
+  ]);
+});
+
+it.each([true, false])(
+  "reports only the loss of the final alias and keeps rewind clean (school %s)",
+  async (school) => {
+    const demo = heapExamples.lost;
+    const { source, rows } = splitDeclarations(demo.source);
+    const req = {
+      ...(school ? { source, declarations: rows, input: "" } : demo),
+      trace: true,
+    };
+    const { last, history: h, output } = await record(req);
+    expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+    expect(last).toEqual((await record(req, false)).last);
+    expect(output).toBe("12\n");
+    expect(h.current!.heap).toMatchObject({ live: 1, lost: [1], lostCount: 1 });
+    expect(explain(h.current!).body).toContain("@1");
+    h.seek(h.moments.length - 2);
+    expect(notices(h.current!.heap!)).toEqual([]);
+    expect(h.current!.heap?.nodes[0]?.data[0]?.value).toBe("12");
+  },
+);
+it("detects unreachable cycles and releases without confusing stale links with Nil", async () => {
+  const source = heapExamples.links.source.split("    Allouer(milieu)")[0]!;
+  const loop = await record({
+    source: source + "    tete^.Suiv^.Suiv ← tete\n    tete ← Nil\nFin",
+    input: "",
+  });
+  expect(loop.history.current?.heap?.lost).toEqual([1, 2]);
+  const stale = await record({
+    source:
+      source +
+      "    milieu ← tete^.Suiv\n    Libérer(milieu)\n    Écrire(tete^.Suiv^.Valeur)\nFin",
+    input: "",
+  });
+  expect(stale.last.kind).toBe("diagnostic");
+  const graph = stale.history.current!.heap!;
+  expect(graph.nodes[0]!.links).toMatchObject([
+    { name: "Suiv", to: 2, released: true },
+  ]);
+  expect(graph.lost).toBeUndefined();
+  expect(notices(graph)[0]).toContain("@1^.Suiv → @2");
+});
+it("does not report leaked memory for a pointer in transit through a return", async () => {
+  const { history: h, last } = await record({
+    input: "",
+    source: `Algorithme Transit
+Var x:^Entier
+Début
+ x ← Creer()
+ Libérer(x)
+Fin
+Fonction Creer():^Entier
+Var local:^Entier
+Début
+ Allouer(local)
+ Retourner local
+Fin`,
+  });
+  expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+  expect(h.moments.some((p) => p.heap?.lost)).toBe(false);
+  expect(h.current?.heap?.live).toBe(0);
+});
+it("bounds graph size and withholds leak claims on a partial graph", async () => {
+  const { history: h, last } = await record({
+    source: facPrograms.facHead.replace(
+      "  TantQue Tete # Nil Faire",
+      "  Tete ← Tete^.Suiv\n  TantQue Tete # Nil Faire",
+    ),
+    input: "67\n" + "5\n".repeat(67),
+  });
+  expect(last).toMatchObject({ kind: "done" });
+  const truncated = h.moments.find((p) => p.heap?.partial)!;
+  expect(truncated.heap!.nodes.length).toBeLessThanOrEqual(64);
+  expect(truncated.heap?.lost).toBeUndefined();
+  expect(h.current?.heap?.lost).toEqual([67]);
+});
+
+it.each([true, false])(
+  "shows allocation and release diagrams for the shared address demo (school %s)",
+  async (school) => {
+    const demo = heapExamples.alias;
+    const { source, rows } = splitDeclarations(demo.source);
+    const {
+      history: h,
+      last,
+      output,
+    } = await record(school ? { source, declarations: rows, input: "" } : demo);
+    expect(last).toMatchObject({ kind: "done" });
+    expect(output).toBe("9\n");
+    expect(explain(h.moments[1]!).body).toContain("@1");
+    const release = h.moments[6]!;
+    expect(release.heap?.event?.kind).toBe("release");
+    expect(notices(release.heap!)[0]).toContain("p → @1");
+    expect(notices(h.current!.heap!)).toHaveLength(0);
+  },
+);
+
+it("keeps an address reachable through a saved record until the file is replaced", async () => {
+  const {
+    history: h,
+    last,
+    output,
+  } = await record({
+    source: `Algorithme Archive
+Type Fiche = Enregistrement
+ ptr : ^Entier
+Fin Enregistrement
+Var
+ info : Fiche
+ f: Fichier de Fiche
+Début
+ Allouer(info.ptr)
+ info.ptr^ ← 8
+ Ouvrir("archive",f,"wb")
+ Écrire(f,info)
+ Fermer(f)
+ info.ptr ← Nil
+ Ouvrir("archive",f,"rb")
+ Lire(f,info)
+ Écrire(info.ptr^)
+ Fermer(f)
+ info.ptr ← Nil
+ Ouvrir("archive",f,"wb")
+ Fermer(f)
+Fin`,
+    input: "",
+  });
+  expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+  expect(output).toBe("8\n");
+  expect(h.moments[6]!.heap?.lost).toBeUndefined();
+  expect(h.current?.heap?.lost).toEqual([1]);
+});
+it("includes an allocated routine input at its first stop", async () => {
+  const { history: h, last } = await record({
+    source: `Procédure Maj(p: ^Entier)
+Début
+ p^ ← 7
+Fin`,
+    routine: { name: "Maj", args: [{ shape: [], cells: ["2"] }] },
+    input: "",
+  });
+  expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+  expect(h.moments[0]?.heap?.live).toBe(1);
+  expect(h.current?.heap?.nodes[0]?.data[0]?.value).toBe("7");
 });

@@ -1,3 +1,5 @@
+import type { Files } from "./files.js";
+import { HeapTrace, type HeapSnapshot } from "./heap.js";
 import type {
   CallExpression,
   Program,
@@ -54,6 +56,7 @@ export interface DebugFrame {
   readonly cells: readonly MemoryCell[];
 }
 export interface DebugSnapshot {
+  readonly heap?: HeapSnapshot;
   readonly executed?: SourceSpan;
   readonly explanation?: Explanation;
   readonly phase: "before" | "return" | "complete";
@@ -131,8 +134,10 @@ export class DebugRecorder {
     this.stack.at(-1)?.access.record(location, mode, this.relations);
   }
   private readonly stack: Scope[] = [];
-  private readonly addresses = new WeakMap<PointerValue, number>();
-  private address = 0;
+  private readonly heap = new HeapTrace();
+  memory(kind: "allocate" | "release", p: PointerValue, span: SourceSpan) {
+    this.heap.change(kind, p, span, this.source);
+  }
   private sequence = 0;
   private hasRoutines = false;
   private stops: SourceSpan[] | undefined;
@@ -141,6 +146,7 @@ export class DebugRecorder {
     private readonly hook: DebugHook,
     private readonly source: string,
     private readonly school: boolean,
+    private readonly files: Files,
   ) {}
   start(program: Program) {
     this.hasRoutines = program.subprograms.length > 0;
@@ -207,14 +213,15 @@ export class DebugRecorder {
     if (v.kind === "file")
       return v.stream ? v.stream.mode + " · " + v.stream.cursor : "—";
     if (v.kind === "composite") return "{" + v.entries.size + "}";
-    if (!this.addresses.has(v)) this.addresses.set(v, ++this.address);
-    return "@" + this.addresses.get(v);
+    return "@" + this.heap.id(v);
   }
   async capture(
     span: SourceSpan,
     phase: DebugSnapshot["phase"] = "before",
     returned?: Value,
   ) {
+    const walk = this.heap.begin(this.files);
+    let missing = this.stack.length > 16;
     let remaining = 128;
     let remainingFields = 256;
     const scope = this.stack.at(-1);
@@ -255,9 +262,12 @@ export class DebugRecorder {
         member?: string,
       ): Promise<void> => {
         if (remaining <= reserved || depth > 8) {
+          if (!name.startsWith("@")) missing = true;
           truncated = true;
           return;
         }
+        if (type.kind === "pointer" && !name.startsWith("@"))
+          walk.root(frame.id, short(name), v, type.target);
         remaining--;
         const obj = v && typeof v === "object" ? v : undefined;
         const state =
@@ -335,6 +345,7 @@ export class DebugRecorder {
               : undefined,
           )) {
             if (remaining <= reserved) {
+              if (!name.startsWith("@")) missing = true;
               truncated = true;
               break;
             }
@@ -373,6 +384,7 @@ export class DebugRecorder {
         for (const slot of frame.locals.values()) later += demand(slot);
       for (const [key, slot] of frame.locals) {
         if (!remaining) {
+          missing = true;
           truncated = true;
           break;
         }
@@ -416,6 +428,7 @@ export class DebugRecorder {
         try {
           value = await slot.read(span);
         } catch {
+          missing = true;
           // A Var alias can temporarily refer to an index outside a resized value.
           // Looking at the frame must not turn that into a program error.
           remaining--;
@@ -447,9 +460,16 @@ export class DebugRecorder {
       }
     }
     const result = returned === undefined ? undefined : repr(returned);
+    const heap = await walk.finish(
+      span,
+      repr,
+      missing,
+      scope?.kind === "main" || scope?.kind === "global",
+    );
     const executed = this.visual?.instruction;
     const explanation = this.visual?.checkpoint(span);
     await this.hook({
+      ...(heap ? { heap } : {}),
       ...(explanation ? { explanation } : executed ? { executed } : {}),
       phase,
       span: copySpan(span),

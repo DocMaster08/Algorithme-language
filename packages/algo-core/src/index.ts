@@ -1,3 +1,4 @@
+export type { HeapSnapshot, HeapNode, HeapRoot } from "./runtime/heap.js";
 import type { Program } from "./frontend/ast.js";
 import type { Guidance } from "./diagnostics/guidance.js";
 import { LexicalError } from "./diagnostics/lexical-error.js";
