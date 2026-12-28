@@ -1,5 +1,8 @@
 import { readerLayout } from "../../reader/layout.js";
-import { correction } from "./correction.js";
+import { traceButton } from "../../../../playground/launch.js";
+import { predictionDemo } from "../../../trace-example.js";
+import { topicFor } from "../../../connections.js";
+import { correction, correctionRequest, shortEuler } from "./correction.js";
 import { bindTeaching } from "../../reader/playback.js";
 import { local, t } from "../../../journal.js";
 import { chapters } from "../../course.js";
@@ -125,15 +128,48 @@ export function renderWorkbook(
  ${no < 65 && !a.position ? `<a href="${seriesRoute(no + 1)}">${label(no + 1)} →</a>` : ""}</footer>
  </article></div>`;
     layout();
-    const replay = correction(no, c.questions[a.position ? state.variant : 0]);
-    if (replay && (a.position || state.revealed)) {
+    if (a.position || state.revealed) {
+      const shown = c.questions[a.position ? state.variant : 0];
+      const replay = correction(no, shown);
       const form =
         root.querySelector(".book-question") ??
         root.querySelector(".book-end")!;
       const target = form.querySelectorAll(".book-solved");
       const details = target[target.length - 1]!;
-      details.insertAdjacentHTML("beforeend", block(replay));
-      bindTeaching(details as HTMLElement, { ...c, blocks: [replay] }, signal);
+      if (replay) {
+        details.insertAdjacentHTML("beforeend", block(replay));
+        bindTeaching(
+          details as HTMLElement,
+          { ...c, blocks: [replay] },
+          signal,
+        );
+      } else if (shown.practice) {
+        if (no === 61) {
+          const note = document.createElement("p");
+          note.textContent = t(
+            "The exact run exceeds the recording limit. For a shorter illustration, use n = 2 and a tolerance of 0.01.",
+            "La correction dépasse la limite d’enregistrement. Pour une démonstration courte, utilise n = 2 et une tolérance de 0,01.",
+          );
+          details.append(
+            note,
+            traceButton(
+              () => shortEuler(shown),
+              { signal },
+              t("Short Euler trace", "Trace courte d’Euler"),
+            ),
+          );
+        }
+        details.append(
+          traceButton(
+            () => correctionRequest(shown),
+            { signal },
+            t("Trace the solution", "Suivre la correction"),
+          ),
+        );
+      } else {
+        const topic = topicFor(lesson);
+        if (topic) details.append(predictionDemo(topic, signal));
+      }
     }
     if (!a.position)
       bindExercise(

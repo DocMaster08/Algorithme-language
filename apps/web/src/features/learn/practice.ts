@@ -1,3 +1,4 @@
+import { traceButton } from "../playground/launch.js";
 import type { RunResult } from "../../execution/protocol.js";
 import { orderExample } from "./order.js";
 import { indentation } from "../../editor/indent.js";
@@ -61,6 +62,8 @@ export function practice(
     | { kind: "mismatch"; actual: string; index: number }
     | { kind: "pass"; index: number };
   let result: Verdict | undefined;
+  const life = new AbortController();
+  let failed: { source: string; input: string; index: number } | undefined;
   function report(verdict: Verdict) {
     switch (verdict.kind) {
       case "error":
@@ -260,7 +263,30 @@ export function practice(
         (draft.value.slice(0, at).split("\n").length - 6) * 23,
       );
     }
+    let selectedCase = 0;
+    const trace = traceButton(
+      () => ({ source: draft.value, input: item.cases[selectedCase]![0] }),
+      { signal: life.signal },
+    );
+    const repair = traceButton(
+      () => failed && { source: failed.source, input: failed.input },
+      { signal: life.signal, repair: () => draft.value },
+    );
+    check.after(trace, repair);
+    function updateRepair() {
+      repair.hidden = !failed || failed.source === draft.value;
+      if (failed)
+        repair.textContent =
+          t("Compare repair · Case ", "Comparer la correction · Cas ") +
+          (failed.index + 1);
+    }
     function choose(i: number) {
+      selectedCase = i;
+      trace.textContent =
+        (result && result.kind !== "pass" && result.index === i
+          ? t("Trace failed case ", "Suivre l’échec du cas ")
+          : t("Trace case ", "Suivre le cas ")) +
+        (i + 1);
       const [input, expected] = item.cases[i]!;
       get("#in").textContent = input;
       get("#out").textContent = expected;
@@ -310,7 +336,8 @@ export function practice(
     function display() {
       status.classList.toggle("good", result?.kind === "pass");
       status.textContent = result ? report(result) : "";
-      if (result) choose(result.index);
+      choose(result?.index ?? selectedCase);
+      updateRepair();
     }
     display();
     draft.oninput = () => {
@@ -366,7 +393,7 @@ export function practice(
     function busy(value: boolean) {
       draft.readOnly = value;
       for (const button of root.querySelectorAll<HTMLButtonElement>(
-        "#reset,#example,#hint,[data-test]",
+        "#reset,#example,#hint,[data-test],.xray-launch",
       ))
         button.disabled = value;
       check.textContent = value
@@ -430,6 +457,12 @@ export function practice(
           };
           complete();
         }
+        if (result.kind !== "pass")
+          failed = {
+            source: draft.value,
+            input: item.cases[result.index]![0],
+            index: result.index,
+          };
         record(item.id, result.kind === "pass", entry.hints > 0, review);
         display();
         if (window.matchMedia("(max-width:760px)").matches)
@@ -448,7 +481,10 @@ export function practice(
   }
   show();
   return {
-    dispose: () => pending?.abort(),
+    dispose: () => {
+      life.abort();
+      pending?.abort();
+    },
     translate: () => {
       pending?.abort();
       pending = undefined;

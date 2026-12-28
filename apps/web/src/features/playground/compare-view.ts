@@ -1,3 +1,4 @@
+import { listingSource } from "./trace-request.js";
 import { t, journal } from "../learn/journal.js";
 import { describeRunFailure } from "../../editor/text.js";
 import type { RunRequest } from "../../execution/protocol.js";
@@ -132,6 +133,8 @@ function results(
   status.setAttribute("role", "status");
   const grid = el("div", "", "xi-table");
   grid.tabIndex = 0;
+  grid.role = "region";
+  grid.ariaLabel = t("Compared values", "Valeurs comparées");
   const mode = el("select");
   mode.setAttribute("aria-label", t("Compare by", "Comparer par"));
   mode.add(new Option(t("By step", "Par étape"), "step"));
@@ -150,8 +153,15 @@ function results(
     const i = Math.max(0, Math.min(rows.count - 1, index));
     range.value = String(i);
     count.textContent = (rows.count ? i + 1 : 0) + " / " + rows.count;
+    range.setAttribute("aria-valuetext", count.textContent);
+    const focused = document.activeElement;
     prev.disabled = !i;
     next.disabled = i + 1 >= rows.count;
+    if (
+      (focused === prev && prev.disabled) ||
+      (focused === next && next.disabled)
+    )
+      range.focus({ preventScroll: true });
     const l = rows.a[i],
       r = rows.b[i];
     code[0]!.textContent = describe(l, lines[0]!);
@@ -169,7 +179,11 @@ function results(
     const row = (name: string, a?: string, b?: string) => {
       const tr = body.insertRow();
       if (a !== b) tr.className = "xi-change";
-      tr.append(el("th", name), el("td", a ?? "—"), el("td", b ?? "—"));
+      const label = el("th", name);
+      label.scope = "row";
+      if (a !== b)
+        label.append(el("span", t(" (different)", " (différent)"), "xr-sr"));
+      tr.append(label, el("td", a ?? "—"), el("td", b ?? "—"));
     };
     if (l?.point.result !== undefined || r?.point.result !== undefined)
       row(t("Return", "Retour"), l?.point.result, r?.point.result);
@@ -189,12 +203,16 @@ function results(
       (v) => v?.point.truncated || v?.point.heap?.partial,
     );
     status.textContent =
+      t("Pair ", "Paire ") +
+      count.textContent +
+      " · " +
       (rows.first >= 0
         ? t("First difference at ", "Premier écart au rang ") + (rows.first + 1)
         : t(
             "No difference in the recorded pairs",
             "Aucun écart dans les paires enregistrées",
-          )) + (partial ? t(" · Partial view", " · Vue partielle") : "");
+          )) +
+      (partial ? t(" · Partial view", " · Vue partielle") : "");
   }
   function align() {
     const byLine = mode.value === "line";
@@ -274,6 +292,12 @@ export function mountComparison(
             " Les deux utilisent les mêmes tableaux de déclaration.",
           )
         : "") +
+      (request.driver
+        ? t(
+            " The provided caller stays fixed.",
+            " Le programme appelant fourni reste identique.",
+          )
+        : "") +
       (request.routine
         ? t(
             " Routine arguments stay fixed.",
@@ -334,7 +358,12 @@ export function mountComparison(
     cancel.hidden = true;
     edit.hidden = false;
     area.className = "xi-area xi-results";
-    results(area, trials, [request.source, other.source], start);
+    results(
+      area,
+      trials,
+      [listingSource(request), listingSource(other)],
+      start,
+    );
     edit.focus();
   }
   dialog.onclose = () => {
@@ -343,6 +372,13 @@ export function mountComparison(
     area.replaceChildren();
   };
   return {
+    compareRepair(source: string) {
+      start = 0;
+      variant.value = source;
+      editor();
+      dialog.showModal();
+      void runBoth();
+    },
     open(index: number, line: number) {
       start = index;
       editor();

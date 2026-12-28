@@ -1,3 +1,4 @@
+import { programRequest } from "../../../trace-example.js";
 import { snippet } from "../../reader/check.js";
 import type { Question, Replay } from "../../reader/model.js";
 
@@ -19,5 +20,28 @@ export function correction(no: number, q: Question): Replay | undefined {
       "Follow the correction with input " + input.join(" · "),
       "Suivre la correction pour l’entrée " + input.join(" · "),
     ],
+  };
+}
+
+export function correctionRequest(q: Question) {
+  if (!q.practice) return;
+  return programRequest(
+    snippet(q, q.answer[0]!).source,
+    q.practice.tests[0]![0],
+    true,
+  );
+}
+
+// Exercise 61's fixed thresholds require thousands of iterations even for n=2.
+// Keep the original available separately. Never use this illustration in grading.
+export function shortEuler(q: Question) {
+  const full = correctionRequest(q)!;
+  return {
+    ...full,
+    input: "2",
+    source: full.source.replace(
+      /Abs\(v-p\)<=0\.00000(?:01|10)/,
+      "Abs(v-p)<=0.01",
+    ),
   };
 }

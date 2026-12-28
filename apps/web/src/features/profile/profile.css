@@ -362,3 +362,46 @@
     gap: 6px;
   }
 }
+
+#xray-revision {
+  margin-block: 18px;
+  scroll-margin-top: 6rem;
+}
+#xray-revision h2,
+#xray-revision h3 {
+  margin: 0;
+}
+#xray-revision h3 {
+  font-size: 1.04rem;
+}
+#xray-revision small {
+  display: block;
+  color: #465e5f;
+  font-size: 0.82rem;
+  margin-top: 12px;
+}
+.revision-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 0;
+  border-top: 1px solid #cde0da;
+}
+.revision-row p {
+  margin: 4px 0;
+}
+.revision-links {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.revision-links a {
+  color: #09564e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 650;
+  font-size: 0.91rem;
+}

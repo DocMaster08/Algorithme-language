@@ -541,3 +541,35 @@ dialog.xray {
     forced-color-adjust: none;
   }
 }
+
+.xr-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.xray .xr-row button {
+  min-height: 24px;
+}
+.xray .xp-primary:focus-visible,
+.xray .xp-toggle[aria-pressed="true"]:focus-visible,
+.xi-dialog .xi-primary:focus-visible {
+  outline: 3px solid #ffdc87;
+  outline-offset: -4px;
+}
+@media (forced-colors: active) {
+  .xray .xr-row button[aria-pressed="true"]::before {
+    border: 2px solid ButtonText;
+  }
+  .xray button[aria-pressed="true"],
+  .xi-change th {
+    text-decoration: underline;
+  }
+  .xray :focus-visible,
+  .xi-dialog :focus-visible {
+    outline-color: Highlight !important;
+  }
+}

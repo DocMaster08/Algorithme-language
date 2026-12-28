@@ -194,3 +194,33 @@
   background: #074c45;
   color: white;
 }
+
+.xp-peek {
+  display: none;
+}
+@media (max-width: 710px) {
+  .xp-peek {
+    display: block;
+  }
+  .xp-peek summary {
+    cursor: pointer;
+    min-height: 28px;
+    padding: 4px;
+    color: #09564e;
+    font-weight: 650;
+  }
+  .xp-peek dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 4px 12px;
+    font: 0.86rem/1.5 var(--mono);
+    margin: 0;
+    padding: 8px;
+    background: #fff;
+    border-radius: 6px;
+  }
+  .xp-peek dd {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+}

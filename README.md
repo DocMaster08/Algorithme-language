@@ -42,6 +42,8 @@ Choose **Visualize** to step through your own program or routine in [Algo X-Ray]
 
 Try **Predict** with **X-Ray · Did they swap?** to trace a wrong answer back to the assignment that lost a value. Open **What if?** with **X-Ray · Stalled search** to test a repair in a copy and compare the two runs by step or loop visit.
 
+Trace a lesson example, a Bac correction, a Practice repair or a failed Challenge case in place. **Profile → X-Ray revision** recommends short predictions and related lessons for recurring errors. [See the workflows and keyboard controls](docs/xray.md#trace-your-work-across-the-app).
+
 After a failed run, **Go to error** selects the reported location in the editor. **Tab** inserts four spaces, **Shift+Tab** removes indentation, and **Esc** followed by **Tab** moves focus out of the editor.
 
 ### Learning and practice

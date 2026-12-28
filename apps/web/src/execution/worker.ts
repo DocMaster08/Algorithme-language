@@ -99,7 +99,7 @@ worker.onmessage = async ({
     }
     const edition = school ? "school" : "university";
     const source = school?.source ?? data.source;
-    if (data.exercise) {
+    if (data.exercise && !data.debug) {
       const { evaluate } = await import("@algo/challenge-engine");
       const result = await evaluate(
         source,
@@ -117,8 +117,19 @@ worker.onmessage = async ({
       return post({ kind: "done", actual, summary });
     }
     const observer = data.trace ? new Evidence() : undefined;
-    const line = (span: SourceSpan) =>
-      (school?.mapSpan(span).span ?? span).start.line;
+    // A supplied caller is appended after assembling V1 declarations. Shift
+    // its lines back by exactly the number of inserted declaration lines.
+    const added = source.split("\n").length - data.source.split("\n").length;
+    const mapSpan = (span: SourceSpan) => {
+      if (!school) return span;
+      if (data.driver && span.start.offset > source.length)
+        return {
+          start: { ...span.start, line: span.start.line - added },
+          end: { ...span.end, line: span.end.line - added },
+        };
+      return school.mapSpan(span).span;
+    };
+    const line = (span: SourceSpan) => mapSpan(span).start.line;
     const checkpoint: DebugHook = async ({
       span,
       stops,
@@ -128,9 +139,7 @@ worker.onmessage = async ({
       flush();
       const frames = school
         ? snapshot.frames.map((frame) =>
-            frame.site
-              ? { ...frame, site: school.mapSpan(frame.site).span }
-              : frame,
+            frame.site ? { ...frame, site: mapSpan(frame.site) } : frame,
           )
         : snapshot.frames;
       post({
@@ -176,12 +185,26 @@ worker.onmessage = async ({
           flush();
       },
     };
-    if (data.routine) {
-      const library = compileRoutines(source, edition);
+    let call = data.routine;
+    if (data.debug && data.exercise?.contract) {
+      const { test, contract } = data.exercise;
+      const { explicit } = await import("@algo/challenge-engine");
+      call =
+        test.input === data.input && test.invocation
+          ? test.invocation
+          : explicit({ ...test, input: data.input }, contract).invocation!;
+      inputLines.shift();
+    }
+    if (call) {
+      const library = compileRoutines(
+        source,
+        edition,
+        data.exercise?.libraries,
+      );
       if (!library.ok) return report(library.diagnostic);
-      if (data.routine === "inspect")
+      if (call === "inspect")
         return post({ kind: "done", signatures: library.value.signatures });
-      const result = await library.value.invoke(data.routine, io);
+      const result = await library.value.invoke(call, io);
       flush();
       if (!result.ok) return report(result.diagnostic);
       return post({
@@ -197,7 +220,11 @@ worker.onmessage = async ({
       report(prepared.diagnostic);
       return;
     }
-    const compilation = compile(prepared.source, edition);
+    const compilation = compile(
+      prepared.source,
+      edition,
+      data.exercise?.libraries,
+    );
     if (!compilation.ok) {
       report(compilation.diagnostic);
       return;

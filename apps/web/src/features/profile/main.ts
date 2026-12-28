@@ -1,3 +1,7 @@
+import { traceButton } from "../playground/launch.js";
+import { drillFor } from "./drills.js";
+import { recommendations, revisionHistory } from "../playground/revision.js";
+import { lessonURL, activityURL, version } from "../learn/connections.js";
 import { mountNavigation } from "../learn/navigation.js";
 import { t, local, journal, dueItems } from "../learn/journal.js";
 import { user, configured } from "../../account/client.js";
@@ -280,10 +284,100 @@ function publicationsPanel() {
 }
 const account = () =>
   document.querySelector<HTMLButtonElement>(".account-button")?.click();
+function revisionPanel(focus = false) {
+  const section = root.querySelector<HTMLElement>("#xray-revision")!;
+  const records = revisionHistory();
+  const plans = recommendations(records);
+  const title = el("h2", t("X-Ray revision", "Révision X-Ray"));
+  title.tabIndex = -1;
+  section.replaceChildren(title);
+  const intro = el(
+    "p",
+    plans.length
+      ? t(
+          "Start with the most frequent errors. Two correct first tries in a row clear a topic.",
+          "Commence par les erreurs fréquentes. Deux bonnes réponses consécutives au premier essai retirent une notion de la liste.",
+        )
+      : records.length
+        ? t(
+            "No recurring difficulty right now. Keep predicting as you practise.",
+            "Aucune difficulté récurrente pour le moment. Continue à prédire en t’entraînant.",
+          )
+        : t(
+            "Try a prediction in X-Ray. A topic appears here after two mistakes.",
+            "Essaie une prédiction dans X-Ray. Une notion apparaît ici après deux erreurs.",
+          ),
+  );
+  section.append(intro);
+  if (!plans.length)
+    section.append(
+      link(t("Open Playground", "Ouvrir le bac à sable"), "./", "more"),
+    );
+  for (const { skill, misses, total, school, improving } of plans) {
+    const { topic, request, line, title, hint } = drillFor(skill, school);
+    const row = el("article", "", "revision-row");
+    const info = el("div", "");
+    const name = local(title);
+    info.append(
+      el("h3", name),
+      el(
+        "p",
+        t("Recent errors", "Erreurs récentes") +
+          " · " +
+          misses +
+          " / " +
+          total +
+          (improving
+            ? t(
+                " · One more correct prediction to go",
+                " · Encore une bonne prédiction",
+              )
+            : ""),
+      ),
+      el("p", local(hint)),
+    );
+    const actions = el("div", "", "revision-links");
+    const drill = traceButton(
+      () => request,
+      {
+        startLine: line,
+        onClose: () => {
+          if (section.isConnected) revisionPanel(true);
+        },
+      },
+      t("Try a prediction", "Faire une prédiction"),
+    );
+    drill.ariaLabel = drill.textContent + " · " + name;
+    const learn = link(
+      t("Review lesson", "Revoir la leçon") + " · " + version(topic),
+      lessonURL(topic),
+    );
+    const practise = link(
+      t("Practice", "S’entraîner"),
+      activityURL(topic, "practice", topic.practice),
+    );
+    for (const a of [learn, practise])
+      a.ariaLabel = a.textContent + " · " + name;
+    actions.append(drill, learn, practise);
+    row.append(info, actions);
+    section.append(row);
+  }
+  section.append(
+    el(
+      "small",
+      t(
+        "On this device · Up to 80 first attempts and array bounds errors over 30 days. No code or answers are saved here.",
+        "Sur cet appareil · Jusqu’à 80 premiers essais et erreurs d’indice sur 30 jours. Aucun code ni réponse n’est conservé ici.",
+      ),
+    ),
+  );
+  if (focus) title.focus();
+}
 function render() {
   document.title = t("My profile", "Mon profil") + " · Algorithme";
   root.innerHTML = `<header class="profile-head"><div class="portrait"></div><div><h1>${t("My profile", "Mon profil")}</h1><p></p></div></header>
  <section class="stats"></section>
+ <section id="xray-revision" class="student-box"></section>
  <div class="profile-sections"><section class="student-box"><header><h2>${t("Exercise history", "Historique des exercices")}</h2>
  <select aria-label="${t("History filter", "Filtrer l’historique")}"><option value="">${t("All activity", "Toute l’activité")}</option><option value="practice">${t("Practice", "Entraînement")}</option><option value="catalog">${t("Challenges", "Défis")}</option><option value="private">${t("My exercises", "Mes exercices")}</option></select></header><div class="events"></div></section>
  <aside><section class="student-box my-library"></section><section class="student-box my-requests"></section></aside></div>`;
@@ -342,6 +436,7 @@ function render() {
     link(t("+ Paste exercise", "+ Coller un exercice"), url("/paste"), "more"),
   );
   progress();
+  revisionPanel();
   history();
   publicationsPanel();
 }

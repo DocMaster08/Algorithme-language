@@ -1,3 +1,4 @@
+import { traceButton } from "../../playground/launch.js";
 import { diagram } from "./diagrams.js";
 import { journal, t } from "../journal.js";
 import { describeRunFailure } from "../../../editor/text.js";
@@ -384,8 +385,7 @@ export function mountExample(
         count() <= minRows;
     }
   }
-  async function execute() {
-    cancel();
+  function readExample() {
     if (!form.checkValidity() || values.some((v) => !v.trim())) {
       error.textContent = t(
         "Complete all fields within the indicated limits.",
@@ -437,13 +437,19 @@ export function mountExample(
       }
       trace.textContent = chain.join(" → ");
     }
+    return lessonRequest(id, lines.join("\n"));
+  }
+  form
+    .querySelector("[data-restore]")!
+    .before(traceButton(readExample, { signal }));
+  async function execute() {
+    cancel();
+    const request = readExample();
+    if (!request) return;
     const current = (run = new AbortController());
     output.textContent = t("Running…", "Exécution…");
     try {
-      const trial = await runCase(
-        lessonRequest(id, lines.join("\n")),
-        current.signal,
-      );
+      const trial = await runCase(request, current.signal);
       if (!trial || current.signal.aborted) return;
       output.textContent =
         trial.result.kind === "done"

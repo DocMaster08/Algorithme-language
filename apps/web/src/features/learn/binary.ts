@@ -1,4 +1,5 @@
 import template from "./binary.html?raw";
+import { traceButton } from "../playground/launch.js";
 import { journal, record } from "./journal.js";
 import { describeRunFailure } from "../../editor/text.js";
 import type { RunResult } from "../../execution/protocol.js";
@@ -24,6 +25,15 @@ export function binary(
   let pending: AbortController | undefined;
   const t = (en: string, fr: string) => (state.language === "fr" ? fr : en);
   const action = node<HTMLButtonElement>("action");
+  const life = new AbortController();
+  const inspect = traceButton(
+    () => ({
+      source: searchProgram(state.line, state.second, true),
+      input: "",
+    }),
+    { signal: life.signal },
+  );
+  action.after(inspect);
   const input = node<HTMLInputElement>("line");
   const choices = ["first", "second", "both"] as const;
   const radios = choices.map((choice) => {
@@ -213,6 +223,9 @@ export function binary(
     node("full-code").textContent = searchProgram(state.line, state.second);
     node("readonly-line").textContent = state.line;
     node("readonly-line").hidden = edit;
+    inspect.hidden = predict;
+    inspect.disabled = !!pending;
+    inspect.textContent = t("Trace the search", "Suivre la recherche");
     input.hidden = !edit;
     input.readOnly = !!pending;
     input.ariaLabel = t(
@@ -387,6 +400,7 @@ export function binary(
   if (state.stage === "repeat" || state.replayed) void replay(true);
   return {
     dispose: () => {
+      life.abort();
       pending?.abort();
       pending = undefined;
     },

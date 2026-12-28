@@ -1,3 +1,4 @@
+import { recommendations, revisionHistory } from "./revision.js";
 import { reasoningExamples } from "./reason-examples.js";
 import "../../editor/styles.css";
 import linkedList from "../../../../../examples/linked-list.algo?raw";
@@ -158,15 +159,30 @@ const workspace = mountWorkspace(
 
 const lab = createLab(workspace, (i) => tables?.mark(i));
 const debugButton = document.querySelector<HTMLButtonElement>("#visualize")!;
-debugButton.onclick = () => {
+function reviewLink() {
+  const plans = recommendations(revisionHistory());
+  document.querySelector(".xray-review-link")?.remove();
+  if (!plans.length) return;
+  const a = document.createElement("a");
+  a.className = "xray-review-link";
+  a.href = "./profile.html#xray-revision";
+  a.textContent =
+    t("X-Ray revision", "Révision X-Ray") + " (" + plans.length + ")";
+  document.querySelector("#edition-note")!.after(a);
+}
+debugButton.onclick = () => debugDraft(false);
+function debugDraft(predict: boolean) {
   if (document.querySelector("dialog[open]")) return;
   const draft = workspace.getDraft();
   const request = routines ? lab.prepare(draft, debugButton) : draft;
   if (!request) return;
   workspace.stop();
   tables?.mark();
-  visualize(request, (row) => tables?.mark(row));
-};
+  visualize(request, (row) => tables?.mark(row), {
+    predict,
+    onClose: reviewLink,
+  });
+}
 function load(
   program: { filename: string; source: string; input: string; target?: string },
   restore?: View,
@@ -359,6 +375,7 @@ function rememberDraft() {
 
 function translate() {
   labelVisualizer(debugButton);
+  reviewLink();
   const fr = journal.language === "fr";
   document.querySelector("h1")!.textContent = t("Playground", "Bac à sable");
   document.title = t("Playground", "Bac à sable") + " · Algorithme";
@@ -375,6 +392,13 @@ function translate() {
     }
     panel.innerHTML = `<div class="experiment-links"><a href="${lessonURL(topic)}">← ${t("Back to lesson", "Retour à la leçon")}</a><a href="./">${t("My Playground", "Mon bac à sable")} →</a></div>
  <div class="experiment-note"><strong>${t("Experiment", "Expérience")} · ${local(sample.title)}</strong><p>${local(sample.task)}</p></div>`;
+    const predict = document.createElement("button");
+    predict.type = "button";
+    predict.className = "xray-launch";
+    predict.textContent = t("Predict my code", "Prédire mon code");
+    predict.setAttribute("aria-haspopup", "dialog");
+    predict.onclick = () => debugDraft(true);
+    panel.querySelector(".experiment-note")!.append(predict);
     document.title = local(sample.title) + " · " + document.title;
   }
   const labels = fr
