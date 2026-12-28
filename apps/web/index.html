@@ -23,6 +23,14 @@
           </button>
           <button
             type="button"
+            class="button button-open"
+            id="save-file"
+            aria-keyshortcuts="Control+s Meta+s"
+          >
+            Save .algo
+          </button>
+          <button
+            type="button"
             class="button xr-open"
             id="visualize"
             aria-haspopup="dialog"
@@ -79,6 +87,10 @@
             <option value="array">Dynamic array</option>
           </select>
         </div>
+      </div>
+      <div class="draft-tools">
+        <span id="file-note"></span
+        ><button type="button" id="restore-file" hidden></button>
       </div>
       <div id="declarations" hidden></div>
       <dialog id="guide" aria-labelledby="guide-title"></dialog>

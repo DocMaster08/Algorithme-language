@@ -12,6 +12,8 @@ import {
 import type { Driver } from "../../../grading/routines.js";
 import "../../../grading/styles.css";
 import type { Text } from "../course.js";
+import { download } from "../../../account/saves.js";
+import { assembleDeclarations } from "@algo/core";
 import { mountWorkspace } from "../../../editor/workspace.js";
 import editorStyles from "../../../editor/styles.css?inline";
 import { describeRunFailure } from "../../../editor/text.js";
@@ -98,6 +100,7 @@ export function editorMarkup(
 ) {
   return ` <section class="method-check"><h2>${t("Method requirements", "Méthode attendue")}</h2><ul></ul></section>
  <div class="project-actions"><strong>${routines ? t("Your routines", "Tes modules") : t("Your program", "Ton programme")} · ${fac ? "V2 Faculté" : "V1 Lycée"}</strong>
+ <button class="plain" id="export-project">${t("Save .algo", "Enregistrer .algo")}</button>
  <button class="plain" id="run-project"><span data-run-label>${t("Run", "Exécuter")}</span></button>
  <button class="primary" id="check-project">${t("Check all cases", "Vérifier tous les cas")}</button></div>
  ${fac ? "" : '<div class="project-tables"></div>'}
@@ -305,6 +308,21 @@ export function mountExercise(
     },
   });
   workspace.load({ ...draft, filename: id + ".algo" });
+  get<HTMLButtonElement>("#export-project").onclick = () => {
+    const assembled = fac
+      ? undefined
+      : assembleDeclarations(
+          draft.source,
+          draft.declarations,
+          !!driver || !!challenge?.contract,
+        );
+    if (assembled?.issue) {
+      tables?.mark(assembled.issue.row);
+      workspace.showError(assembled.issue.message);
+      return;
+    }
+    download(id + ".algo", assembled?.source ?? draft.source, "text/plain");
+  };
   if (challenge?.contract) {
     container.querySelector("#input-help")!.textContent = t(
       "Enter a call on line 1. Add one line per Lire below.",

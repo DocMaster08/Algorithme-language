@@ -135,3 +135,28 @@
     padding: 0 6px;
   }
 }
+
+.draft-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: -6px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.draft-tools button {
+  padding: 3px 0;
+  background: transparent;
+  border: 0;
+  color: var(--teal);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 1050px) {
+  .playground .intro {
+    align-items: start;
+    flex-direction: column;
+  }
+}

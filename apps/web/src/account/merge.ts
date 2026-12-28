@@ -1,5 +1,5 @@
 import { upgradeOutputLesson } from "../features/learn/basics/reader-version.js";
-import { newId } from "../features/challenges/storage.js";
+import { newId } from "./id.js";
 
 // Sync only learning data. Never copy credentials, device preferences,
 // unfinished generations or unrelated keys from the origin.
@@ -139,6 +139,7 @@ function learnAttempt(base: Item, l: Item, r: Item, keep: KeepCopy) {
       !equal(previous.values, old.values)
     )
       keep(useRight ? "local" : "remote");
+    result.original = current.original;
     result.position = current.position;
     result.study = current.study;
   } else if (l.study || r.study) {
@@ -151,6 +152,46 @@ function learnAttempt(base: Item, l: Item, r: Item, keep: KeepCopy) {
   }
   if (tested) result.study = { ...object(result.study), tested: true };
   return result;
+}
+
+// A Playground has two independent editors and two undo slots. Each
+// draft travels with its own input, declaration tables and routine samples.
+function playground(
+  base: string | undefined,
+  left: string,
+  right: string,
+  conflict: KeepCopy,
+) {
+  const old = JSON.parse(base ?? "{}"),
+    local = JSON.parse(left),
+    remote = JSON.parse(right);
+  if (!Array.isArray(local.drafts) || !Array.isArray(remote.drafts)) {
+    conflict();
+    return left;
+  }
+  for (const field of ["drafts", "previous"]) {
+    const before = new Map<boolean, Item>(old[field]);
+    const result = new Map<boolean, Item>(local[field]);
+    for (const [mode, other] of new Map<boolean, Item>(remote[field])) {
+      const current = result.get(mode);
+      if (!current || equal(before.get(mode), current)) {
+        result.set(mode, other);
+      } else if (!equal(other, current) && !equal(other, before.get(mode))) {
+        // A tab that has just entered routine mode may have remembered
+        // an untouched starter alongside its new routine.
+        if (
+          !before.has(mode) &&
+          !current.edited &&
+          other.edited &&
+          local.active !== mode
+        )
+          result.set(mode, other);
+        else conflict();
+      }
+    }
+    local[field] = [...result];
+  }
+  return JSON.stringify(local);
 }
 
 // Merge a lesson at a time. A simultaneous draft edit keeps the current
@@ -167,6 +208,8 @@ function combine(
     key.startsWith("algo.private.source")
   )
     return left;
+  if (key.startsWith("algo.playground."))
+    return playground(base, left, right, conflict);
   if (!key.startsWith("algo.learn.") && !key.startsWith("algo.challenges.")) {
     conflict();
     return left;
@@ -191,6 +234,21 @@ function combine(
     if (/^algo\.learn\.(3si|4si|bac65|fac)\.v1$/.test(key))
       return learnAttempt(object(before), l, r, conflict);
     const result: Item = { ...l };
+    const prior = object(before);
+    for (const name of ["review", "backup", "stage", "prediction", "mode"]) {
+      if (equal(l[name], prior[name])) result[name] = r[name];
+      else if (
+        !equal(r[name], prior[name]) &&
+        !equal(l[name], r[name]) &&
+        ["review", "backup"].includes(name)
+      )
+        conflict();
+    }
+    if (r.edited) result.edited = true;
+    if (equal(l.draft, r.draft) && r.position === 1 && r.methodChecked) {
+      result.position = 1;
+      result.methodChecked = true;
+    }
     if (!equal(l.draft, r.draft) && r.draft !== undefined) {
       if (equal(l.draft, object(before).draft) || l.draft === undefined) {
         result.draft = r.draft;
@@ -208,8 +266,17 @@ function combine(
       if (l[k] === true || r[k] === true) result[k] = true;
     if (r.passed || l.passed)
       result.passed = Math.max(numeric(l.passed), numeric(r.passed));
-    for (const k of ["reviews", "due", "hints"])
-      if (k in r) result[k] = Math.max(numeric(l[k]), numeric(r[k]));
+    // Review count and due date describe the same schedule. A hinted
+    // review can legitimately reset the count to zero.
+    if (
+      numeric(r.due) > numeric(l.due) ||
+      (!l.due && !r.due && numeric(r.reviews) > numeric(l.reviews))
+    ) {
+      result.due = r.due;
+      result.reviews = r.reviews;
+    }
+    if ("hints" in r)
+      result.hints = Math.max(numeric(l.hints), numeric(r.hints));
     if (r.routine)
       result.routine = work(object(before).routine, l.routine, r.routine);
     return result;
@@ -229,8 +296,7 @@ function combine(
     joined[id] = work(object(old[field])[id], joined[id], value);
   }
   const result: Item = { ...b, ...a, [field]: joined };
-  if (!practice && a.last === old.last && b.last !== undefined)
-    result.last = b.last;
+  if (a.last === old.last && b.last !== undefined) result.last = b.last;
   if (practice) {
     const attempts = [a.attempts, b.attempts].flatMap((v) =>
       Array.isArray(v) ? v : [],
@@ -332,7 +398,8 @@ export function merge(base: Data, local: Data, remote: Data): Data {
     } else copies.add(b ?? null);
     for (const other of copies)
       result.set(
-        "conflict." + newId(),
+        (key.startsWith("algo.playground.") ? "device-copy." : "conflict.") +
+          newId(),
         JSON.stringify({ key, time: Date.now(), other }),
       );
   }

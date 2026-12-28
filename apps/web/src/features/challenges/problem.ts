@@ -113,7 +113,6 @@ export function problem(
      : ""
  }
  ${editorMarkup(fac, p.cases, backUrl, back, !!routine || !!p.localExercise?.contract)}
- <p id="storage-warning" role="alert" hidden>${t("Browser storage is unavailable. Copy your work before leaving this page.", "Enregistrement indisponible. Copie ton travail avant de quitter cette page.")}</p>
  </article>
  <dialog class="reveal-confirm" aria-labelledby="confirm-title"><form method="dialog">
  <h2 id="confirm-title">${t("Reveal the solution?", "Voir la solution ?")}</h2>
@@ -226,7 +225,7 @@ export function problem(
       attempt.edited =
         attempt.draft.source !== routine.starter ||
         attempt.draft.declarations.length > 0;
-    root.querySelector<HTMLElement>("#storage-warning")!.hidden = save(p);
+    save(p);
     label();
   }
   function show() {

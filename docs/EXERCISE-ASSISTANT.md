@@ -32,7 +32,7 @@ The download button saves a JSON definition including the reference answer, expl
 
 When you submit an exercise, IndexedDB keeps a local checkpoint of the paste and latest available reply. **Resume generation** reopens the text and a saved reply for manual review. You can correct the JSON and select **Check reply**, or explicitly choose a provider to try again. Keep previously checked questions in their original order to reuse their saved IDs. No request containing exercise data is sent simply by reopening a checkpoint. Completing the set or choosing **Discard** removes that checkpoint. A changed statement starts a new set. Discard the prior checkpoint separately if you no longer need it.
 
-Guest work belongs to the current browser profile and site. The first visit copies earlier local exercises and drafts into IndexedDB without replacing newer entries. If IndexedDB is unavailable, the original individual exercise workflow uses local storage and the library displays a warning. [Optional Supabase accounts](SUPABASE.md) sync checked exercises and progress. Recovery checkpoints stay on the device.
+Guest work belongs to the current browser profile and site. The first visit copies earlier local exercises and drafts into IndexedDB without replacing newer entries. If IndexedDB is unavailable, keep the tab open and use the [save and recovery controls](learning-paths.md#saving-and-recovering-work). [Optional Supabase accounts](SUPABASE.md) sync checked exercises and progress. Recovery checkpoints stay on the device.
 
 ## Choose an assistant
 

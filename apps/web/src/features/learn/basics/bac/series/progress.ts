@@ -70,14 +70,18 @@ export function restoreWorkbook(raw: string | null): WorkbookProgress {
 }
 export function loadWorkbook() {
   try {
-    return restoreWorkbook(progressStore.getItem(workbookKey));
+    const progress: WorkbookProgress = { attempts: {} };
+    return Object.assign(
+      progress,
+      restoreWorkbook(progressStore.getItem(workbookKey, progress)),
+    );
   } catch {
     return restoreWorkbook(null);
   }
 }
 export function saveWorkbook(progress: WorkbookProgress) {
   try {
-    progressStore.setItem(workbookKey, JSON.stringify(progress));
+    progressStore.setItem(workbookKey, JSON.stringify(progress), progress);
     return true;
   } catch {
     return false;

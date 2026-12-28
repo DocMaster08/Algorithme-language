@@ -99,6 +99,7 @@ function showResult(target: HTMLElement, result: InvocationResult) {
 export function createLab(
   workspace: ReturnType<typeof mountWorkspace>,
   markRow: (i: number) => void,
+  onEdit: () => void,
 ) {
   const root = document.querySelector<HTMLElement>("#playground-workspace")!;
   const side = root.querySelector(".side-panels")!;
@@ -151,6 +152,12 @@ export function createLab(
   body.append(select, message, inputs, quick, extra, fixtures.section);
   panel.append(bar, body);
   const saved = new Map<string, Field[]>();
+  // Capture generated values and nested sample changes as well as typing.
+  for (const event of ["input", "change", "submit", "click"])
+    panel.addEventListener(event, (e) => {
+      if (event !== "click" || (e.target as Element).closest("button"))
+        onEdit();
+    });
   let signatures: RoutineInfo[] = [];
   let fields: Field[] = [];
   let selected: RoutineInfo | undefined;
@@ -408,6 +415,29 @@ export function createLab(
     refresh,
     prepare,
     selection: () => preferred,
+    snapshot: () =>
+      structuredClone({
+        samples: [...saved],
+        call: call.value,
+        files: fixtures.files,
+      }),
+    restore(data?: {
+      samples: [string, Field[]][];
+      call: string;
+      files: typeof fixtures.files;
+    }) {
+      saved.clear();
+      for (const [key, values] of data?.samples ?? [])
+        saved.set(key, structuredClone(values));
+      call.value = data?.call ?? "";
+      quick.open = !!call.value;
+      fixtures.files.splice(
+        0,
+        fixtures.files.length,
+        ...structuredClone(data?.files ?? []),
+      );
+      fixtures.translate();
+    },
     clear: () => output.replaceChildren(),
     finish(result: InvocationResult) {
       showResult(output, result);

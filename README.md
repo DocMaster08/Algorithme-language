@@ -50,6 +50,8 @@ After a failed run, **Go to error** selects the reported location in the editor.
 
 **Learn** (`learn.html`) offers 3ème SI, 4ème SI and Faculté in English or French. Switch tracks above the chapter list. Each track keeps its own saved place, answers and project drafts.
 
+See [saving and recovering work](docs/learning-paths.md#saving-and-recovering-work) for autosave, conflicting drafts and file export. To run the browser regression tests after `npm run build`, install Chrome and run `npm run test:preservation`. Set `BROWSER_CHANNEL=msedge` to use Edge instead.
+
 Use **Keep practising** in a lesson to find a related Practice activity, official challenge or Playground experiment. Experiments keep a separate draft for each lesson. See [learning paths, keyboard controls and accessibility review](docs/learning-paths.md).
 
 **Bac workbook** ([source map](docs/bac-65.md), `learn.html#bac/series`) follows all 65 numbered exercises in the 4ème SI manual. Open it from Learn or Challenges. Each entry links to a lesson and an independent challenge. Opening a solution saves the first draft and starts a different task for credit. Workbook results are separate from lessons, placement, projects and challenges.

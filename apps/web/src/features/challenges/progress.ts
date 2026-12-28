@@ -1,4 +1,4 @@
-import { progressStore, saveValue, readValue } from "./storage.js";
+import { progressStore } from "./storage.js";
 import { splitDeclarations } from "@algo/core";
 import { restoreDraft, type Draft } from "../learn/basics/projects.js";
 import type { Challenge } from "./model.js";
@@ -64,12 +64,10 @@ export function activeWork(
   ));
 }
 
-function read(id: string): unknown {
+function read(id: string, token: object = {}): unknown {
   try {
     return JSON.parse(
-      (id.startsWith("local.")
-        ? readValue(progressPrefix + id)
-        : progressStore.getItem(progressPrefix + id)) ?? "null",
+      progressStore.getItem(progressPrefix + id, token) ?? "null",
     );
   } catch {
     /* Malformed or unavailable storage. */
@@ -81,8 +79,9 @@ export function savedState(id: string) {
 export function entry(p: Challenge) {
   const cached = cache.get(p.id);
   if (cached) return cached;
-  const data = read(p.id);
-  const result = restore(data, p.cases[0]![0]);
+  const result = {} as Entry;
+  const data = read(p.id, result);
+  Object.assign(result, restore(data, p.cases[0]![0]));
   if (!data && p.localExercise?.starter) {
     const starter = p.localExercise.starter;
     const { source, rows } =
@@ -98,9 +97,11 @@ export function entry(p: Challenge) {
 
 export function save(p: Challenge) {
   try {
-    if (p.id.startsWith("local."))
-      saveValue(progressPrefix + p.id, JSON.stringify(entry(p)));
-    else progressStore.setItem(progressPrefix + p.id, JSON.stringify(entry(p)));
+    progressStore.setItem(
+      progressPrefix + p.id,
+      JSON.stringify(entry(p)),
+      entry(p),
+    );
     return true;
   } catch {
     return false;

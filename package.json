@@ -7,6 +7,7 @@
     "build": "npm run build -w @algo/web && npm run build -w @algo/cli",
     "start": "node packages/algo-cli/dist/main.js",
     "test": "vitest run",
+    "test:preservation": "node apps/web/tests/preservation.browser.mjs",
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -24,6 +25,7 @@
   "license": "ISC",
   "type": "module",
   "devDependencies": {
+    "playwright-core": "^1.66.1",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
