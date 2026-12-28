@@ -1,3 +1,5 @@
+import { observe, predictionSkill } from "./revision.js";
+import { listingSource } from "./trace-request.js";
 import { mountComparison } from "./compare-view.js";
 import { mountPredict } from "./predict-view.js";
 import { startExecution } from "../../execution/runner.js";
@@ -38,8 +40,8 @@ const render = () => `
 <div class="xr-body">
 <section class="xr-program">
 <div class="xr-pane-head"><strong>${t("Program", "Programme")}</strong><span class="xr-line"></span></div>
-<div class="xr-source" tabindex="0" role="region" aria-label="${t("Program listing", "Code du programme")}"></div>
-<div class="xr-help"><span aria-hidden="true"></span>${t("Select a line number to set a breakpoint.", "Clique sur un numéro de ligne pour placer un point d’arrêt.")}</div>
+<div class="xr-source" aria-describedby="xr-key-help" tabindex="0" role="region" aria-label="${t("Program listing", "Code du programme")}"></div>
+<span id="xr-key-help" class="xr-sr">${t("Tab to a line number. Use Up and Down to move between executable lines, then Enter to toggle a breakpoint.", "Utilise Tab pour atteindre un numéro, les flèches haut et bas pour changer de ligne et Entrée pour activer ou retirer un point d’arrêt.")}</span><div class="xr-help"><span aria-hidden="true"></span>${t("Select a line number to set a breakpoint.", "Clique sur un numéro de ligne pour placer un point d’arrêt.")}</div>
 </section>
 <div class="xr-inspector">
 <section class="xp-panel" id="xp-panel" aria-live="polite"></section>
@@ -57,12 +59,12 @@ const render = () => `
 </section>
 <section class="xr-memory">
 <div class="xr-pane-head"><h3>${t("Memory", "Mémoire")}</h3><select class="xr-scope" aria-label="${t("Call frame", "Cadre d’appel")}"></select></div>
-<div class="xr-table" tabindex="0"><table><thead><tr><th>${t("Name", "Nom")}</th><th>Type</th><th>${t("Value", "Valeur")}</th></tr></thead><tbody></tbody></table>
+<div class="xr-table" tabindex="0" role="region" aria-label="${t("Memory values", "Valeurs en mémoire")}"><table><thead><tr><th>${t("Name", "Nom")}</th><th>Type</th><th>${t("Value", "Valeur")}</th></tr></thead><tbody></tbody></table>
 <p class="xr-empty"></p><p class="xr-cut" hidden>${t("Partial view. Large values or deep frames are shortened.", "Vue partielle. Certaines valeurs ou piles d’appels ont été abrégées.")}</p></div>
 </section>
 <section class="xr-console">
 <div class="xr-pane-head"><h3>${t("Output", "Sortie")}</h3><span class="xr-input"></span></div>
-<pre tabindex="0"></pre>
+<pre tabindex="0" role="region" aria-label="${t("Program output", "Sortie du programme")}"></pre>
 </section>
 </div>
 </div>
@@ -78,7 +80,11 @@ const render = () => `
 <button data-act="continue">${icon("M4 5l10 7-10 7ZM19 5v14")}${t("Continue", "Continuer")}</button>
 </div></footer>`;
 
-export function visualize(request: RunRequest, markRow: (row: number) => void) {
+export function visualize(
+  request: RunRequest,
+  markRow: (row: number) => void,
+  options: import("./launch.js").LaunchOptions = {},
+) {
   request = { ...request, debugSeed: Math.floor(Math.random() * 4294967296) };
   const dialog = document.createElement("dialog");
   dialog.className = "xray";
@@ -101,11 +107,18 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
   const showExplanation = mountExplanation(dialog);
   const structureView = mountStructures(dialog);
   let errorLine: number | undefined;
-  const predict = mountPredict(dialog, history, request.source, {
+  const code = listingSource(request);
+  const predict = mountPredict(dialog, history, code, {
     pause: pauseRun,
     draw,
     run: () => playRun("continue"),
     seek,
+    record: (a) =>
+      observe(
+        predictionSkill(history.moments, a),
+        !!request.declarations,
+        a.correct,
+      ),
   });
   const compareView = mountComparison(dialog, request);
   const whatIf = get<HTMLButtonElement>(".xi-toggle");
@@ -135,6 +148,8 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
   // The source is read-only while inspecting this exact run. Use text nodes
   // throughout so learner code, variable values and output stay literal.
   function listing() {
+    const stops: HTMLButtonElement[] = [];
+    let selected = 0;
     let row: HTMLElement;
     function start() {
       const n = rows.length + 1;
@@ -142,6 +157,30 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
       if (history.executable.has(n)) {
         const toggle = document.createElement("button");
         toggle.textContent = String(n);
+        const position = stops.length;
+        toggle.tabIndex = position ? -1 : 0;
+        stops.push(toggle);
+        toggle.onfocus = () => {
+          stops[selected]!.tabIndex = -1;
+          selected = position;
+          toggle.tabIndex = 0;
+        };
+        toggle.onkeydown = (e) => {
+          const target =
+            e.key === "ArrowDown"
+              ? position + 1
+              : e.key === "ArrowUp"
+                ? position - 1
+                : e.key === "Home"
+                  ? 0
+                  : e.key === "End"
+                    ? stops.length - 1
+                    : undefined;
+          if (target === undefined || e.ctrlKey || e.altKey || e.metaKey)
+            return;
+          e.preventDefault();
+          stops[target]?.focus();
+        };
         toggle.setAttribute(
           "aria-label",
           t("Breakpoint on line ", "Point d’arrêt à la ligne ") + n,
@@ -160,7 +199,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
       source.append(row);
     }
     start();
-    highlightTokens(request.source, (token, style) => {
+    highlightTokens(code, (token, style) => {
       token.split("\n").forEach((piece, i) => {
         if (i) start();
         if (piece)
@@ -328,6 +367,7 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
             : history.atBreakpoint
               ? t("Breakpoint", "Point d’arrêt")
               : t("Next", "Suite");
+    status.setAttribute("aria-live", mode === "step" ? "polite" : "off");
     status.title = status.textContent =
       description +
       (m?.result !== undefined
@@ -415,7 +455,9 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
-      event.target === source
+      (event.target instanceof HTMLElement &&
+        (event.target === source ||
+          event.target.matches('[tabindex="0"]:not(button)')))
     )
       return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -432,7 +474,11 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
     revealRequest = requestAnimationFrame(revealLine);
   });
   observer.observe(source);
+  const dismiss = () => dialog.close();
+  options.signal?.addEventListener("abort", dismiss, { once: true });
   const dispose = () => {
+    if (!dialog.isConnected) return;
+    options.signal?.removeEventListener("abort", dismiss);
     observer.disconnect();
     cancelAnimationFrame(revealRequest);
     structureView.dispose();
@@ -440,12 +486,14 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
     pauseRun();
     stop?.();
     dialog.remove();
+    options.onClose?.();
     window.removeEventListener("pagehide", dispose);
   };
   dialog.onclose = dispose;
   window.addEventListener("pagehide", dispose);
   dialog.showModal();
   draw();
+  if (options.repair) compareView.compareRepair(options.repair());
   function finish(result: RunResult) {
     pending = false;
     resume = undefined;
@@ -453,6 +501,11 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
     if (result.kind !== "done") {
       if (result.kind === "diagnostic" && result.row === undefined)
         errorLine = result.diagnostic.span.start.line;
+      if (
+        result.kind === "diagnostic" &&
+        /^Array index -?\d+ is out of bounds/.test(result.diagnostic.message)
+      )
+        observe("index", !!request.declarations, false);
       failure = describeRunFailure(result, journal.language);
       if (result.kind === "diagnostic" && result.row !== undefined)
         markRow(result.row);
@@ -469,9 +522,9 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
     }
     draw();
   }
+  let target = options.startLine;
   const sourceAllowed =
-    request.source.length <= 100_000 &&
-    request.source.split("\n").length <= 3000;
+    code.length <= 100_000 && code.split("\n").length <= 3000;
   if (!sourceAllowed) {
     finish({
       kind: "error",
@@ -502,6 +555,17 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
         }
         if (history.index === 0) listing();
         if (point.phase !== "complete") resume = next;
+        if (target !== undefined) {
+          if (
+            point.line === target ||
+            point.phase === "complete" ||
+            history.atBreakpoint
+          ) {
+            target = undefined;
+            pauseRun();
+            predict.enable(true);
+          } else if (history.index === 0) mode = "continue";
+        } else if (history.index === 0 && options.predict) predict.enable(true);
         arrived();
       },
       onFinish: finish,

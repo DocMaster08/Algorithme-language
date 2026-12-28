@@ -2015,3 +2015,92 @@ it.each([false, true])(
     expect(compare(original, fixed, [write, write + 1]).first).toBe(0);
   },
 );
+
+import {
+  listingSource,
+  traceRequest,
+} from "../src/features/playground/trace-request.js";
+import { catalog } from "../src/features/challenges/catalog.js";
+import { routinePlan } from "../src/grading/routines.js";
+import { compileRoutines } from "@algo/core";
+import { explicit } from "@algo/challenge-engine";
+it("replays the student's failed input without any answer or grading metadata", async () => {
+  const sample = { input: "7", expected: { output: "hidden" } };
+  const req = traceRequest({
+    source: code,
+    input: "7",
+    trace: true,
+    definition: { solution: "hidden" },
+    exercise: { french: false, test: sample },
+  });
+  expect(JSON.stringify(req)).not.toContain("hidden");
+  expect(req).not.toHaveProperty("trace");
+  const traced = await record(req);
+  expect(traced.output).toBe("8\n10\n");
+  expect(traced.history.current?.phase).toBe("complete");
+  expect((await record({ ...req, input: "11" })).output).toBe("12\n14\n");
+});
+it("preserves the routine invocation but reparses an edited call for What if", async () => {
+  const source =
+    "Fonction Plus(n : Entier) : Entier\nDébut\n Retourner n + 1\nFin";
+  const build = compileRoutines(source, "university");
+  if (!build.ok) throw Error(build.diagnostic.message);
+  const contract = build.value.signatures[0]!;
+  const input = "Plus(4)";
+  const req = traceRequest({
+    source,
+    input,
+    exercise: { french: true, contract, test: explicit({ input }, contract) },
+  });
+  for (const n of [4, 6]) {
+    const replay = await record({ ...req, input: "Plus(" + n + ")" });
+    expect(replay.last, JSON.stringify(replay.last)).toMatchObject({
+      kind: "done",
+    });
+    expect(
+      replay.history.moments.some((p) => p.prompt?.kind === "return"),
+    ).toBe(true);
+    expect(replay.history.current?.result).toBe(String(n + 1));
+  }
+});
+it("maps routine-only submissions and the visible fixed caller to the same listing", async () => {
+  const p = catalog.find((c) => c.id === "fibZero")!;
+  const { driver, solution } = routinePlan(p)!;
+  const req = traceRequest({ source: solution, input: p.cases[0]![0], driver });
+  const replay = await record(req);
+  expect(replay.last, JSON.stringify(replay.last)).toMatchObject({
+    kind: "done",
+  });
+  const lines = listingSource(req).split("\n");
+  expect(
+    replay.history.moments.some((m) => m.line > solution.split("\n").length),
+  ).toBe(true);
+  expect(replay.history.moments.some((m) => m.depth > 1)).toBe(true);
+  expect(replay.history.moments.every((m) => !!lines[m.line - 1]?.trim())).toBe(
+    true,
+  );
+});
+
+import { drillFor } from "../src/features/profile/drills.js";
+import {
+  skills,
+  predictionSkill,
+} from "../src/features/playground/revision.js";
+it.each(skills)(
+  "starts the %s drill at a gradable question in both editions",
+  async (skill) => {
+    for (const school of [true, false]) {
+      const { line, topic, request } = drillFor(skill, school);
+      expect(topic).toBeDefined();
+      const { history: h, last } = await record(request);
+      expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+      const index = h.moments.findIndex((p) => p.line === line && p.prompt);
+      expect(index, JSON.stringify({ line, request })).toBeGreaterThanOrEqual(
+        0,
+      );
+      const answer = assess(h.moments, { index, guess: "?" }, index + 1);
+      if (typeof answer === "string") throw Error(answer);
+      expect(predictionSkill(h.moments, answer)).toBe(skill);
+    }
+  },
+);

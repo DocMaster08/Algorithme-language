@@ -1,4 +1,5 @@
 import "./guide.css";
+import { traceButton } from "../playground/launch.js";
 import { splitDeclarations } from "@algo/core";
 import {
   currentEdition,
@@ -99,6 +100,16 @@ export function openGuide(edition?: "school" | "university") {
     input.value = example.input ?? "";
     const run = article.querySelector<HTMLButtonElement>("#run-sample")!;
     const next = article.querySelector<HTMLButtonElement>("#next-example")!;
+    run.after(
+      traceButton(
+        () => ({
+          source: source.value,
+          input: input.value,
+          ...(split ? { declarations: split.rows } : {}),
+        }),
+        { markRow: (row) => tables?.mark(row) },
+      ),
+    );
     next.hidden = matches.at(-1) === example;
     next.onclick = () => {
       active = examples.indexOf(matches[matches.indexOf(example) + 1]!);

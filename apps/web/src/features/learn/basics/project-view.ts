@@ -1,3 +1,6 @@
+import { traceButton } from "../../playground/launch.js";
+import { traceRequest } from "../../playground/trace-request.js";
+import type { RunRequest } from "../../../execution/protocol.js";
 import { followUp } from "./reader/followups.js";
 import { criteria } from "../../../grading/rubrics.js";
 import { assessMethods, requirements, type Summary } from "@algo/grading";
@@ -198,13 +201,41 @@ export function mountExercise(
           )
         : local(task.start);
   }
+  let failed: RunRequest | undefined;
+  const inspect = traceButton(
+    () => {
+      workspace.stop();
+      tables?.mark();
+      return (
+        failed ??
+        traceRequest(
+          prepare({
+            source: draft.source,
+            input: draft.input,
+            ...(driver ? { driver } : {}),
+            ...(fac ? {} : { declarations: draft.declarations }),
+          }),
+        )
+      );
+    },
+    { signal, markRow: (row) => tables?.mark(row) },
+  );
+  run.after(inspect);
+  function selectTrace(request?: RunRequest, index = 0) {
+    failed = request ? structuredClone(traceRequest(request)) : undefined;
+    inspect.textContent = failed
+      ? t("Trace failed case ", "Suivre l’échec du cas ") + (index + 1)
+      : t("Trace my input", "Suivre mon entrée");
+  }
+  selectTrace();
   function cancel() {
     pending?.abort();
     pending = undefined;
-    run.disabled = !!links?.blocked;
+    inspect.disabled = run.disabled = !!links?.blocked;
     check.textContent = t("Check all cases", "Vérifier tous les cas");
   }
   function edited() {
+    selectTrace();
     cancel();
     attempt.position = 0;
     attempt.methodChecked = false;
@@ -223,9 +254,26 @@ export function mountExercise(
         !!driver,
         !!challenge?.contract,
       );
+  function prepare(request: RunRequest): RunRequest {
+    if (!challenge) return request;
+    const first = challenge.tests[0]!;
+    return {
+      ...request,
+      exercise: {
+        french: journal.language === "fr",
+        ...(links ? { libraries: links.libraries } : {}),
+        ...(challenge.contract ? { contract: challenge.contract } : {}),
+        test:
+          request.input === first.input
+            ? first
+            : { ...challenge.definition.cases[0]!, input: request.input },
+      },
+    };
+  }
   const workspace = mountWorkspace(container, run, {
     language: journal.language,
     onFinish(result, output, request) {
+      selectTrace();
       record?.(
         "run",
         result.kind === "done",
@@ -239,22 +287,7 @@ export function mountExercise(
         },
       );
     },
-    prepareRun(request) {
-      if (!challenge) return request;
-      const first = challenge.tests[0]!;
-      return {
-        ...request,
-        exercise: {
-          french: journal.language === "fr",
-          ...(links ? { libraries: links.libraries } : {}),
-          ...(challenge.contract ? { contract: challenge.contract } : {}),
-          test:
-            request.input === first.input
-              ? first
-              : { ...challenge.definition.cases[0]!, input: request.input },
-        },
-      };
-    },
+    prepareRun: prepare,
     driver,
     ...(tables
       ? { declarations: () => draft.declarations, markRow: tables.mark }
@@ -265,7 +298,10 @@ export function mountExercise(
         draft.source = request.source;
         tables?.update(request.source);
         edited();
-      } else save();
+      } else {
+        selectTrace();
+        save();
+      }
     },
   });
   workspace.load({ ...draft, filename: id + ".algo" });
@@ -278,7 +314,7 @@ export function mountExercise(
       challenge.contract.name + "(…)";
   }
   status();
-  if (links?.blocked) run.disabled = check.disabled = true;
+  if (links?.blocked) inspect.disabled = run.disabled = check.disabled = true;
   signal.addEventListener(
     "abort",
     () => {
@@ -310,7 +346,8 @@ export function mountExercise(
     workspace.stop();
     tables?.mark();
     const controller = (pending = new AbortController());
-    run.disabled = true;
+    selectTrace();
+    inspect.disabled = run.disabled = true;
     check.textContent = t("Stop checking", "Arrêter les tests");
     badges.forEach((b) => (b.className = ""));
     const runs: Summary[] = [];
@@ -324,31 +361,30 @@ export function mountExercise(
           (i + 1) +
           " / " +
           tests.length;
-        const trial = await runCase(
-          {
-            source: draft.source,
-            input,
-            trace: true,
-            ...(challenge
-              ? {
-                  exercise: {
-                    french: journal.language === "fr",
-                    ...(links ? { libraries: links.libraries } : {}),
-                    test: challenge.tests[i]!,
-                    ...(challenge.contract
-                      ? { contract: challenge.contract }
-                      : {}),
-                  },
-                }
-              : {}),
-            ...(fac ? {} : { declarations: draft.declarations }),
-            ...(driver ? { driver } : {}),
-          },
-          controller.signal,
-        );
+        const request: RunRequest = {
+          source: draft.source,
+          input,
+          trace: true,
+          ...(challenge
+            ? {
+                exercise: {
+                  french: journal.language === "fr",
+                  ...(links ? { libraries: links.libraries } : {}),
+                  test: challenge.tests[i]!,
+                  ...(challenge.contract
+                    ? { contract: challenge.contract }
+                    : {}),
+                },
+              }
+            : {}),
+          ...(fac ? {} : { declarations: draft.declarations }),
+          ...(driver ? { driver } : {}),
+        };
+        const trial = await runCase(request, controller.signal);
         if (!trial || controller.signal.aborted) return;
         const badge = badges[i]!;
         if (trial.result.kind !== "done") {
+          selectTrace(request, i);
           badge.className = "failed";
           const message = describeRunFailure(trial.result, journal.language);
           feedback.textContent = message;
@@ -370,6 +406,7 @@ export function mountExercise(
               !matches(challenge.tests[i]!.expected, trial.result.actual)
             : actual !== answer
         ) {
+          selectTrace(request, i);
           badge.className = "failed";
           feedback.textContent = [
             badge.textContent,

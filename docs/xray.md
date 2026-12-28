@@ -2,6 +2,26 @@
 
 In Playground, choose **Visualize** (French **Visualiser**) to pause at the first executable instruction. Use the same input, TDO and TDNT rows, or routine arguments you would use for **Run code**. Both Lycée and Faculté are supported.
 
+## Trace your work across the app
+
+- In **Learn**, **Predict in X-Ray** opens a related example in the lesson’s edition. Use the trace button beside a runnable walkthrough or in the syntax guide to inspect that example. **Trace my code** runs the current answer with its sample input. Use **Check answer** separately to submit it.
+- In the **Bac workbook**, solution traces appear inside an already available correction. Written exercises offer a related prediction instead. Exercise 61 also offers a short Euler demonstration using `n = 2` and tolerance `0.01`. The exact correction exceeds the recording limit. Its code and grading thresholds stay unchanged.
+- In **Practice**, select a sample case and trace your draft. After a failed check, edit your program and choose **Compare repair**. Both versions run with the failed input. The earlier draft is available in memory until the next failure or until you leave the exercise. Run all cases to check the repair.
+- In **Challenges** and course projects, use **Trace my input** or **Trace failed case**. You see your submission with the failed input and any supplied caller. Grading answers and reference solutions are excluded. Editing the code, input or declarations returns the button to the current draft.
+- In **Playground**, use **Visualize** freely or **Predict my code** on a lesson experiment. A revision link appears when a topic needs attention.
+
+### Personal revision
+
+In **Profile → X-Ray revision**, each suggestion links to a lesson, Practice and a short prediction paused at the relevant instruction. Topics cover assignments, conditions, loops, output, indexing, returns, reference parameters and pointers.
+
+The session score resets when you close X-Ray. A separate history on this device keeps up to 80 first-attempt outcomes and array bounds errors from X-Ray for 30 days. It stores only topic, edition, success and time. It is excluded from account sync and course grades. Skipping a prediction or retrying the same visit adds no new result.
+
+Two misses among the last eight observations for a topic trigger a suggestion. Two consecutive first-try successes clear earlier errors. Topics with more misses appear first, with recent misses breaking ties.
+
+### Keyboard and small screens
+
+Tab to a line number, move between executable lines with Up or Down, and use Home or End for the first or last. Press Enter or Space to toggle a breakpoint. Tab again to leave the listing. The history and comparison sliders support arrow keys. Escape closes the current dialog. On narrow screens, expand **Memory before this line** inside a prediction to check the current frame while keeping your answer.
+
 ## Predict the next step
 
 Choose **X-Ray · Did they swap?** and **Visualize**. Set a breakpoint on `y ← x`, then **Continue**. Choose **Predict** (**Prédire**). The highlight moves to the instruction you’re about to predict. Look at memory before answering.

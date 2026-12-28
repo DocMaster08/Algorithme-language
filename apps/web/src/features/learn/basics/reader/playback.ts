@@ -1,3 +1,5 @@
+import { traceButton } from "../../../playground/launch.js";
+import { programRequest } from "../../trace-example.js";
 import {
   compile,
   run,
@@ -114,6 +116,19 @@ export async function record(example: Replay) {
 }
 
 async function player(host: HTMLElement, example: Replay, signal: AbortSignal) {
+  let stopPlayback = () => {};
+  const launch = traceButton(
+    () => {
+      stopPlayback();
+      return programRequest(
+        example.source,
+        example.input.join("\n"),
+        example.edition === "school",
+      );
+    },
+    { signal },
+  );
+  host.append(launch);
   const steps = await record(example);
   if (signal.aborted || !host.isConnected || !steps.length) return;
   const body = host.querySelector("div")!;
@@ -218,6 +233,8 @@ async function player(host: HTMLElement, example: Replay, signal: AbortSignal) {
       if (i === steps.length - 1) pause();
     }, 1550);
   };
+  stopPlayback = pause;
+  body.querySelector(".replay-controls")!.append(launch);
   signal.addEventListener("abort", pause, { once: true });
   draw();
 }

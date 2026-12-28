@@ -1,3 +1,5 @@
+import { traceButton } from "../../../playground/launch.js";
+import { programRequest } from "../../trace-example.js";
 import { splitDeclarations } from "@algo/core";
 import type { Summary } from "@algo/grading";
 import { local, t, journal } from "../../journal.js";
@@ -47,6 +49,17 @@ export function mountWorkshop(
     area.dispatchEvent(new Event("input"));
     area.focus();
   };
+  submit.after(
+    traceButton(
+      () =>
+        programRequest(
+          task.frame.replace("□", () => area.value),
+          task.tests[0]![0],
+          !task.edition,
+        ),
+      { signal },
+    ),
+  );
   submit.onclick = async () => {
     if (!area.value.trim()) {
       area.focus();

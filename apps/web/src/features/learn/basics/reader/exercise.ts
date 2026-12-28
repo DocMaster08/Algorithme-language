@@ -1,3 +1,4 @@
+import { traceButton } from "../../../playground/launch.js";
 import type { Summary } from "@algo/grading";
 import { stepRoute } from "../route.js";
 import { pages, reviewTargets } from "./curriculum.js";
@@ -295,32 +296,44 @@ export function bindExercise(
       editor.setSelectionRange(change.start, change.end);
     };
     const run = form.querySelector<HTMLButtonElement>(".book-run");
+    const sample = () => {
+      const { source } = snippet(q, editor.value);
+      const variable = q.variable;
+      const input =
+        q.practice?.tests[0]![0] ??
+        (q.code === "decision"
+          ? get<HTMLInputElement>("[data-trial]").value
+          : q.code === "body"
+            ? "3"
+            : q.code === "split"
+              ? "17"
+              : "8");
+      const prefix = q.code === "write" ? variable + " ← 8\n" : "";
+      const suffix = ["updates", "read", "set"].includes(q.code!)
+        ? "\nÉcrire(" + variable + ")"
+        : "";
+      const request = exerciseRequest(
+        q,
+        source
+          .replace("Début\n", "Début\n" + prefix)
+          .replace(/\nFin$/, suffix + "\nFin"),
+        input,
+      );
+      return { request, variable, input, suffix };
+    };
+    if (run)
+      run.after(
+        traceButton(
+          () => sample().request,
+          { signal },
+          t("Trace my code", "Suivre mon code"),
+        ),
+      );
     if (run)
       run.onclick = async () => {
         reset();
         const version = revision;
-        const { source } = snippet(q, editor.value);
-        const variable = q.variable;
-        const input =
-          q.practice?.tests[0]![0] ??
-          (q.code === "decision"
-            ? get<HTMLInputElement>("[data-trial]").value
-            : q.code === "body"
-              ? "3"
-              : q.code === "split"
-                ? "17"
-                : "8");
-        const prefix = q.code === "write" ? variable + " ← 8\n" : "";
-        const suffix = ["updates", "read", "set"].includes(q.code!)
-          ? "\nÉcrire(" + variable + ")"
-          : "";
-        const request = exerciseRequest(
-          q,
-          source
-            .replace("Début\n", "Début\n" + prefix)
-            .replace(/\nFin$/, suffix + "\nFin"),
-          input,
-        );
+        const { request, variable, input, suffix } = sample();
         run.disabled = true;
         const trial = await runCase(request, signal);
         run.disabled = false;

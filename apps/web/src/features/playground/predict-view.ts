@@ -35,6 +35,7 @@ export function mountPredict(
     draw: () => void;
     run: () => void;
     seek: (i: number) => void;
+    record: (answer: Answer) => void;
   },
 ) {
   const toggle = dialog.querySelector<HTMLButtonElement>(".xp-toggle")!;
@@ -75,7 +76,10 @@ export function mountPredict(
     if (result === "unavailable") unavailable = true;
     else {
       answer = result;
-      if (!first.has(result.index)) first.set(result.index, result.correct);
+      if (!first.has(result.index)) {
+        first.set(result.index, result.correct);
+        api.record(result);
+      }
     }
     attempt = undefined;
     return true;
@@ -205,6 +209,34 @@ export function mountPredict(
     } else {
       caption.textContent = question(p.prompt);
       panel.append(line(p.line));
+      // Phones show one inspector at a time. Keep the current frame available
+      // without dismissing the question or discarding a half-typed answer.
+      const frame = p.frames[0];
+      if (frame?.cells.length) {
+        const peek = el("details", "", "xp-peek");
+        peek.append(
+          el(
+            "summary",
+            t("Memory before this line", "Mémoire avant cette ligne"),
+          ),
+        );
+        const cells = el("dl", "");
+        for (const cell of frame.cells) {
+          const value =
+            cell.state === "unset"
+              ? t("Unset", "Non initialisé")
+              : cell.state === "released"
+                ? t("Released", "Libéré")
+                : cell.state === "unavailable"
+                  ? t("Unavailable", "Indisponible")
+                  : cell.value;
+          cells.append(el("dt", cell.name), el("dd", value));
+        }
+        peek.append(cells);
+        if (p.truncated)
+          peek.append(el("p", t("Partial memory view", "Mémoire partielle")));
+        panel.append(peek);
+      }
       const binary = p.prompt.kind === "if" || p.prompt.kind === "loop";
       const suggestions = el("div", "", "xp-options");
       if (!binary) {
@@ -241,6 +273,7 @@ export function mountPredict(
   return {
     render,
     arriving,
+    enable,
     reset,
     asking: () =>
       on && !attempt && !answer && !unavailable && !!h.current?.prompt,

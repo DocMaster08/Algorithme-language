@@ -1,3 +1,4 @@
+import { predictionDemo } from "../../trace-example.js";
 import { readerLayout } from "./layout.js";
 import { topicFor } from "../../connections.js";
 import { destinations, prerequisite } from "../../destinations.js";
@@ -170,6 +171,10 @@ export function renderPage(
   ${topic ? destinations(topic, "learn", !current) : ""}
   <footer>${previous ? `<a href="${stepRoute(previous)}">← ${title(previous)}</a>` : ""}
   ${review ? "" : `<span>${pos} / ${page.concepts.length} ${t("checks passed", "exercices réussis")}</span>`}</footer></article></div>`;
+    if (topic && !review)
+      root
+        .querySelector(".book-page header")!
+        .after(predictionDemo(topic, signal));
     layout();
     if (current && !review) {
       const slot = root.querySelector<HTMLElement>(".book-demo")!;

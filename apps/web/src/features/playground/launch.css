@@ -1,0 +1,78 @@
+body button.xray-launch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 38px;
+  max-width: 100%;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid #81b5a9;
+  color: #09564e;
+  background: #e3f3ec;
+  font: 650 0.9rem/1.4 system-ui;
+  cursor: pointer;
+  white-space: normal;
+}
+button.xray-launch::before {
+  content: "";
+  width: 17px;
+  height: 16px;
+  flex: none;
+  background: currentColor;
+  clip-path: polygon(
+    0 45%,
+    25% 45%,
+    38% 10%,
+    60% 72%,
+    72% 45%,
+    100% 45%,
+    100% 58%,
+    80% 58%,
+    59% 100%,
+    38% 39%,
+    32% 58%,
+    0 58%
+  );
+}
+body button.xray-launch:enabled:hover {
+  background: #cce9df;
+  color: #07453f;
+}
+button.xray-launch:focus-visible {
+  outline: 3px solid #145ba4;
+  outline-offset: 2px;
+}
+button.xray-launch:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+button.xray-launch[aria-busy] {
+  cursor: progress;
+}
+.xray-demo {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 16px 0;
+  padding: 12px 0;
+  border-block: 1px solid #bfdad1;
+}
+.xray-demo span {
+  flex: 1 1 12rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+button.xray-launch[hidden] {
+  display: none;
+}
+
+.xray-review-link {
+  color: #09564e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 650;
+  font-size: 0.91rem;
+}
