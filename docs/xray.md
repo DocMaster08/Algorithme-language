@@ -41,6 +41,22 @@ Choose a program with functions or procedures and select **Visualize**. On entry
 
 The top row is the active frame. A curved arrow counts repeated calls to the same routine on the stack. The return step keeps the outgoing frame visible until the next step. Selecting a frame changes what you inspect, while the green line still tracks execution. In Faculté you can compare locals with globals and see which names hide globals. In Lycée the main program has its own separate scope. For standalone routines, the diagram starts with the supplied arguments.
 
+## Explore dynamic memory
+
+Select **Visualize** and use **Structures** to expand the diagram. On phones this control switches between code and diagram. Choose **Pointers** to see which variables share an address. Addresses such as `@1` are stable labels for this run. Selecting a cell shows its fields and links in the detail line. Use the arrow keys, **Home** and **End** to move between cells.
+
+Try these examples in either edition.
+
+1. **Shared address** allocates a cell with `Allouer(p)`. After `q ← p`, the names share a single cell. Writing 9 through `q^` changes the value read through `p^`. Step through `Libérer(q)`. The variable `q` becomes `Nil`, while `p` still points to a released address. Trying to follow it would stop the program.
+2. **Insert a node** starts with 12 linked to 37. Stop at the output statement to see 25 between them. Rewind one step to see why setting the new node’s link first preserves the rest of the list. The next change to the head’s link bypasses 25. It remains reachable through `milieu` until released.
+3. **Stack · LIFO** pushes 4 then 7. The vertical stack shows the top first. Predict which value will leave first, then follow the two pops. The output is 7 then 4.
+4. **Queue · FIFO** adds the same two values at the rear. Removing from the front prints 4 then 7. The last removal empties the queue. Watch the rear pointer get cleared in a separate instruction.
+5. **Lost address** deliberately drops the last reference to a live cell. Go back one step and compare `q` with `p`. Replace the final `q ← Nil` with `Libérer(q)` and run again to remove the warning.
+
+For your own linked records, choose the starting pointer and the link to follow in the Structures menu. A repeated address ends the diagram with a cycle marker. Auto recognizes common stack names such as `sommet` and queue pairs such as `tete` and `queue`. Choose a list, stack or queue view manually for other names. Push, pop, enqueue and dequeue labels compare consecutive chains of addresses. The same value can occur in several distinct cells. Array-backed structures keep their array view.
+
+X-Ray checks lost addresses between main-program instructions, including after calls return. This avoids false warnings for temporary values still in a call. The check includes pointers inside populated arrays, records and saved binary records. The heap view follows up to 64 roots and 64 reachable cells, with a shared budget of 192 visits to values and their members. A partial view skips the loss check. The first eight lost addresses are shown. Warnings are for inspection only and have no effect on execution or grading.
+
 ## Inspecting arrays, matrices and records
 
 When the selected call frame contains a structure, the diagram appears below the program. Choose **Structures** to give the diagram the full code pane. Choose **Code** to return. On a phone, use the same button to switch between code and the diagram. The explanation and playback controls remain available.

@@ -157,10 +157,10 @@ export function visualize(request: RunRequest, markRow: (row: number) => void) {
   function drawFrame() {
     const m = history.current;
     const frame = m?.frames.find((f) => f.id === Number(scope.value));
-    if (!frame) return;
+    if (!frame || !m) return;
     drawCalls(frame.id);
     const before = history.previousFrame(frame.id);
-    structureView.draw(frame, before);
+    structureView.draw(frame, before, m, history.moments[history.index - 1]);
     const previous = new Map(before?.cells.map((cell) => [cell.name, cell]));
     const fragment = document.createDocumentFragment();
     for (const cell of frame.cells) {

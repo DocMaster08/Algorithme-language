@@ -117,7 +117,7 @@ export class Interpreter {
     private readonly files = new Files(),
   ) {
     if (io.debug)
-      this.debug = new DebugRecorder(symbols, io.debug, source, school);
+      this.debug = new DebugRecorder(symbols, io.debug, source, school, files);
   }
   private get stringBase() {
     return this.school ? 0n : 1n;
@@ -332,6 +332,7 @@ export class Interpreter {
         };
         await location.write(pointer, statement.target.span);
         this.debug?.accessed(location, "write");
+        this.debug?.memory("allocate", pointer, statement.target.span);
         this.io.observer?.write(location, pointer, "allocation");
         return;
       }
@@ -792,6 +793,7 @@ export class Interpreter {
             en: "Only release an allocated cell once.",
             fr: "Ne libérez une cellule allouée qu’une fois.",
           });
+        this.debug?.memory("release", p, call.arguments[0]!.span);
         p.location = null;
         await destination!.write(null, span);
         this.debug?.accessed(destination!, "write");

@@ -1,3 +1,6 @@
+import type { DebugPoint } from "../../execution/protocol.js";
+import { drawHeap } from "./heap.js";
+import { views, type View } from "./heap-model.js";
 import type { DebugFrame } from "@algo/core";
 import { t } from "../learn/journal.js";
 import {
@@ -124,11 +127,14 @@ export function mountStructures(dialog: HTMLDialogElement) {
     hidden = false;
   let list: Structure[] = [],
     pin: string | undefined;
+  let point: DebugPoint, previous: DebugPoint | undefined;
+  let options: View[] = [];
+  let lens: View | undefined;
   let selected: Structure | undefined;
   let frameId: number | undefined;
   let horizontal: bigint | undefined, vertical: bigint | undefined;
   function layout() {
-    const exists = !!selected;
+    const exists = !!selected || !!lens;
     const full = exists && big;
     const shown = exists && (full || (!compact.matches && !hidden));
     toggle.hidden = !exists;
@@ -409,27 +415,52 @@ export function mountStructures(dialog: HTMLDialogElement) {
     layout();
   }
   function choose() {
-    selected = follow(list, pin);
+    info.classList.remove("xh-alert");
+    const autoStructure = follow(list);
+    const autoLens =
+      options[0]?.kind === "memory" &&
+      autoStructure?.shape.kind === "array" &&
+      autoStructure.root.access
+        ? undefined
+        : options[0];
+    lens = pin ? options.find((v) => v.key === pin) : autoLens;
+    selected = lens ? undefined : follow(list, pin);
     horizontal = vertical = undefined;
-    if (!selected) {
+    if (!selected && !lens) {
       layout();
       return;
     }
     select.replaceChildren(
-      new Option("Auto · " + follow(list)!.root.name, ""),
+      new Option("Auto · " + (autoLens?.label ?? autoStructure!.root.name), ""),
+      ...options.map((v) => new Option(v.label, v.key)),
       ...list.map((s) => new Option(s.root.name, s.root.name)),
     );
     select.value = pin ?? "";
-    paint();
+    if (lens) {
+      pages.replaceChildren();
+      drawHeap(body, info, detail, point, previous?.heap, lens, reveal);
+      layout();
+    } else paint();
   }
   select.onchange = () => {
     pin = select.value || undefined;
     choose();
   };
   return {
-    draw(frame: DebugFrame, before?: DebugFrame) {
+    draw(
+      frame: DebugFrame,
+      before: DebugFrame | undefined,
+      current: DebugPoint,
+      prior?: DebugPoint,
+    ) {
+      point = current;
+      previous = prior;
+      options = point.heap ? views(point.heap) : [];
       list = structures(frame, before);
-      if (frameId !== frame.id || !list.some((s) => s.root.name === pin))
+      if (
+        !options.some((v) => v.key === pin) &&
+        (frameId !== frame.id || !list.some((s) => s.root.name === pin))
+      )
         pin = undefined;
       frameId = frame.id;
       choose();

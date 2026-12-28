@@ -20,6 +20,7 @@ import { user } from "../../account/client.js";
 import "./playground.css";
 import { labelVisualizer, visualize } from "./xray.js";
 import { createLab } from "./lab.js";
+import { heapExamples } from "./heap-examples.js";
 import { callExamples } from "./call-examples.js";
 import { structureExamples } from "./structure-examples.js";
 import { scoreExample } from "./score-example.js";
@@ -50,6 +51,7 @@ const examples = {
   score: scoreExample,
   ...structureExamples,
   ...callExamples,
+  ...heapExamples,
   prices: {
     filename: "prix.algo",
     input: "12500\n5410\n3000\n4320\n10235\n44500\n2000",
@@ -383,6 +385,11 @@ function translate() {
         "X-Ray · Fiches d’élèves",
         "X-Ray · Copie ou Var",
         "X-Ray · Somme récursive",
+        "X-Ray · Adresse partagée",
+        "X-Ray · Insérer un maillon",
+        "X-Ray · Pile · LIFO",
+        "X-Ray · File · FIFO",
+        "X-Ray · Adresse perdue",
         "Liste de prix",
         "Supprimer les espaces",
         "Fichiers texte",
@@ -398,6 +405,11 @@ function translate() {
         "X-Ray · Student records",
         "X-Ray · Copy or Var",
         "X-Ray · Recursive sum",
+        "X-Ray · Shared address",
+        "X-Ray · Insert a node",
+        "X-Ray · Stack · LIFO",
+        "X-Ray · Queue · FIFO",
+        "X-Ray · Lost address",
         "Weekly prices",
         "Remove spaces",
         "Text files",
