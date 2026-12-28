@@ -47,6 +47,7 @@ export default defineConfig({
             Practice: "S’entraîner",
             Challenges: "Défis",
             Profile: "Profil",
+            Privacy: "Confidentialité",
           };
           return html.replace("<!--launch-->", () =>
             readFileSync(new URL("./src/launch.html", import.meta.url), "utf8")
@@ -111,6 +112,7 @@ export default defineConfig({
       },
       input: {
         playground: fileURLToPath(new URL("index.html", import.meta.url)),
+        privacy: fileURLToPath(new URL("privacy.html", import.meta.url)),
         profile: fileURLToPath(new URL("profile.html", import.meta.url)),
         practice: fileURLToPath(new URL("practice.html", import.meta.url)),
         challenges: fileURLToPath(new URL("challenges.html", import.meta.url)),

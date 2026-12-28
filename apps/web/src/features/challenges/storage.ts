@@ -277,6 +277,10 @@ async function initialize(connection: IDBDatabase) {
     try {
       channel = new BroadcastChannel("work." + db.name);
       channel.onmessage = (e) => {
+        if (!signedIn && e.data?.guestRemoved) {
+          location.replace("./");
+          return;
+        }
         if (
           !external &&
           typeof e.data === "string" &&
@@ -289,8 +293,20 @@ async function initialize(connection: IDBDatabase) {
     } catch {
       /* Cross-tab hints are optional. Transactions still serialize saves. */
     }
+    const openedAt = Date.now();
     window.addEventListener("pageshow", (event) => {
       if (!event.persisted) return;
+      try {
+        if (
+          !signedIn &&
+          Number(localStorage.getItem("algo.guest.removed")) >= openedAt
+        ) {
+          location.replace("./");
+          return;
+        }
+      } catch {
+        /* Optional cache invalidation. */
+      }
       // A frozen document can miss broadcasts. Don't replace a live editor.
       const tx = connection.transaction("records");
       const table = tx.objectStore("records");
@@ -419,4 +435,76 @@ export async function activityLog(
   };
   await finished(tx);
   return log;
+}
+
+// Read only the active database. Never enumerate auth storage or other
+// profiles. A removal compares and clears within the same transaction.
+export async function localArchive(
+  identity: string | undefined,
+  expected?: string,
+) {
+  if (!db) throw Error("storage");
+  const stores = ["records", "attempts", ...(identity ? ["sync"] : [])];
+  if (!!identity !== signedIn) throw Error("identity");
+  const tx = db.transaction(
+    stores,
+    expected === undefined ? "readonly" : "readwrite",
+  );
+  const table = tx.objectStore("records");
+  const keys = table.getAllKeys(),
+    values = table.getAll(),
+    attempts = tx.objectStore("attempts").getAll();
+  let result: string | undefined;
+  attempts.onsuccess = () => {
+    try {
+      const legacy: Record<string, string> = {},
+        tabs: Record<string, string> = {};
+      if (!identity)
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (
+            k &&
+            (portable(k) ||
+              /^algo\.(playground\.|xray\.|learn\.first-programs\.)/.test(k))
+          )
+            legacy[k] = localStorage.getItem(k)!;
+        }
+      const tabKey = "algo.playground.tab.v1." + (identity ?? "guest");
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const k = sessionStorage.key(i);
+        if (k && (k === tabKey || k.startsWith(tabKey + ".")))
+          tabs[k] = sessionStorage.getItem(k)!;
+      }
+      const { pending, failed } = saveStatus();
+      if (pending) throw Error("pending");
+      result = JSON.stringify({
+        format: "algorithme-local-v1",
+        profile: identity ? "account" : "guest",
+        records: Object.fromEntries(
+          keys.result.map((key, i) => [String(key), values.result[i]]),
+        ),
+        attempts: attempts.result,
+        failed,
+        legacy,
+        tabs,
+      });
+      if (expected === undefined) return;
+      if (result !== expected || failed.length) throw Error("changed");
+      for (const k of Object.keys(legacy)) localStorage.removeItem(k);
+      for (const k of Object.keys(tabs)) sessionStorage.removeItem(k);
+      for (const name of stores) tx.objectStore(name).clear();
+    } catch {
+      tx.abort();
+    }
+  };
+  await finished(tx);
+  if (expected !== undefined && !identity) {
+    channel?.postMessage({ guestRemoved: true });
+    try {
+      localStorage.setItem("algo.guest.removed", String(Date.now()));
+    } catch {
+      /* Already cleared. */
+    }
+  }
+  return result!;
 }

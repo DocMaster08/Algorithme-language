@@ -784,11 +784,13 @@
   max-height: 240px;
   color: #30443f;
 }
+.assistant .ai-consent,
 .assistant .ai-auto {
   font-size: 13px;
   font-weight: 500;
   line-height: 1.5;
 }
+.assistant .ai-consent input,
 .assistant .ai-auto input {
   vertical-align: middle;
   accent-color: var(--teal);

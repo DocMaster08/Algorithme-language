@@ -274,3 +274,130 @@ it("separates unrelated imports sharing an ID and retargets the draft and links"
     imported,
   );
 });
+
+it("resumes over 16 MiB of escaped offline attempts after a lost acknowledgement", async () => {
+  const { cloud, remote } = mock(),
+    db = await database("large");
+  const tx = db.transaction("attempts", "readwrite");
+  const source = 'é"'.repeat(160000);
+  for (let i = 0; i < 40; i++)
+    tx.objectStore("attempts").add({
+      key: String(i),
+      time: i,
+      exercise: "sample",
+      kind: "check",
+      success: true,
+      dependencies: [],
+      detail: "ok",
+      draft: { source, input: "", declarations: [] },
+    });
+  await finished(tx);
+  let calls = 0;
+  const save: Cloud["save"] = async (rev, changes) => {
+    expect(Buffer.byteLength(JSON.stringify(changes))).toBeLessThan(
+      2 * 1024 * 1024,
+    );
+    const next = await cloud.save(rev, changes);
+    if (++calls === 3) throw Error("lost reply");
+    return next;
+  };
+  await expect(synchronize(db, { ...cloud, save })).rejects.toThrow(
+    "lost reply",
+  );
+  const first = await snapshot(db);
+  expect(first.base.revision).toBe(2);
+  expect(first.data.size).toBe(40);
+  await synchronize(db, { ...cloud, save });
+  expect(remote().size).toBe(40);
+  expect((await snapshot(db)).data).toEqual(remote());
+  const done = calls;
+  await synchronize(db, { ...cloud, save });
+  expect(calls).toBe(done);
+}, 30000);
+it("retains an oversized record locally and reports capacity", async () => {
+  const { cloud, remote } = mock(),
+    db = await database("huge");
+  const value = "é".repeat(8 * 1024 * 1024);
+  await put(db, exercise, value);
+  await expect(synchronize(db, cloud)).rejects.toThrow("capacity");
+  expect((await snapshot(db)).data.get(exercise)).toBe(value);
+  expect(remote().size).toBe(0);
+});
+it("keeps edits made during an upload dirty until the next save", async () => {
+  const { cloud, remote } = mock(),
+    db = await database("typing");
+  await put(db, exercise, "first");
+  await synchronize(db, {
+    ...cloud,
+    save: async (revision, changes) => {
+      await put(db, exercise, "second");
+      return cloud.save(revision, changes);
+    },
+  });
+  expect(remote().get(exercise)).toBe("first");
+  await synchronize(db, cloud);
+  expect(remote().get(exercise)).toBe("second");
+});
+it("disables a provider without a complete account configuration", async () => {
+  const http = globalThis.fetch;
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  for (const account of [
+    undefined,
+    { url: "https://fixture.invalid", key: "" },
+    { url: "http://fixture.invalid", key: "public" },
+  ]) {
+    const app = createServer(
+      createHandler("configured", undefined, account),
+    ).listen(0, "127.0.0.1");
+    await once(app, "listening");
+    try {
+      const url =
+        "http://127.0.0.1:" + (app.address() as { port: number }).port;
+      expect(await (await http(url)).json()).toEqual({ available: false });
+      expect((await http(url, { method: "POST" })).status).toBe(503);
+    } finally {
+      app.close();
+    }
+  }
+  expect(fetch).not.toHaveBeenCalled();
+});
+it("releases an admitted job if the browser cancels the provider request", async () => {
+  const http = globalThis.fetch;
+  const app = createServer(
+    createHandler("key", undefined, {
+      url: "https://fixture.invalid",
+      key: "public",
+    }),
+  ).listen(0, "127.0.0.1");
+  await once(app, "listening");
+  const controller = new AbortController();
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json("ready"))
+    .mockImplementationOnce(async (_url, init) => {
+      controller.abort();
+      await once(init.signal, "abort");
+      throw Error("cancelled");
+    })
+    .mockResolvedValueOnce(Response.json("finished"));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const url = "http://127.0.0.1:" + (app.address() as { port: number }).port;
+    await expect(
+      http(url, {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          authorization: "Bearer fixture",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ track: "bac", text: "Sum the numbers" }),
+      }),
+    ).rejects.toThrow();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
+    expect(JSON.parse(fetch.mock.calls[2]![1].body).finish).toBe(true);
+  } finally {
+    app.close();
+  }
+});

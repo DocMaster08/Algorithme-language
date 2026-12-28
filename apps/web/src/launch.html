@@ -115,7 +115,7 @@
   </header>
   <div class="meter"></div>
   <section role="main">
-    <div role="heading" aria-level="1">__TITLE__</div>
+    <div role="heading" aria-level="1" data-fr="__FRENCH__">__TITLE__</div>
     <p role="status">Loading…</p>
     <div aria-hidden="true">
       <div class="ghost"></div>
@@ -141,7 +141,7 @@
       fr = localStorage.getItem("algo.language") === "fr";
     } catch {}
     document.documentElement.lang = fr ? "fr" : "en";
-    if (fr) title.textContent = "__FRENCH__";
+    if (fr) title.textContent = title.dataset.fr;
     document.title = title.textContent + " · Algorithme";
     message.textContent = fr ? "Chargement…" : "Loading…";
     const [retry, back] = buttons.querySelectorAll("button");

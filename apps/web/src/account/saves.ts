@@ -6,23 +6,11 @@ import {
 } from "../features/challenges/storage.js";
 import { t } from "../features/learn/journal.js";
 import { labelAccount } from "./view.js";
-import { status } from "./client.js";
+import { status, isSigningOut } from "./client.js";
 import "./saves.css";
 
-export function download(
-  name: string,
-  value: string,
-  type = "application/json",
-) {
-  const link = document.createElement("a");
-  const url = URL.createObjectURL(
-    new Blob([value], { type: type + ";charset=utf-8" }),
-  );
-  link.href = url;
-  link.download = name;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
+import { download } from "./download.js";
+export { download };
 function action(label: string, run: () => void) {
   const button = document.createElement("button");
   button.type = "button";
@@ -174,14 +162,18 @@ export function mountSaves() {
   );
   const reload = action("", () => location.reload());
   const versions = action("", review);
-  bar.append(note, error, retry, backup, versions, reload);
+  const privacy = document.createElement("a");
+  privacy.href = "./privacy.html";
+  bar.append(privacy, note, error, retry, backup, versions, reload);
   document.querySelector(".top")!.after(bar);
   const guard = (e: BeforeUnloadEvent) => {
+    if (isSigningOut()) return;
     e.preventDefault();
     e.returnValue = true;
   };
   let timer: number | undefined;
   function update() {
+    privacy.textContent = t("Privacy", "Confidentialité");
     labelAccount();
     const { external, failed, pending, unavailable } = saveStatus();
     const count = recoveryCopies().length;

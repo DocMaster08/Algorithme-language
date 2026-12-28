@@ -6,8 +6,17 @@ import {
 } from "./links.js";
 import { t } from "../features/learn/journal.js";
 import { listValues, saveStatus } from "../features/challenges/storage.js";
-import { client, configured, user, sync, status } from "./client.js";
+import {
+  client,
+  configured,
+  user,
+  sync,
+  status,
+  leaveDevice,
+} from "./client.js";
 import { guestWork } from "./sync.js";
+import { download } from "./download.js";
+import { localArchive } from "../features/challenges/storage.js";
 import "./style.css";
 
 let button: HTMLButtonElement;
@@ -38,6 +47,10 @@ function description() {
       "Another device has updates. Sync now to merge.",
       "Un autre appareil a des modifications. Synchronise pour les fusionner.",
     ),
+    capacity: t(
+      "Storage limit reached. Export your work, free space or shorten large drafts, then sync again.",
+      "Limite de stockage atteinte. Exporte ton travail, libère de l’espace ou raccourcis les grands brouillons puis synchronise à nouveau.",
+    ),
     offline: t(
       "Sync unavailable. Your work stays on this device. Check your connection and try again.",
       "Synchronisation indisponible. Ton travail reste sur cet appareil. Vérifie ta connexion et réessaie.",
@@ -47,13 +60,15 @@ function description() {
 export function labelAccount() {
   if (!button) return;
   const label =
-    status === "changed"
-      ? t("Sync needed", "À synchroniser")
-      : status === "offline"
-        ? t("Offline", "Hors ligne")
-        : user
-          ? t("Account", "Compte")
-          : t("Sign in", "Connexion");
+    status === "capacity"
+      ? t("Storage full", "Stockage plein")
+      : status === "changed"
+        ? t("Sync needed", "À synchroniser")
+        : status === "offline"
+          ? t("Offline", "Hors ligne")
+          : user
+            ? t("Account", "Compte")
+            : t("Sign in", "Connexion");
   button.querySelector("span")!.textContent = label;
   button.title = description();
   button.ariaLabel = label + " · " + description();
@@ -88,7 +103,7 @@ function open(result: string | null = null) {
   modal.className = "profile";
   modal.setAttribute("aria-labelledby", "profile-title");
   modal.innerHTML = `<header><h2 id="profile-title">${user ? t("Your account", "Ton compte") : t("Keep learning on any device", "Continue sur un autre appareil")}</h2><button aria-label="${t("Close", "Fermer")}">×</button></header>
- <p id="account-status" role="status"></p><section></section><p role="alert"></p>`;
+ <p id="account-status" role="status"></p><section></section><p><a href="./privacy.html">${t("Privacy and data controls", "Confidentialité et données")}</a></p><p role="alert"></p>`;
   document.body.append(modal);
   modal.onclose = () => modal.remove();
   modal.querySelector("button")!.onclick = () => modal.close();
@@ -213,8 +228,8 @@ function open(result: string | null = null) {
  <section class="copy" hidden><h3>${t("Guest work on this device", "Travail d’invité sur cet appareil")}</h3>
  <p>${t("Copy guest progress, exercises, code and attempts into this account. The guest originals stay here. Only copy your own work.", "Copie la progression, les exercices, le code et les essais de l’invité dans ce compte. Les originaux restent ici. Copie uniquement ton travail.")}</p>
  <button class="plain">${t("Copy guest work", "Copier le travail d’invité")}</button></section>
- <p class="notice">${t("This device keeps a local account cache for offline use. Sign out on shared computers.", "Cet appareil conserve une copie locale pour le mode hors connexion. Déconnecte-toi sur un ordinateur partagé.")}</p>
- <button class="out">${t("Sign out", "Se déconnecter")}</button>`;
+ <p class="notice">${t("Signing out keeps your account copy and any guest originals on this device. On shared computers, export and remove your copy in Privacy before leaving.", "La déconnexion conserve ta copie locale et les originaux de l’invité. Sur un appareil partagé, exporte et supprime ta copie dans Confidentialité avant de partir.")}</p>
+ <button class="export plain">${t("Export local work", "Exporter le travail local")}</button> <button class="out">${t("Sign out", "Se déconnecter")}</button>`;
   main.querySelector("strong")!.textContent = user.email ?? "";
   void guestWork()
     .then((data) => {
@@ -277,7 +292,9 @@ function open(result: string | null = null) {
   }
   function action(selector: string, run: () => Promise<void>) {
     main.querySelector<HTMLButtonElement>(selector)!.onclick = async () => {
-      const controls = main.querySelectorAll("button");
+      const controls = main.querySelectorAll<HTMLButtonElement>(
+        "button.refresh,.copy button",
+      );
       controls.forEach((b) => (b.disabled = true));
       feedback.textContent = "";
       try {
@@ -291,9 +308,52 @@ function open(result: string | null = null) {
   }
   action(".refresh", () => sync(true));
   action(".copy button", () => sync(true, true));
-  action(".out", async () => {
-    await sync(false).catch(() => {});
-    const { error } = await api.auth.signOut({ scope: "local" });
-    if (error) throw error;
-  });
+  main.querySelector<HTMLButtonElement>(".export")!.onclick = async () => {
+    try {
+      download("algorithme-account.json", await localArchive(user?.id));
+    } catch {
+      fail();
+    }
+  };
+  const out = main.querySelector<HTMLButtonElement>(".out")!;
+  out.onclick = async () => {
+    out.disabled = true;
+    const panel = document.createElement("div");
+    const leave = document.createElement("button");
+    const note = document.createElement("p");
+    note.role = "alert";
+    note.textContent = t(
+      "Checking your last changes…",
+      "Vérification des dernières modifications…",
+    );
+    leave.textContent = t(
+      "Sign out without waiting",
+      "Se déconnecter sans attendre",
+    );
+    leave.onclick = () => {
+      leave.disabled = true;
+      void leaveDevice().catch(() => {
+        leave.disabled = false;
+        fail();
+      });
+    };
+    panel.append(note, leave);
+    out.after(panel);
+    leave.focus();
+    try {
+      const incomplete = () =>
+        saveStatus().pending || saveStatus().failed.length;
+      if (incomplete()) throw Error("pending");
+      await sync(true);
+      if (incomplete() || !modal.open || leave.disabled || status !== "saved")
+        throw Error("pending");
+      await leaveDevice();
+    } catch {
+      note.textContent = t(
+        "Final sync incomplete. Retry with Sync now or export first. Unsynced work stays in this browser. Unsaved edits may be lost.",
+        "Synchronisation incomplète. Réessaie avec Synchroniser ou exporte ton travail. Les données non synchronisées restent ici. Les modifications non enregistrées risquent d’être perdues.",
+      );
+      leave.textContent = t("Sign out anyway", "Se déconnecter quand même");
+    }
+  };
 }

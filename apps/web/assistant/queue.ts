@@ -17,19 +17,22 @@ export async function reserve(
   if (!config.url || !config.key) return "disabled";
   const job_id = randomUUID();
   async function rpc(finish: boolean) {
-    const response = await fetch(new URL("/rest/v1/rpc/algo_job", config.url), {
-      method: "POST",
-      redirect: "error",
-      headers: {
-        "content-type": "application/json",
-        apikey: config.key,
-        authorization: authorization!,
+    const response = await fetch(
+      new URL("/rest/v1/rpc/algo_reserve", config.url),
+      {
+        method: "POST",
+        redirect: "error",
+        headers: {
+          "content-type": "application/json",
+          apikey: config.key,
+          authorization: authorization!,
+        },
+        signal: finish
+          ? AbortSignal.timeout(2500)
+          : AbortSignal.any([signal, AbortSignal.timeout(4000)]),
+        body: JSON.stringify({ job_id, model_provider: provider, finish }),
       },
-      signal: finish
-        ? AbortSignal.timeout(2500)
-        : AbortSignal.any([signal, AbortSignal.timeout(4000)]),
-      body: JSON.stringify({ job_id, model_provider: provider, finish }),
-    });
+    );
     if ([401, 403].includes(response.status)) return "signin";
     if (!response.ok) throw Error("queue");
     return (await response.json()) as string;

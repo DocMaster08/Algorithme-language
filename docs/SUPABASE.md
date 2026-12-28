@@ -1,6 +1,6 @@
 # Accounts and cloud sync
 
-Supabase is optional. With both settings absent, guest mode and the existing hosted assistant work as before. Every page has the same **Profile** link. Enabling accounts adds **Sign in** to the shared header. The Playground keeps program and routine drafts in the current tab, separately for guests and each signed-in account. These drafts are not synchronized.
+Supabase is optional. With both settings absent, guest mode, manual replies and local Ollama remain available. Every page has the same **Profile** link. Enabling accounts adds **Sign in** to the shared header. The Playground keeps program and routine drafts in this browser, separately for guests and each signed-in account. These drafts are not synchronized.
 
 ## Configure Supabase
 
@@ -13,7 +13,7 @@ Supabase is optional. With both settings absent, guest mode and the existing hos
 
 5. Copy **Project URL** and **Publishable key** from **Connect** or **Project Settings → API Keys**. Use the `sb_publishable_…` key. The browser and server use only public connection settings. Keep all secret, service role and database credentials out of Vite, Git and browser code.
 
-For the shared challenge library, also [apply the community migration and grant moderator access](COMMUNITY.md).
+Next apply the [community migration](COMMUNITY.md) and [account safety migration](../supabase/migrations/202612240001_account_safety.sql). Complete the [deployment checks](ACCOUNT-ROLLOUT.md) before inviting students.
 
 ## Google sign-in
 
@@ -53,15 +53,17 @@ For development put those lines in `apps/web/.env.local` and run `npm ci --inclu
 
 The account database uses IndexedDB. Changes are saved locally first and uploaded after a short pause. Opening a page or choosing **Sync now** pulls newer changes. An interrupted upload retries on the next visit or sync. Avoid clearing site data before syncing. If the browser blocks IndexedDB, enable site storage before using accounts.
 
-The server compares account revisions before accepting a batch. A stale device must pull and merge before writing. Each Learn step and Practice problem merges independently. Concurrent edits to the same draft keep the syncing device's version active, and **Download alternate versions** in Account offers the other version as a JSON backup for manual recovery. This file can contain personal code. A collection removal propagates through a deletion marker. Independent imports with colliding exercise IDs get separate IDs. A single upload batch is limited to 16 MiB. This is a beta for small personal libraries.
+The server compares account revisions before accepting a batch. A stale device must pull and merge before writing. Each Learn step and Practice problem merges independently. Concurrent edits to the same draft keep the syncing device's version active, and **Download alternate versions** in Account offers the other version as a JSON backup for manual recovery. This file can contain personal code. A collection removal propagates through a deletion marker. Independent imports with colliding exercise IDs get separate IDs. Uploads normally use 2 MiB batches. Larger records travel individually up to the 16 MiB server limit. Each acknowledged revision is checkpointed locally. If a record exceeds capacity, export it before reducing its size. Reading history and pulling a remote snapshot still require memory proportional to library size.
 
 ## Privacy and usage limits
 
-The migration creates three tables in `algo_private`, enables row-level security and revokes direct access. Keep that schema outside the exposed Data API schemas. Four functions in `public` require an authenticated JWT and use `auth.uid()`. The sync functions also compare the supplied profile with the authenticated identity. The server stores learner data as ordinary private database records accessible to project administrators. Deleting an auth user cascades to that account's cloud data. It cannot remove browser data on other devices.
+The migrations create private tables in `algo_private`, enables row-level security and revokes direct access. Keep that schema outside the exposed Data API schemas. Public RPCs use caller permissions. Private implementations check ownership or role for restricted operations. The sync functions also compare the supplied profile with the authenticated identity. The server stores learner data as ordinary private database records accessible to project administrators. Deleting an auth user cascades to that account's cloud data. It cannot remove browser data on other devices.
 
 When configured, hosted assistant calls require a signed-in user. A server-side queue allows one active call and up to three waiting calls per account across server instances. Requests wait up to about eight seconds for a slot, then return a busy response. A crashed request releases its slot after 60 seconds. Interrupted exercises are recoverable locally. No asynchronous worker or separate queue service is required.
 
-**Account** shows hosted calls started today. The default is **20 calls per account per UTC day**, including repairs and failed provider calls. Change the limit in `public.algo_usage()` with a new migration if needed. The queue stores ticket IDs, provider and timestamps. It does not log prompts or answers. Old job records are pruned on later requests after 30 days. Manual replies and Ollama bypass the hosted queue. Provider limits still apply to the project as a whole.
+**Account** shows hosted calls started today. The default is **20 calls per account per UTC day**, including repairs and failed provider calls. The shared daily ceiling is **200 starts per project**. Change limits in `algo_private.algo_usage()` and `algo_private.reserve_call` through a new migration if needed. The queue stores ticket IDs, provider and timestamps. It does not log prompts or answers. Old job records are pruned on later requests after 30 days. Manual replies and Ollama bypass the hosted queue. Provider limits still apply to the project as a whole.
+
+Open **Privacy** on any screen to export local records, confirm a readable backup, remove the current local copy or request account deletion. A failed final sync leaves the sign-out choice open. Use **Sync now** to retry or download your work before leaving.
 
 ## Troubleshooting
 

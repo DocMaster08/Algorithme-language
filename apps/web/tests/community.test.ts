@@ -67,10 +67,11 @@ beforeAll(async () => {
   // Stub the Supabase identity boundary. Run the real migrations and RPCs.
   await db.exec(`create role authenticated; create role anon; create schema auth;
  create table auth.users(id uuid primary key);
- insert into auth.users values('${a}'),('${b}');
+ insert into auth.users values('${a}'),('${b}'),('cccccccc-cccc-4ccc-accc-cccccccccccc');
  create function auth.uid() returns uuid language sql as $$select nullif(current_setting('app.uid',true),'')::uuid$$`);
   await db.exec(read("supabase/migrations/202612210001_phase5.sql"));
   await db.exec(migration);
+  await db.exec(read("supabase/migrations/202612240001_account_safety.sql"));
   await db.exec(`insert into algo_private.moderators values('${b}')`);
 }, 30000);
 afterAll(() => db.close());
@@ -189,3 +190,121 @@ it("lets authors resubmit a returned routine, withdraw it and report a built-in"
   await rpc("resolve", report!.id);
   expect(await list("reports")).toHaveLength(0);
 });
+
+it("isolates two profiles from guests, each other and moderators", async () => {
+  const student = "cccccccc-cccc-4ccc-accc-cccccccccccc";
+  await db.exec(`reset role`);
+  expect(
+    (
+      await db.query(
+        "select proname from pg_proc where pronamespace='public'::regnamespace and proname like 'algo_%' and prosecdef",
+      )
+    ).rows,
+  ).toEqual([]);
+  await login();
+  await expect(db.exec(`select public.algo_pull('${a}',0)`)).rejects.toThrow(
+    /permission denied/,
+  );
+  await login(a);
+  await db.exec(
+    `select public.algo_save('${a}',0,'{"collection.a":"private"}')`,
+  );
+  for (const id of [student, b]) {
+    await login(id);
+    await expect(db.exec(`select public.algo_pull('${a}',0)`)).rejects.toThrow(
+      /Wrong account/,
+    );
+    await expect(
+      db.exec(`select public.algo_save('${a}',1,'{}')`),
+    ).rejects.toThrow(/Wrong account/);
+    await expect(db.exec("select * from algo_private.items")).rejects.toThrow(
+      /permission denied/,
+    );
+    expect(
+      (await db.query(`select public.algo_pull('${id}',0) as snapshot`)).rows,
+    ).toEqual([{ snapshot: { changes: {}, revision: 0 } }]);
+  }
+  await login(a);
+  expect(
+    (await db.query(`select public.algo_pull('${a}',0) as snapshot`)).rows,
+  ).toEqual([
+    { snapshot: { changes: { "collection.a": "private" }, revision: 1 } },
+  ]);
+});
+it("enforces both quotas across accounts and keeps the old queue behind the same limit", async () => {
+  await login();
+  const reserve = async (name = "reserve") =>
+    (
+      await db.query(
+        `select public.algo_${name}(gen_random_uuid(),'groq') as result`,
+      )
+    ).rows[0]!.result;
+  await expect(reserve()).rejects.toThrow(/permission denied/);
+  await login(a);
+  await expect(
+    db.exec("select algo_private.algo_job(gen_random_uuid(),'groq')"),
+  ).rejects.toThrow(/permission denied/);
+  for (let i = 0; i < 20; i++) {
+    const job = (
+      await db.query<{ id: string }>("select gen_random_uuid() as id")
+    ).rows[0]!.id;
+    expect(
+      (await db.query(`select public.algo_reserve('${job}','groq') as result`))
+        .rows[0]!.result,
+    ).toBe("ready");
+    await db.exec(`select public.algo_reserve('${job}','groq',true)`);
+  }
+  expect(await reserve()).toBe("quota");
+  await db.exec("reset role;update algo_private.daily_calls set calls=199");
+  await login(b);
+  expect(await reserve()).toBe("ready");
+  expect(await reserve("job")).toBe("quota");
+  await login("cccccccc-cccc-4ccc-accc-cccccccccccc");
+  expect(await reserve()).toBe("quota");
+});
+
+it("keeps erasure requests private, reversible and bound to the requesting profile", async () => {
+  const request = async (id: string, action: string) =>
+    (
+      await db.query("select public.algo_erasure($1,$2) as pending", [
+        id,
+        action,
+      ])
+    ).rows[0]!.pending;
+  await login();
+  await expect(request(a, "status")).rejects.toThrow(/permission denied/);
+  await login(a);
+  expect(await request(a, "request")).toBe(true);
+  expect(await request(a, "request")).toBe(true);
+  await login(b);
+  expect(await request(b, "status")).toBe(false);
+  await expect(request(a, "cancel")).rejects.toThrow(/Wrong account/);
+  await login(a);
+  expect(await request(a, "cancel")).toBe(false);
+});
+
+it("restores the isolated database and verifies the deployed ACL inventory and ownership", async () => {
+  await db.exec("reset role");
+  await login(a);
+  await db.exec(
+    `select public.algo_save('${a}',0,'{"collection.a":"private"}');reset role`,
+  );
+  const verify = read("supabase/verify-account-safety.sql");
+  await db.exec(verify);
+  const restored = new PGlite({ loadDataDir: await db.dumpDataDir() });
+  try {
+    await restored.exec(verify);
+    await restored.exec(`set role authenticated; set app.uid='${a}'`);
+    expect(
+      (await restored.query(`select public.algo_pull('${a}',0) as snapshot`))
+        .rows,
+    ).toEqual([
+      { snapshot: { changes: { "collection.a": "private" }, revision: 1 } },
+    ]);
+    await expect(
+      restored.exec(`select public.algo_pull('${b}',0)`),
+    ).rejects.toThrow(/Wrong account/);
+  } finally {
+    await restored.close();
+  }
+}, 30000);

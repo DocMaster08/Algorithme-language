@@ -85,3 +85,9 @@
     justify-content: flex-start;
   }
 }
+
+.work-status a {
+  margin-right: auto;
+  color: var(--teal);
+  text-underline-offset: 3px;
+}
