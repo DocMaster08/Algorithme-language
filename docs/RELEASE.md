@@ -40,6 +40,8 @@ Review deployment errors and aggregate `hosted_exercise` 429, 503 and 504 counts
 
 ## Supervised pilot
 
+The project maintainer owns pilot support, decides whether to roll back and authorizes reopening. Share the agreed support channel with participants before the first session.
+
 Before invitations, confirm a support contact, rollback authority, approved devices, the school’s privacy arrangements and a time to review feedback. Start with a small group using guest mode on individual devices and keep exports. Enable accounts only after the live backup and staging restore checks, email and enabled OAuth flows, moderation and physical second-device sync pass. Keep hosted generation off for the pilot unless limits, provider settings and consent have been verified.
 
 Ask each participant to complete a lesson, repair a Practice exercise, inspect a failed challenge in X-Ray, resubmit, and reopen saved work. Include both editions and languages. Repeat the [assistive technology and phone checks](learning-paths.md#student-journeys). Record only the track, browser family, step, expected and actual behavior, severity and recovery result. Review unresolved issues before deciding on a wider rollout.

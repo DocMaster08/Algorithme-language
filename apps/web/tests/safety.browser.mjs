@@ -254,13 +254,25 @@ try {
   await page.click(".out");
   await guest();
   await page.click(".work-status a");
-  await page.click("#export");
+  // Click returns before the asynchronous archive snapshot is complete.
+  // Change storage only after the original download is ready.
+  const [staleDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.click("#export"),
+  ]);
+  assert.equal(await staleDownload.failure(), null);
+  await page.locator("#confirmation input").waitFor();
   await page.evaluate(() =>
     localStorage.setItem("algo.playground.v2", "new work"),
   );
   await page.check("#confirmation input");
   await page.click("#erase");
   await page.getByText(/Could not complete removal/).waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => localStorage.getItem("algo.playground.v2") === "new work",
+    ),
+  );
   await page.click("#export");
   await page.check("#confirmation input");
   await page.click("#erase");
