@@ -38,7 +38,7 @@ try {
   });
   const find = (s) => page.locator(s);
   const topic = (id) => find('.exam-topics input[value="' + id + '"]');
-  const reveal = find(".exam-preview .primary");
+  const reveal = find(".exam-preview .exam-print");
   const back = find(".exam-open .plain");
   const snapshot = async (name) => {
     assert.equal(

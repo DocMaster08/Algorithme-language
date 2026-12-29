@@ -24,6 +24,12 @@ let db: IDBDatabase | undefined;
 const records = new Map<string, string>();
 let opening: Promise<void> | undefined;
 const fault = () => window.dispatchEvent(new Event("library-write-error"));
+// Exam snapshots are local to the current profile. Keep them in records
+// for archive and deletion, outside portable sync and normal draft caching.
+export function examRecords(mode: "readonly" | "readwrite") {
+  if (!db) throw Error("storage");
+  return db.transaction("records", mode).objectStore("records");
+}
 export const persistent = () => !!db;
 export function finished(tx: IDBTransaction) {
   return new Promise<void>((resolve, reject) => {
@@ -258,7 +264,8 @@ async function initialize(connection: IDBDatabase) {
         const clean = JSON.stringify(decodeHistory(cursor.value));
         if (clean !== cursor.value) cursor.update(clean);
         records.set(revisionKey, clean);
-      } else records.set(String(cursor.key), cursor.value);
+      } else if (!String(cursor.key).startsWith("exam.v1."))
+        records.set(String(cursor.key), cursor.value);
       cursor.continue();
       return;
     }

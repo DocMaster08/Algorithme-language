@@ -1,0 +1,400 @@
+body:has(.desk-live) :is(#reference, #nav, .work-status, .top .brand) {
+  display: none !important;
+}
+body:has(.desk-live) .top-inner::before {
+  content: "Algorithme";
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  margin-right: auto;
+}
+body:has(.desk-live) .top-inner {
+  justify-content: flex-end;
+  min-height: 48px;
+}
+.desk-loading a {
+  margin: 14px;
+  display: inline-block;
+}
+.desk {
+  overflow: visible;
+}
+.desk [hidden] {
+  display: none !important;
+}
+.desk-top,
+.desk-controls,
+.desk-info,
+.desk-tools,
+.desk-nav,
+.desk-banner,
+.desk-warning {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.desk-top {
+  position: sticky;
+  top: var(--keyboard-offset, 0px);
+  z-index: 8;
+  justify-content: space-between;
+  background: #134346;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 12px;
+  box-shadow: 0 4px 0 #13434613;
+}
+.desk-controls {
+  flex: 1;
+}
+.desk-clock {
+  font: 700 clamp(17px, 2vw, 24px) var(--mono);
+  color: #ffcf79;
+  font-variant-numeric: tabular-nums;
+}
+.desk-clock[data-low="true"] {
+  color: #ffe2da;
+  background: #913b22;
+  border-radius: 5px;
+  padding: 2px;
+}
+.desk-controls select {
+  font: 600 15px system-ui;
+  color: white;
+  border: 1px solid #79a19b;
+  background: #134346;
+  padding: 8px;
+  border-radius: 8px;
+  min-width: 0;
+  min-height: 44px;
+}
+.desk-controls select option {
+  background: white;
+  color: #134346;
+}
+.desk-controls .desk-review {
+  margin-left: auto;
+  background: #ffcf79;
+  color: #153637;
+  border: 0;
+}
+.desk-controls .desk-review:hover {
+  background: #ffe3a3;
+  color: #153637;
+}
+.desk-top :focus-visible {
+  outline-color: white;
+}
+.desk-status {
+  font-size: 14px;
+}
+.desk-warning,
+.desk-banner:not(:empty) {
+  padding: 14px 18px;
+  background: #fef0d2;
+  color: #673600;
+  border-radius: 8px;
+  margin: 12px 0;
+}
+.desk-banner p,
+.desk-warning span {
+  flex: 1 1 220px;
+  margin: 0;
+  line-height: 1.45;
+}
+.desk-info {
+  justify-content: space-between;
+  margin: 24px 0 12px;
+}
+.desk-info h1 {
+  font-size: clamp(21px, 2vw, 28px);
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+.desk-nav {
+  padding-bottom: 12px;
+  border-bottom: 2px solid #134346;
+  color: var(--muted);
+}
+.desk-nav span {
+  margin-left: auto;
+  font-weight: 600;
+}
+.desk-nav button:disabled,
+.desk-tools button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.desk-flag[aria-pressed="true"] {
+  background: #ffe2a7;
+  color: #673600;
+  border-color: #ebcc88;
+}
+.desk-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.17fr);
+  gap: clamp(24px, 4vw, 48px);
+  margin-top: 20px;
+}
+.desk .exam-question {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.desk .exam-question pre,
+.desk-tables pre,
+.desk-run pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 280px;
+  overflow: auto;
+}
+.desk .exam-example {
+  gap: 10px;
+}
+.desk .exam-question h2 {
+  font-size: 21px;
+  line-height: 1.32;
+  margin-bottom: 12px;
+}
+.desk .exam-question li {
+  margin-bottom: 6px;
+}
+.desk-answers {
+  min-width: 0;
+}
+.desk-answers > label,
+.desk-tables summary {
+  font-size: 16px;
+  font-weight: 700;
+  display: block;
+  margin: 0 0 8px;
+}
+.desk-answers > textarea {
+  resize: vertical;
+  width: 100%;
+  display: block;
+  font: 15px/1.5 var(--mono);
+  color: inherit;
+  padding: 10px;
+  border: 1px solid #93b1ab;
+  background: var(--paper);
+  border-radius: 8px;
+  margin-bottom: 18px;
+}
+.desk-tables summary {
+  display: list-item;
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--teal);
+}
+.desk-tables .declaration-tables {
+  grid-template-columns: 1fr;
+}
+.desk-tables {
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--exam-rule);
+}
+.desk-editor {
+  background: #fffefa;
+  border: 1px solid #93b1ab;
+  display: grid;
+  grid-template-columns: 3.4em minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 8px;
+  height: clamp(240px, 41vh, 480px);
+  resize: vertical;
+  min-height: 150px;
+  margin: 0 0 14px;
+}
+.desk-editor:focus-within {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+.desk-editor > div {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  background: #fffefa;
+  min-height: 0;
+}
+.desk-editor .desk-source,
+.desk-editor pre {
+  margin: 0;
+  padding: 12px;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  font: 16px/1.55 var(--mono);
+  letter-spacing: normal;
+  font-variant-ligatures: none;
+  tab-size: 2;
+  border: 0;
+  text-align: left;
+  box-sizing: border-box;
+  color: #172e35;
+}
+.desk-editor .desk-lines {
+  height: max-content;
+  min-height: 100%;
+  color: #4a706b;
+  padding: 12px 8px 12px 0;
+  background: #edf4ef;
+  text-align: right;
+}
+.desk-editor .desk-paint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: none;
+  overflow: visible;
+}
+.desk-editor textarea.desk-source {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  color: transparent;
+  caret-color: #152e35;
+  background: transparent;
+  overflow: auto;
+  resize: none;
+}
+.desk-editor .desk-source::selection {
+  background: #72bfc970;
+  color: transparent;
+}
+.desk-paint .t-keyword {
+  color: #7945a3;
+}
+.desk-paint .t-number,
+.desk-paint .t-type {
+  color: #a44717;
+}
+.desk-paint .t-builtin {
+  color: #0755b0;
+}
+.desk-paint .t-string {
+  color: #00634f;
+}
+.desk-paint .t-comment {
+  color: #576b70;
+}
+.desk-dialog {
+  width: min(480px, 94vw);
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid #93b1ab;
+  border-radius: 15px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.45;
+}
+.desk-dialog::backdrop {
+  background: #10282ec2;
+}
+.desk-dialog h2 {
+  margin: 0 0 12px;
+  line-height: 1.25;
+}
+.desk-dialog ol {
+  padding-left: 24px;
+}
+.desk-dialog small {
+  display: block;
+  color: var(--muted);
+}
+.desk-dialog li {
+  margin-bottom: 10px;
+}
+.desk-dialog button {
+  margin: 4px 7px 4px 0;
+  min-height: 44px;
+}
+.desk :is(input, textarea, button, summary) {
+  scroll-margin-top: 110px;
+}
+@media (max-width: 850px) {
+  .desk-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-nav,
+  .desk-info,
+  .desk-tools {
+    gap: 6px;
+  }
+  .desk-top {
+    gap: 4px;
+    padding: 8px 10px;
+  }
+  .desk-controls {
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+    width: 100%;
+  }
+  .desk-clock {
+    font-size: 16px;
+  }
+  .desk .desk-top :is(select, button) {
+    font-size: 13px;
+    padding: 6px 4px;
+    min-height: 44px;
+  }
+  .desk-status {
+    width: 100%;
+    font-size: 12px;
+  }
+  .desk .desk-controls select {
+    flex: 1;
+  }
+  .desk .plain {
+    font-size: 14px;
+    padding: 8px;
+    min-height: 44px;
+  }
+  .desk-nav span {
+    display: none;
+  }
+  .desk-nav {
+    justify-content: space-between;
+  }
+  .desk-editor {
+    grid-template-columns: 2.6em minmax(0, 1fr);
+  }
+  .desk-editor .desk-lines {
+    padding-right: 4px;
+  }
+  .desk-editor .desk-source,
+  .desk-editor .desk-paint {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 480px) {
+  .desk-top {
+    margin: 0 -10px;
+  }
+  .desk-controls .desk-review {
+    max-width: 84px;
+    line-height: 1.1;
+    white-space: normal;
+  }
+}
+@media (forced-colors: active) {
+  .desk-editor .desk-source {
+    color: CanvasText;
+    caret-color: CanvasText;
+  }
+  .desk-editor .desk-paint {
+    display: none;
+  }
+  .desk-editor:focus-within {
+    outline-color: Highlight;
+  }
+}

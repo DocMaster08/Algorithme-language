@@ -108,13 +108,17 @@ The 3ème SI course includes 59 lessons across ten chapters. Each chapter also o
 
 The Faculté collection adapts TD1–TD4, linked lists and stacks, with an extra queue exercise. The Bac problems adapt selected questions from Tunisian Sciences de l’informatique exams. Links in each problem open scans from the [Devoirat archive](https://www.devoirat.net/examens-bac-tunisie/). Input limits and output formats are specific to these coding exercises.
 
-### Generate a mock exam
+### Take a mock exam
 
-In **Challenges → Mock exam** (**Défis → Examen blanc**), choose a track, up to five topics, a difficulty and 30, 60 or 90 minutes. Leave topics blank for a mixed paper. Preview the breakdown out of 20 before opening the questions. The estimates include time to review. Extra time leaves the questions and marks unchanged. A narrow selection can give a shorter paper.
+In **Challenges → Mock exam** (**Défis → Examen blanc**), pick a track, up to five topics, a difficulty and 30, 60 or 90 minutes. Leave topics blank for a mixed paper. Preview the breakdown out of 20. Extra time leaves the questions and marks unchanged. Narrow selections can give shorter papers.
 
-Use your own timer and write answers on paper. **Print / Save PDF** keeps a copy. You can switch languages without changing the questions. Reloading clears this preview and its in-memory list of opened papers. The generator takes existing challenge progress into account and leaves it unchanged. This release does not time or grade answers.
+- **Timed exam** shows the rules and mark allocation. The clock begins when you confirm **Start timer**. It keeps running when you leave, close the browser or change the interface language. Opening a printable paper instead reveals the questions without starting a timer.
+- Answer in any order. Enter the trace, write the code and flag questions for review. School editions use declaration tables. Faculté uses inline declarations. Routine questions supply signatures and a caller. Scratch work is separate. The writing editor has line numbers and coloring only.
+- **Review & submit** lists missing parts. Confirm to lock the whole paper. At expiry the last eligible answers are locked, including on the next visit if you closed the page. **Practice copy** lets you edit and run the visible example separately. Automatic marking and corrections are planned for Phase 3.
 
-The reviewed [exam bank](apps/web/src/features/challenges/exam/bank.ts) covers all 75 official challenges. Ten have a [reviewed variant](apps/web/src/features/challenges/exam/variants.ts). Estimates and the allocation between hand tracing and coding are provisional. Run `npm test -- exam.test.ts` to check the inventory, paper generator, hand traces and reference programs. After a build, `npm run test:journeys` includes the exam browser checks.
+Timed attempts use the device clock, IndexedDB and Web Locks on a secure origin. One workspace per browser profile can write at a time. Return through **Profile → Mock exams** in the same browser and account or guest profile. Exam records are device-local and separate from Challenge results and cloud sync. An already open exam works offline. Loading the app again requires connectivity. If saving fails, keep the tab open, export a JSON copy of your work and retry. Export is for recovery by hand. It does not restart an exam. These are personal simulations with local tests and deadlines.
+
+The reviewed [exam bank](apps/web/src/features/challenges/exam/bank.ts) covers 75 official challenges. Ten have a [variant](apps/web/src/features/challenges/exam/variants.ts). Estimates and mark weights are provisional. Run `npm test -- exam` for the generator and attempt checks. After a build, `npm run test:journeys` includes the exam browser tests.
 
 ### Generate challenges from an exercise
 

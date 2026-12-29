@@ -16,7 +16,11 @@ import {
   type Paper,
 } from "./generate.js";
 import { statement, preview } from "./paper.js";
+import { marks, instructions } from "./instructions.js";
 import "./exam.css";
+import { attempts, openDesk } from "./session.js";
+import { startPrompt } from "./start.js";
+import type { Attempt } from "./attempt.js";
 
 // Each track has its own in-memory selection. Changing language should
 // never reroll the paper or mark a normal challenge as attempted.
@@ -30,14 +34,29 @@ const sessions = new Map<Track, Session>();
 const revealed = new Set<string>();
 const names = (ids: Topic[]) => ids.map((id) => local(topics[id])).join(" · ");
 const time = (n: number) => n + " min";
-const marks = (n: number) => n + (n === 1 ? " pt" : " pts");
 
-export function showExam(
+export async function showExam(
   root: HTMLElement,
   track: Track,
   tracks: Record<Track, string>,
   levels: string[],
+  signal: AbortSignal,
+  requested: string | undefined,
+  reopen: () => void,
 ) {
+  let past: Attempt[] = [];
+  let unavailable = false;
+  try {
+    past = await attempts();
+  } catch {
+    unavailable = true;
+  }
+  if (signal.aborted) return;
+  const existing = requested || past.find((a) => !a.submitted)?.id;
+  if (existing) return openDesk(root, tracks, signal, existing, reopen);
+  for (const a of past)
+    for (const q of a.paper.questions) revealed.add(questionKey(q));
+
   document.title =
     t("Mock exam", "Examen blanc") + " · " + tracks[track] + " · Algorithme";
   const state: Session = sessions.get(track) ?? {
@@ -63,8 +82,8 @@ export function showExam(
       el(
         "p",
         t(
-          "Build a paper to solve by hand. Preview the marks and timing before opening the questions.",
-          "Compose un sujet à traiter sur papier. Vérifie le barème et la durée avant de découvrir les questions.",
+          "Choose a timed exam or a printable paper. Preview the marks and timing before opening the questions.",
+          "Choisis un examen chronométré ou un sujet imprimable. Vérifie le barème et la durée avant de commencer.",
         ),
       ),
     );
@@ -334,21 +353,42 @@ export function showExam(
           main.querySelector("h1")!.focus();
           window.scrollTo(0, 0);
         },
-        "primary",
+        "plain exam-print",
       );
       const again = action(
         t("Another paper", "Autre sujet"),
         () => refresh(true),
         "plain exam-again",
       );
+      const start = action(
+        t("Timed exam", "Examen chronométré"),
+        () =>
+          startPrompt(main, paper, () => {
+            sessions.delete(track);
+            void openDesk(root, tracks, signal, paper, reopen);
+          }),
+        "primary exam-timed",
+      );
+      if (unavailable) {
+        result.append(
+          el(
+            "p",
+            t(
+              "Cannot access local exams. Restore browser storage and reload to resume or start a timed exam.",
+              "Copies locales inaccessibles. Rétablis le stockage et recharge la page pour reprendre ou démarrer un examen.",
+            ),
+            "exam-note",
+          ),
+        );
+      } else actions.append(start);
       actions.append(reveal, again);
       result.append(
         actions,
         el(
           "p",
           t(
-            "Use your own timer. Print or save the paper before reloading to keep these questions.",
-            "Utilise ton propre minuteur. Imprime ou enregistre le sujet avant de recharger la page pour le conserver.",
+            "Timed exams save on this device. Opening the printable version reveals the questions.",
+            "La copie chronométrée est enregistrée sur cet appareil. Le sujet imprimable dévoile les questions.",
           ),
           "exam-fine",
         ),
@@ -401,7 +441,7 @@ export function showExam(
           state.open = false;
           setup();
           main
-            .querySelector<HTMLButtonElement>(".exam-actions .primary")
+            .querySelector<HTMLButtonElement>(".exam-actions .exam-print")
             ?.focus();
         },
         "plain",
@@ -410,81 +450,7 @@ export function showExam(
     main.replaceChildren(head, bar);
     for (const [i, q] of paper.questions.entries()) {
       const task = statement(q);
-      const part = el("article", "", "exam-question");
-      part.append(
-        el(
-          "h2",
-          String(i + 1) + ". " + local(task.title) + " · " + marks(q.marks),
-        ),
-        el("p", local(task.prompt)),
-      );
-      const pair = el("div", "", "exam-example");
-      for (const [label, text] of [
-        [t("Sample input", "Exemple d’entrée"), task.example[0]],
-        [t("Expected output", "Sortie attendue"), task.example[1]],
-      ] as const) {
-        const col = el("div");
-        col.append(el("strong", label), el("pre", text || "—"));
-        pair.append(col);
-      }
-      part.append(
-        pair,
-        el(
-          "h3",
-          t("A. Trace by hand", "A. Trace manuelle") +
-            " · " +
-            marks(task.traceMarks),
-        ),
-        el(
-          "p",
-          t(
-            "Write the exact output for this input.",
-            "Donne la sortie exacte pour cette entrée.",
-          ),
-        ),
-        el("pre", task.traceInput || "—"),
-      );
-      part.append(
-        el(
-          "h3",
-          (task.headers
-            ? t("B. Complete the routines", "B. Complète les modules")
-            : t("B. Write the program", "B. Écris le programme")) +
-            " · " +
-            marks(task.codeMarks),
-        ),
-      );
-      if (task.headers) {
-        part.append(
-          el(
-            "p",
-            t(
-              "Use these signatures with the supplied caller.",
-              "Respecte ces signatures et utilise le programme fourni.",
-            ),
-          ),
-          el("pre", task.headers.join("\n")),
-          el("pre", task.caller),
-        );
-      } else
-        part.append(
-          el(
-            "p",
-            track === "fac"
-              ? t(
-                  "Include inline declarations.",
-                  "Inclus les déclarations dans le programme.",
-                )
-              : t(
-                  "Include your declaration tables.",
-                  "Ajoute tes tableaux de déclaration.",
-                ),
-          ),
-        );
-      const rules = el("ul");
-      for (const label of task.methods) rules.append(el("li", local(label)));
-      part.append(rules);
-      main.append(part);
+      main.append(instructions(task, track, q, i));
     }
   }
   if (state.open && state.result && "paper" in state.result)
