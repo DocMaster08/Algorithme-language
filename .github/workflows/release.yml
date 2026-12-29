@@ -1,0 +1,54 @@
+name: Release checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      BROWSER_CHANNEL: chromium
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit
+      - run: npm audit --audit-level=high
+      - name: Report available dependency updates
+        run: npm outdated --workspaces --include-workspace-root || test $? -eq 1
+      - run: npm run format:check
+      - run: npm run build
+      - run: npm run test:cli
+      - run: npm test -- --maxWorkers=3
+      - name: Install the locked Playwright browser
+        run: node node_modules/playwright-core/cli.js install --with-deps chromium
+      - run: npm run test:preservation
+      - run: npm run test:experience
+      - run: npm run test:safety
+      - run: npm run test:journeys
+      - name: Check out previous release for rollback rehearsal
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .previous
+          persist-credentials: false
+      - name: Build previous guest app
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        working-directory: .previous
+        run: npm ci --no-audit && npm run build
+      - name: Verify rollback and return on one browser origin
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          PREVIOUS_DIST: .previous/apps/web/dist
+        run: npm run test:rollback

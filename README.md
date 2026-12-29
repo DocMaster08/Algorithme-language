@@ -4,14 +4,14 @@ Algorithme is a French-keyword programming language with a command-line runner a
 
 ## Run locally
 
-Install dependencies from the repository root with `npm ci`.
+Use Node.js 22.24.0 (see `.nvmrc`). Install dependencies from the repository root with `npm ci`.
 
 ```sh
 npm run dev -- --run examples/linked-list.algo
 npm run playground
 ```
 
-The CLI checks a program by default. Use `--run` to execute it, `--tokens` to inspect its tokens, or `--ast` to inspect its syntax tree. The playground can open a local `.algo` file and takes one input value per line for `lire`.
+The CLI accepts exactly one source file and checks it by default. See the [runnable examples and diagnostic fixtures](examples/README.md). Use `--run` to execute it, `--tokens` to inspect its tokens, or `--ast` to inspect its syntax tree. The playground can open a local `.algo` file and takes one input value per line for `lire`.
 
 Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** for inline declarations.
 
@@ -140,6 +140,10 @@ npm run playground:preview
 ```
 
 `npm run build` builds all six workspaces. The static playground build is in `apps/web/dist`. To build only the playground and its dependencies, use `npm run playground:build`.
+
+## Release checks
+
+See [release and pilot procedures](docs/RELEASE.md) for CI, local verification, database recovery, rollback and public health checks.
 
 ## Vercel
 

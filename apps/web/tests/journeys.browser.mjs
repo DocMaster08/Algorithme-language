@@ -86,7 +86,7 @@ Fin`,
     const p = await context.newPage();
     p.setDefaultTimeout(5500);
     const errors = [];
-    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("pageerror", (e) => errors.push(e.name));
     const ready = async () => {
       await p.locator("#launch").waitFor({ state: "detached" });
       await p.locator("#app h1").first().waitFor();

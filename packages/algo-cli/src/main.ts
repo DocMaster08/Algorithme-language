@@ -20,14 +20,21 @@ async function main(): Promise<void> {
 
   const unknownFlag = args.find(
     (arg) =>
-      arg.startsWith("--") &&
+      arg.startsWith("-") &&
       !["--school", "--tokens", "--ast", "--run"].includes(arg),
   );
-  const filePath = args.find((arg) => !arg.startsWith("--"));
+  const files = args.filter((arg) => !arg.startsWith("-"));
+  const [filePath] = files;
 
-  if (unknownFlag !== undefined || filePath === undefined) {
+  if (
+    unknownFlag !== undefined ||
+    filePath === undefined ||
+    files.length !== 1
+  ) {
     if (unknownFlag !== undefined) {
       console.error(`Unknown option: ${unknownFlag}`);
+    } else {
+      console.error("Provide exactly one source file.");
     }
     console.error(
       "Usage: npm run dev -- [--school] [--tokens] [--ast | --run] <file.algo>",
@@ -81,8 +88,8 @@ async function main(): Promise<void> {
     );
     console.log(`Parsing successful: ${filePath}`);
     console.log("Semantic analysis successful.");
-  } catch (error) {
-    console.error("Unexpected error:", error);
+  } catch {
+    console.error("Unexpected error while processing the program.");
     process.exitCode = 1;
   }
 }
