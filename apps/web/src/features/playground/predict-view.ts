@@ -59,6 +59,7 @@ export function mountPredict(
     dialog.classList.toggle("xp-on", on);
     toggle.setAttribute("aria-pressed", String(on));
     if (!value) reset();
+    else refocus = true;
     api.draw();
   }
   toggle.onclick = () => enable(!on);
@@ -97,6 +98,7 @@ export function mountPredict(
     const heading = el("div", "", "xp-head");
     const caption = el("h3", t("Predict", "Prédire"));
     caption.tabIndex = -1;
+    caption.id = "xp-question";
     heading.append(
       caption,
       el(
@@ -208,7 +210,9 @@ export function mountPredict(
         );
     } else {
       caption.textContent = question(p.prompt);
-      panel.append(line(p.line));
+      const instruction = line(p.line);
+      instruction.id = "xp-instruction";
+      panel.append(instruction);
       // Phones show one inspector at a time. Keep the current frame available
       // without dismissing the question or discarding a half-typed answer.
       const frame = p.frames[0];
@@ -239,9 +243,13 @@ export function mountPredict(
       }
       const binary = p.prompt.kind === "if" || p.prompt.kind === "loop";
       const suggestions = el("div", "", "xp-options");
+      suggestions.role = "group";
+      suggestions.setAttribute("aria-labelledby", "xp-question");
+      suggestions.setAttribute("aria-describedby", "xp-instruction");
       if (!binary) {
         const form = el("form", "");
         const field = el("input", "");
+        field.setAttribute("aria-describedby", "xp-question xp-instruction");
         field.autocomplete = "off";
         field.maxLength = 256;
         field.required = true;
@@ -267,6 +275,7 @@ export function mountPredict(
     panel.scrollTop = 0;
     if (refocus && !blocked) {
       caption.focus({ preventScroll: true });
+      caption.scrollIntoView({ block: "nearest" });
       refocus = false;
     }
   }

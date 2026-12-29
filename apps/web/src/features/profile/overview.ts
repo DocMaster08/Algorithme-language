@@ -1,3 +1,8 @@
+import {
+  inventory,
+  seriesRoute,
+} from "../learn/basics/bac/series/inventory.js";
+import { loadWorkbook } from "../learn/basics/bac/series/progress.js";
 import { problems } from "../learn/course.js";
 import { journal, local, t } from "../learn/journal.js";
 import { path, chapterFor, type Track } from "../learn/basics/outline.js";
@@ -54,13 +59,30 @@ export function practice() {
     title: next ? local(next.title) : t("Skill map", "Carte des compétences"),
   };
 }
+export function workbookProgress() {
+  const { attempts } = loadWorkbook();
+  return {
+    done: inventory.filter((e) => attempts[e.no]?.completed).length,
+    total: inventory.length,
+    href: "./learn.html" + seriesRoute(),
+  };
+}
 export const published = (items: Summary[]) =>
   items.map((item) => ({ ...item, id: publicId(item.id) }));
 export function challengeProgress(items: Summary[]) {
   const all = [...catalog, ...published(items)];
-  const active = all.find((p) => savedState(p.id) === "started");
+  const entries = all.map((item) => ({ ...item, state: savedState(item.id) }));
+  const active = entries.find((e) => e.state === "started");
   return {
-    done: all.filter((p) => savedState(p.id) === "solved").length,
+    done: entries.filter((p) => p.state === "solved").length,
+    breakdown: levels.map((level) => {
+      const rows = entries.filter((e) => e.track === level);
+      return {
+        level,
+        total: rows.length,
+        done: rows.filter((e) => e.state === "solved").length,
+      };
+    }),
     total: all.length,
     href:
       "./challenges.html" +

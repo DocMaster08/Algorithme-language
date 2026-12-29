@@ -26,6 +26,12 @@
   font-size: 14px;
   min-width: 155px;
 }
+.score small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.4;
+  margin-bottom: 3px;
+}
 .score strong {
   color: white;
   font-size: 32px;

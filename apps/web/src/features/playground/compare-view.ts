@@ -130,6 +130,7 @@ function results(
     t("Comparison step", "Étape de comparaison"),
   );
   const status = el("span", "", "xi-status");
+  status.tabIndex = -1;
   status.setAttribute("role", "status");
   const grid = el("div", "", "xi-table");
   grid.tabIndex = 0;
@@ -364,12 +365,14 @@ export function mountComparison(
       [listingSource(request), listingSource(other)],
       start,
     );
-    edit.focus();
+    area.querySelector<HTMLElement>(".xi-status")!.focus();
   }
   dialog.onclose = () => {
     task?.abort();
     task = undefined;
     area.replaceChildren();
+    if (parent.open)
+      parent.querySelector<HTMLButtonElement>(".xi-toggle")?.focus();
   };
   return {
     compareRepair(source: string) {

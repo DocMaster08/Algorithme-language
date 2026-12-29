@@ -2084,23 +2084,36 @@ it("maps routine-only submissions and the visible fixed caller to the same listi
 import { drillFor } from "../src/features/profile/drills.js";
 import {
   skills,
+  promptId,
   predictionSkill,
 } from "../src/features/playground/revision.js";
 it.each(skills)(
   "starts the %s drill at a gradable question in both editions",
   async (skill) => {
     for (const school of [true, false]) {
-      const { line, topic, request } = drillFor(skill, school);
-      expect(topic).toBeDefined();
-      const { history: h, last } = await record(request);
-      expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
-      const index = h.moments.findIndex((p) => p.line === line && p.prompt);
-      expect(index, JSON.stringify({ line, request })).toBeGreaterThanOrEqual(
-        0,
-      );
-      const answer = assess(h.moments, { index, guess: "?" }, index + 1);
-      if (typeof answer === "string") throw Error(answer);
-      expect(predictionSkill(h.moments, answer)).toBe(skill);
+      let previous: string | undefined;
+      for (const alternate of [false, true]) {
+        const {
+          line,
+          topic,
+          request,
+          alternate: chosen,
+        } = drillFor(skill, school, previous);
+        expect(chosen).toBe(alternate);
+        const id = promptId(request.source.split("\n")[line - 1]!);
+        expect(id).not.toBe(previous);
+        previous = id;
+        expect(topic).toBeDefined();
+        const { history: h, last } = await record(request);
+        expect(last, JSON.stringify(last)).toMatchObject({ kind: "done" });
+        const index = h.moments.findIndex((p) => p.line === line && p.prompt);
+        expect(index, JSON.stringify({ line, request })).toBeGreaterThanOrEqual(
+          0,
+        );
+        const answer = assess(h.moments, { index, guess: "?" }, index + 1);
+        if (typeof answer === "string") throw Error(answer);
+        expect(predictionSkill(h.moments, answer)).toBe(skill);
+      }
     }
   },
 );

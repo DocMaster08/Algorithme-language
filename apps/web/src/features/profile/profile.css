@@ -405,3 +405,48 @@
   font-weight: 650;
   font-size: 0.91rem;
 }
+
+.stat-detail {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+  color: var(--muted);
+  font: 500 14px/1.45 system-ui;
+}
+.stat-detail strong {
+  flex-basis: 100%;
+}
+.stat-detail a,
+.clear-revision {
+  font: 600 14px/1.5 system-ui;
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-block: 4px;
+}
+.clear-revision {
+  border: 0;
+  background: transparent;
+  padding-inline: 0;
+  margin-top: 8px;
+}
+.revision-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.student :focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  .student progress {
+    appearance: auto;
+  }
+  .student :focus-visible {
+    outline-color: Highlight;
+  }
+}

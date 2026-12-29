@@ -1,4 +1,4 @@
-import { observe, predictionSkill } from "./revision.js";
+import { observe, predictionSkill, promptId } from "./revision.js";
 import { listingSource } from "./trace-request.js";
 import { mountComparison } from "./compare-view.js";
 import { mountPredict } from "./predict-view.js";
@@ -84,6 +84,7 @@ export function visualize(
   options: import("./launch.js").LaunchOptions = {},
 ) {
   request = { ...request, debugSeed: Math.floor(Math.random() * 4294967296) };
+  const opener = document.activeElement;
   const dialog = document.createElement("dialog");
   dialog.className = "xray";
   dialog.setAttribute("aria-labelledby", "xr-title");
@@ -116,6 +117,7 @@ export function visualize(
         predictionSkill(history.moments, a),
         !!request.declarations,
         a.correct,
+        promptId(code.split("\n")[history.moments[a.index]!.line - 1] ?? ""),
       ),
   });
   const compareView = mountComparison(dialog, request);
@@ -484,6 +486,12 @@ export function visualize(
     pauseRun();
     stop?.();
     dialog.remove();
+    if (
+      opener instanceof HTMLElement &&
+      opener.isConnected &&
+      document.activeElement === document.body
+    )
+      opener.focus();
     options.onClose?.();
     window.removeEventListener("pagehide", dispose);
   };

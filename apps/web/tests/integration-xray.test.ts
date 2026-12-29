@@ -90,14 +90,19 @@ const missed = {
   correct: false,
   time: 100,
 } as const;
-const won = { ...missed, correct: true };
+const won = { ...missed, correct: true, prompt: "p1" };
+const other = { ...won, prompt: "p2" };
 it("suggests a topic only after recurrence and retires it after two new successes", () => {
   expect(recommendations([missed, won])).toEqual([]);
   expect(recommendations([missed, missed, won])).toMatchObject([
     { skill: "index", misses: 2, total: 3, improving: true },
   ]);
-  expect(recommendations([missed, missed, won, won, missed])).toEqual([]);
-  expect(recommendations([missed, missed, ...Array(7).fill(won)])).toEqual([]);
+  expect(recommendations([missed, missed, won, other, missed])).toEqual([]);
+  expect(recommendations([missed, missed, ...Array(9).fill(won)])).toHaveLength(
+    1,
+  );
+  expect(recommendations([missed, missed, won, won, other])).toEqual([]);
+  expect(recommendations([missed, missed, won, missed, other])).toHaveLength(1);
 });
 it("ranks independent topics by missed predictions then recency", () => {
   const loop = { ...missed, skill: "loop", school: false, time: 200 } as const;
@@ -200,4 +205,50 @@ it("keeps binary-search repair bounded when the student's interval stalls", asyn
   expect(stuck.steps).toBeGreaterThan(fixed.steps);
   expect(stuck.output).toContain("B 1");
   expect(fixed.output).toContain("B 2");
+});
+
+import { promptId } from "../src/features/playground/revision.js";
+import { reconcileHistory } from "../src/features/playground/revision-data.js";
+it("separates edition evidence even for the same skill and leaves legacy successes unverified", () => {
+  const v2 = { ...missed, school: false };
+  expect(recommendations([missed, v2])).toEqual([]);
+  expect(recommendations([missed, v2, v2, missed, won, other])).toMatchObject([
+    { school: false, misses: 2 },
+  ]);
+  expect(
+    recommendations([missed, missed, { ...missed, correct: true }, won]),
+  ).toHaveLength(1);
+  expect(promptId("x ← total + 3")).toBe(promptId("y <- a + 44 // changed"));
+  expect(promptId("x ← a")).not.toBe(promptId("x ← a + 1"));
+});
+it("prunes expired records at exactly 30 days on access, never resurrecting a stale tab's history", () => {
+  const now = Date.now(),
+    boundary = now - 30 * 86400000;
+  vi.useFakeTimers();
+  vi.setSystemTime(now);
+  const rows = [
+    { ...missed, time: boundary },
+    { ...missed, time: boundary + 1 },
+  ];
+  let raw = JSON.stringify(rows);
+  vi.spyOn(progressStore, "getItem").mockImplementation(() => raw);
+  vi.spyOn(progressStore, "setItem").mockImplementation((_key, value) => {
+    raw = value;
+  });
+  try {
+    expect(revisionHistory()).toEqual([rows[1]]);
+    expect(JSON.parse(raw)).toEqual([rows[1]]);
+    const latest = { ...won, time: now };
+    expect(
+      JSON.parse(
+        reconcileHistory(raw, null, JSON.stringify([...rows, latest])),
+      ),
+    ).toEqual([latest]);
+    vi.advanceTimersByTime(1);
+    expect(revisionHistory()).toEqual([]);
+    expect(raw).toBe("[]");
+  } finally {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  }
 });

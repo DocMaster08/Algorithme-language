@@ -174,7 +174,7 @@ function listing(signal: AbortSignal, id?: string) {
   root.innerHTML = `<header class="challenge-hero">
  <div><h1 tabindex="-1">${name()}</h1>
  <p>${t("Choose a chapter or search for a problem. Pass the test cases and use the required method to solve it.", "Choisis un chapitre ou cherche un problème. Réussis les tests en utilisant la méthode demandée.")}</p></div>
- <div class="score"><strong></strong> ${t("solved", "résolus")}
+ <div class="score"><small>${tracks[track]} · ${source === "community" ? t("Community", "Communauté") : source === "official" || !configured ? t("Official", "Officiels") : t("All sources", "Toutes les sources")}</small><strong></strong> ${t("solved", "résolus")}
  <progress aria-label="${t("Solved", "Résolus")}"></progress></div></header>
  ${track === "bac" ? '<p><a class="read-link" href="./learn.html#bac/series">' + t("All 65 exercises from the Bac manual", "Les 65 exercices du manuel du Bac") + " →</a></p>" : ""}
  <nav class="tracks" aria-label="${t("Study level", "Cursus")}">${Object.entries(
@@ -249,6 +249,10 @@ function listing(signal: AbortSignal, id?: string) {
     root.querySelector(".score strong")!.innerHTML =
       done + " <span>/ " + list.length + "</span>";
     const meter = root.querySelector("progress")!;
+    meter.ariaLabel =
+      t("Solved", "Résolus") +
+      " · " +
+      root.querySelector(".score small")!.textContent;
     meter.max = list.length || 1;
     meter.value = done;
     const { chapter, difficulty, progress, query } = filters;

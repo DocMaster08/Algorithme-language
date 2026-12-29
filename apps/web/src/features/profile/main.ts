@@ -1,6 +1,10 @@
 import { traceButton } from "../playground/launch.js";
 import { drillFor } from "./drills.js";
-import { recommendations, revisionHistory } from "../playground/revision.js";
+import {
+  clearRevision,
+  recommendations,
+  revisionHistory,
+} from "../playground/revision.js";
 import { lessonURL, activityURL, version } from "../learn/connections.js";
 import { mountNavigation } from "../learn/navigation.js";
 import { t, local, journal, dueItems } from "../learn/journal.js";
@@ -15,6 +19,7 @@ import {
   challengeProgress,
   practice,
   study,
+  workbookProgress,
   levels,
   currentTrack,
   tracks,
@@ -167,6 +172,9 @@ async function history() {
 }
 function progress() {
   const grid = root.querySelector(".stats")!;
+  const focused = grid.contains(document.activeElement)
+    ? [...grid.querySelectorAll("a,select")].indexOf(document.activeElement!)
+    : -1;
   const cp = challengeProgress(community);
   const learn = study(track);
   grid.replaceChildren(
@@ -198,19 +206,66 @@ function progress() {
   select.value = track;
   select.onchange = () => {
     track = select.value as typeof track;
-    render();
+    progress();
     root.querySelector<HTMLSelectElement>(".stat select")?.focus();
   };
   grid.firstElementChild!.querySelector(".stat-numbers")!.append(select);
   const due = dueItems();
-  if (due.length)
-    grid.children[1]!.querySelector(".stat-numbers")!.append(
+  const book = workbookProgress();
+  const detail = () => el("div", "", "stat-detail");
+  const workbook = detail(),
+    reviews = detail(),
+    levelsList = detail();
+  workbook.append(
+    link(
+      t("Bac workbook", "Manuel du Bac") +
+        " · " +
+        book.done +
+        " / " +
+        book.total,
+      book.href,
+    ),
+  );
+  reviews.append(
+    due.length
+      ? link(
+          t("Practice reviews due", "Révisions d’entraînement à faire") +
+            " · " +
+            due.length,
+          "./practice.html#review/" + due[0]!.id,
+          "due",
+        )
+      : el(
+          "span",
+          t(
+            "No Practice reviews due",
+            "Aucune révision d’entraînement à faire",
+          ),
+        ),
+  );
+  levelsList.append(
+    el(
+      "strong",
+      t("All levels", "Tous les niveaux") +
+        " · " +
+        (!configured || loading || disconnected
+          ? t("Official", "Officiels")
+          : t("All sources", "Toutes les sources")),
+    ),
+  );
+  for (const { level, done, total } of cp.breakdown) {
+    levelsList.append(
       link(
-        due.length + t(" due", " à revoir"),
-        "./practice.html#review/" + due[0]!.id,
-        "due",
+        tracks[level] + " · " + done + " / " + total,
+        "./challenges.html#" +
+          level +
+          ((loading || disconnected) && configured ? "/official" : ""),
       ),
     );
+  }
+  grid.children[0]!.append(workbook);
+  grid.children[1]!.append(reviews);
+  grid.children[2]!.append(levelsList);
   if (loading || disconnected)
     grid
       .lastElementChild!.querySelector(".stat-numbers")!
@@ -222,6 +277,10 @@ function progress() {
             : t("Official only", "Officiels seuls"),
         ),
       );
+  if (focused >= 0)
+    grid
+      .querySelectorAll<HTMLElement>("a,select")
+      [focused]?.focus({ preventScroll: true });
 }
 function publicationsPanel() {
   const panel = root.querySelector(".my-requests")!;
@@ -302,7 +361,7 @@ function publicationsPanel() {
 }
 const account = () =>
   document.querySelector<HTMLButtonElement>(".account-button")?.click();
-function revisionPanel(focus = false) {
+function revisionPanel(focus = "") {
   const section = root.querySelector<HTMLElement>("#xray-revision")!;
   const records = revisionHistory();
   const plans = recommendations(records);
@@ -313,8 +372,8 @@ function revisionPanel(focus = false) {
     "p",
     plans.length
       ? t(
-          "Start with the most frequent errors. Two correct first tries in a row clear a topic.",
-          "Commence par les erreurs fréquentes. Deux bonnes réponses consécutives au premier essai retirent une notion de la liste.",
+          "Two misses in the same edition put a skill here. Get two different predictions right in a row on your first try to clear it.",
+          "Deux erreurs dans la même version ajoutent une notion ici. Réussis deux prédictions différentes de suite dès le premier essai pour la retirer.",
         )
       : records.length
         ? t(
@@ -331,11 +390,15 @@ function revisionPanel(focus = false) {
     section.append(
       link(t("Open Playground", "Ouvrir le bac à sable"), "./", "more"),
     );
-  for (const { skill, misses, total, school, improving } of plans) {
-    const { topic, request, line, title, hint } = drillFor(skill, school);
+  for (const { skill, misses, school, improving, last } of plans) {
+    const { topic, request, line, title, hint, alternate } = drillFor(
+      skill,
+      school,
+      last,
+    );
     const row = el("article", "", "revision-row");
     const info = el("div", "");
-    const name = local(title);
+    const name = local(title) + " · " + (school ? "V1" : "V2");
     info.append(
       el("h3", name),
       el(
@@ -343,12 +406,10 @@ function revisionPanel(focus = false) {
         t("Recent errors", "Erreurs récentes") +
           " · " +
           misses +
-          " / " +
-          total +
           (improving
             ? t(
-                " · One more correct prediction to go",
-                " · Encore une bonne prédiction",
+                " · 1 / 2 correct. Try a different prompt next",
+                " · 1 / 2 réussie. Essaie une autre prédiction",
               )
             : ""),
       ),
@@ -360,11 +421,14 @@ function revisionPanel(focus = false) {
       {
         startLine: line,
         onClose: () => {
-          if (section.isConnected) revisionPanel(true);
+          if (section.isConnected) revisionPanel(name);
         },
       },
-      t("Try a prediction", "Faire une prédiction"),
+      alternate
+        ? t("Prediction 2", "Prédiction 2")
+        : t("Prediction 1", "Prédiction 1"),
     );
+    drill.dataset.skill = name;
     drill.ariaLabel = drill.textContent + " · " + name;
     const learn = link(
       t("Review lesson", "Revoir la leçon") + " · " + version(topic),
@@ -384,12 +448,61 @@ function revisionPanel(focus = false) {
     el(
       "small",
       t(
-        "On this device · Up to 80 first attempts and array bounds errors over 30 days. No code or answers are saved here.",
-        "Sur cet appareil · Jusqu’à 80 premiers essais et erreurs d’indice sur 30 jours. Aucun code ni réponse n’est conservé ici.",
+        "Only on this device. Up to 80 first attempts and array bounds errors. Entries expire after 30 days and are removed when next opened. No code or answers are saved here.",
+        "Sur cet appareil uniquement. Jusqu’à 80 premiers essais et erreurs d’indice. Les données expirent après 30 jours et sont effacées à la prochaine ouverture. Aucun code ni réponse n’est conservé ici.",
       ),
     ),
   );
-  if (focus) title.focus();
+  if (records.length) {
+    const clear = action(
+      t("Clear revision history", "Effacer l’historique de révision"),
+      async () => {
+        if (
+          !confirm(
+            t(
+              "Clear X-Ray history for this profile on this device? Grades and Practice reviews will stay unchanged.",
+              "Effacer l’historique X-Ray de ce profil sur cet appareil ? Les notes et les révisions d’entraînement seront conservées.",
+            ),
+          )
+        )
+          return;
+        clear.disabled = true;
+        try {
+          await clearRevision();
+          revisionPanel("cleared");
+        } catch {
+          clear.disabled = false;
+          const error = el(
+            "p",
+            t(
+              "Could not clear history. Try again.",
+              "Impossible d’effacer l’historique. Réessaie.",
+            ),
+          );
+          error.role = "alert";
+          clear.after(error);
+        }
+      },
+      "clear-revision",
+    );
+    section.append(clear);
+  }
+  if (focus) {
+    const next = [
+      ...section.querySelectorAll<HTMLButtonElement>("[data-skill]"),
+    ].find((b) => b.dataset.skill === focus);
+    if (!next) {
+      const message = el(
+        "p",
+        focus === "cleared"
+          ? t("Revision history cleared.", "Historique de révision effacé.")
+          : focus + t(" · Revision complete", " · Révision terminée"),
+      );
+      message.role = "status";
+      title.after(message);
+    }
+    (next ?? title).focus();
+  }
 }
 function render() {
   document.title = t("My profile", "Mon profil") + " · Algorithme";
@@ -458,6 +571,7 @@ function render() {
   history();
   publicationsPanel();
 }
+window.addEventListener("revision-cleared", () => revisionPanel());
 mountNavigation("profile", render, () =>
   track === "fac" ? "university" : "school",
 );

@@ -39,7 +39,7 @@ export function editorMarkup(
  ${fac ? "" : '<div class="project-tables"></div>'}
  <div class="project-editor"></div>
  <div class="project-results"><div class="path-history cases">${tests.map((_, i) => `<span>${t("Case", "Cas")} ${i + 1}</span>`).join("")}</div>
- <p id="project-feedback" role="status"></p>
+ <p id="project-feedback" tabindex="-1" role="status"></p>
  <a class="primary" id="next-step" href="${href}" hidden>${label} →</a></div>`;
 }
 
@@ -431,8 +431,13 @@ export function mountExercise(
         if (graded)
           record?.("check", passed, feedback.textContent ?? "", snapshot);
         cancel();
-        if (feedback.getBoundingClientRect().bottom > innerHeight)
-          get(".project-results").scrollIntoView({ block: "nearest" });
+        if (document.activeElement === check)
+          feedback.focus({ preventScroll: true });
+        if (
+          document.activeElement === feedback ||
+          document.activeElement === document.body
+        )
+          feedback.scrollIntoView({ block: "nearest" });
       }
     }
   };
