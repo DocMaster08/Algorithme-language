@@ -67,7 +67,13 @@ let changed = () => {};
 const baselines = new WeakMap<object, string | null>();
 const defaultViewKeys = new Set<string>();
 const defaultTokens = new Map<string, object>();
-type Write = { key: string; value: string; token: object; failed: boolean };
+type Write = {
+  key: string;
+  value: string;
+  token: object;
+  failed: boolean;
+  retrying?: boolean;
+};
 const writes = new Map<object, Write>();
 let reopening = false;
 let channel: BroadcastChannel | undefined;
@@ -90,9 +96,10 @@ const notify = () => {
 export function saveStatus() {
   return {
     external,
+    retrying: [...writes.values()].some((w) => w.retrying),
     pending: reopening || [...writes.values()].some((w) => !w.failed),
     failed: [...writes.values()]
-      .filter((w) => w.failed)
+      .filter((w) => w.failed || w.retrying)
       .map(({ key, value }) => ({ key, value })),
     unavailable: !!opening && !db,
   };
@@ -148,12 +155,19 @@ function reconcile(write: Write, current: string | null) {
 
 function submit(write: Write) {
   const { key, value, token } = write;
+  // A retry (or a newer edit replacing it) is still unsaved until the
+  // transaction completes. Keep the warning and export available throughout.
+  const previous = writes.get(token);
+  write.retrying = !!(previous?.failed || previous?.retrying);
   writes.set(token, write);
   write.failed = false;
 
   notify();
   const failed = () => {
-    if (writes.get(token) === write) write.failed = true;
+    if (writes.get(token) === write) {
+      write.failed = true;
+      write.retrying = false;
+    }
     notify();
   };
   let committed = false;

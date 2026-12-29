@@ -175,16 +175,18 @@ export function mountSaves() {
   function update() {
     privacy.textContent = t("Privacy", "Confidentialité");
     labelAccount();
-    const { external, failed, pending, unavailable } = saveStatus();
+    const { external, failed, pending, unavailable, retrying } = saveStatus();
     const count = recoveryCopies().length;
     const problem = failed.length > 0 || unavailable;
     bar.classList.toggle("work-error", problem);
     retry.hidden = !problem;
-    retry.disabled = unavailable && pending;
+    retry.disabled = retrying || (unavailable && pending);
     backup.hidden = !failed.length;
     reload.hidden = !!failed.length || pending || !external;
     versions.hidden = !count;
-    retry.textContent = t("Retry", "Réessayer");
+    retry.textContent = retrying
+      ? t("Retrying…", "Nouvelle tentative…")
+      : t("Retry", "Réessayer");
     backup.textContent = t(
       "Download unsaved work",
       "Télécharger les modifications",
