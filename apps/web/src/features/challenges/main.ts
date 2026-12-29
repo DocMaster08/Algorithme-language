@@ -109,11 +109,12 @@ async function paste(text = "") {
     button.disabled = false;
   }
 }
-function toolbar(current: "explore" | "library" | "requests") {
+function toolbar(current: "explore" | "library" | "requests" | "exam") {
   const nav = el("nav", "", "challenge-nav");
   nav.ariaLabel = t("Challenge sections", "Sections des défis");
   for (const [key, label] of [
     ["explore", t("Explore", "Explorer")],
+    ["exam", t("Mock exam", "Examen blanc")],
     ["library", t("My exercises", "Mes exercices")],
     ["requests", t("My requests", "Mes demandes")],
   ] as const) {
@@ -122,6 +123,10 @@ function toolbar(current: "explore" | "library" | "requests") {
     a.href = "#" + track + (key === "explore" ? "" : "/" + key);
     if (key === current) a.setAttribute("aria-current", "page");
     nav.append(a);
+  }
+  if (current === "exam") {
+    root.prepend(nav);
+    return;
   }
   const button = action(
     t("Paste exercise", "Coller un exercice"),
@@ -447,6 +452,20 @@ async function render() {
     );
     toolbar("requests");
     await pending;
+    return;
+  }
+  if (id === "exam") {
+    const exam = await openSection(
+      root,
+      active.signal,
+      () => import("./exam/view.js"),
+      t("Preparing exam…", "Préparation de l’examen…"),
+      "#" + track,
+    );
+    if (exam && !active.signal.aborted) {
+      exam.showExam(root, track, tracks, difficulties());
+      toolbar("exam");
+    }
     return;
   }
   if (id === "library") {

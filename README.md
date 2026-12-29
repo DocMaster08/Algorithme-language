@@ -108,6 +108,14 @@ The 3ème SI course includes 59 lessons across ten chapters. Each chapter also o
 
 The Faculté collection adapts TD1–TD4, linked lists and stacks, with an extra queue exercise. The Bac problems adapt selected questions from Tunisian Sciences de l’informatique exams. Links in each problem open scans from the [Devoirat archive](https://www.devoirat.net/examens-bac-tunisie/). Input limits and output formats are specific to these coding exercises.
 
+### Generate a mock exam
+
+In **Challenges → Mock exam** (**Défis → Examen blanc**), choose a track, up to five topics, a difficulty and 30, 60 or 90 minutes. Leave topics blank for a mixed paper. Preview the breakdown out of 20 before opening the questions. The estimates include time to review. Extra time leaves the questions and marks unchanged. A narrow selection can give a shorter paper.
+
+Use your own timer and write answers on paper. **Print / Save PDF** keeps a copy. You can switch languages without changing the questions. Reloading clears this preview and its in-memory list of opened papers. The generator takes existing challenge progress into account and leaves it unchanged. This release does not time or grade answers.
+
+The reviewed [exam bank](apps/web/src/features/challenges/exam/bank.ts) covers all 75 official challenges. Ten have a [reviewed variant](apps/web/src/features/challenges/exam/variants.ts). Estimates and the allocation between hand tracing and coding are provisional. Run `npm test -- exam.test.ts` to check the inventory, paper generator, hand traces and reference programs. After a build, `npm run test:journeys` includes the exam browser checks.
+
 ### Generate challenges from an exercise
 
 Choose **Challenges → Paste exercise** or paste text directly on the challenge list with Ctrl+V or ⌘V. Verify the exercise, level and assistant before choosing to generate. Pasting alone does not submit the exercise. Use the hosted Groq assistant with a free-tier server key, run Ollama locally, or copy the prompt to a free assistant. Each question has its own reference checks and saved progress under **My exercises**. See [assistant setup and privacy](docs/EXERCISE-ASSISTANT.md).
