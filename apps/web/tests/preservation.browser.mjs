@@ -22,8 +22,7 @@ try {
   const errors = [];
   context.on("page", (page) =>
     page.on("pageerror", (e) => {
-      errors.push(e.message);
-      console.error(e);
+      errors.push(e.name);
     }),
   );
   context.setDefaultTimeout(6000);
@@ -314,12 +313,31 @@ try {
     await readFile(await backup.path(), "utf8"),
     /recover after aborted/,
   );
+  // Inspect the actual in-flight transaction. A fast reload after an early
+  // success indication could otherwise restore the draft from before Retry.
+  await editor.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      const req = put.apply(this, args);
+      if (this.name === "records") {
+        IDBObjectStore.prototype.put = put;
+        req.addEventListener("success", () => {
+          window.retryProtected = !!document.querySelector(
+            ".work-error button:disabled:not([hidden])",
+          );
+        });
+      }
+      return req;
+    };
+  });
   await editor.getByRole("button", { name: "Retry", exact: true }).click();
   await editor.locator(".work-error").waitFor({ state: "hidden" });
+  assert.ok(await editor.evaluate(() => window.retryProtected));
   await editor.reload();
-  assert.equal(
-    await editor.inputValue("#source"),
-    "recover after aborted transaction",
+  assert.ok(
+    (await editor.inputValue("#source")) ===
+      "recover after aborted transaction",
+    "Retry must survive immediate reload",
   );
   console.log("Aborted IndexedDB transaction, backup and retry passed");
   assert.deepEqual(errors, []);

@@ -3,19 +3,14 @@ import type { ValueSymbol } from "./symbol.js";
 export class Scope {
   private readonly symbols = new Map<string, ValueSymbol>();
 
-  constructor(
-    public readonly name: string,
-  ) {}
+  constructor(public readonly name: string) {}
 
   declare(symbol: ValueSymbol): boolean {
     if (this.symbols.has(symbol.normalizedName)) {
       return false;
     }
 
-    this.symbols.set(
-      symbol.normalizedName,
-      symbol,
-    );
+    this.symbols.set(symbol.normalizedName, symbol);
 
     return true;
   }

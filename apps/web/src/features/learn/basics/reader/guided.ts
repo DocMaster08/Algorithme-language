@@ -1,9 +1,5 @@
 import { isMission, getMission } from "../chapters.js";
-import {
-  missionView,
-  missionFeedback,
-  animateMove,
-} from "../mission-view.js";
+import { missionView, missionFeedback, animateMove } from "../mission-view.js";
 import { mountStrips } from "../bac/charts.js";
 import { local, t } from "../../journal.js";
 import { fresh, type Attempt } from "../progress.js";

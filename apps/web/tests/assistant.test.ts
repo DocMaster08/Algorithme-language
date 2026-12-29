@@ -49,7 +49,10 @@ const candidate: Candidate = {
 };
 const json = JSON.stringify({ questions: [candidate] });
 const signal = new AbortController().signal;
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("Exercise interpretation", () => {
   it.each([
@@ -557,6 +560,17 @@ describe("Assistant providers", () => {
       app.close();
     }
   }
+  // Verify the complete event shape without printing a provider response on failure.
+  function expectAlert() {
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    return (code: number) => {
+      expect(
+        spy.mock.calls.length === 1 &&
+          JSON.stringify(spy.mock.calls[0]) ===
+            JSON.stringify(["hosted_exercise", code]),
+      ).toBe(true);
+    };
+  }
   const post = (
     url: string,
     data: unknown,
@@ -570,9 +584,11 @@ describe("Assistant providers", () => {
   it("fails closed without credentials and rejects foreign and oversized requests before inference", async () => {
     const mock = vi.fn();
     vi.stubGlobal("fetch", mock);
+    const checkAlert = expectAlert();
     await server(undefined, async (url) => {
       expect(await (await call(url)).json()).toEqual({ available: false });
       expect((await post(url, input)).status).toBe(503);
+      checkAlert(503);
     });
     await server("test-only", async (url) => {
       expect(
@@ -649,6 +665,7 @@ describe("Assistant providers", () => {
     );
   });
   it("rejects oversized provider streams and sanitizes timeouts", async () => {
+    const checkAlert = expectAlert();
     const schedule = globalThis.setTimeout;
     const spy = vi.spyOn(globalThis, "setTimeout");
     const abort = vi.fn();
@@ -677,6 +694,7 @@ describe("Assistant providers", () => {
         }) as unknown as typeof schedule);
         const timeout = await post(url, input);
         expect(timeout.status).toBe(504);
+        checkAlert(504);
         expect(await timeout.json()).toEqual({ error: "timeout" });
         expect(abort).toHaveBeenCalled();
       });
@@ -690,6 +708,7 @@ describe("Assistant providers", () => {
       .mockImplementation(async () =>
         Response.json({ choices: [{ message: { content: json } }] }),
       );
+    const checkAlert = expectAlert();
     mock.mockResolvedValueOnce(new Response("secret", { status: 429 }));
     mock.mockResolvedValueOnce(new Response("secret", { status: 401 }));
     vi.stubGlobal("fetch", mock);
@@ -705,6 +724,7 @@ describe("Assistant providers", () => {
         expect(text).not.toContain("secret");
         if (code === 200) expect(JSON.parse(text)).toEqual(JSON.parse(json));
       }
+      checkAlert(429);
       expect(mock).toHaveBeenCalledTimes(6);
       const [dest, req] = mock.mock.calls[0]!;
       expect(dest).toBe("https://api.groq.com/openai/v1/chat/completions");

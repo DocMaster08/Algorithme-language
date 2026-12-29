@@ -86,7 +86,7 @@ Fin`,
     const p = await context.newPage();
     p.setDefaultTimeout(5500);
     const errors = [];
-    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("pageerror", (e) => errors.push(e.name));
     const ready = async () => {
       await p.locator("#launch").waitFor({ state: "detached" });
       await p.locator("#app h1").first().waitFor();
@@ -253,20 +253,26 @@ Fin`,
           index === 2 ? "V2" : "V1",
         ),
       );
+      const variants = new Set();
       for (let i = 0; i < 2; i++) {
         const alt = (await p.textContent(launch)).endsWith("2");
+        variants.add(alt);
         await enter(launch);
-        await p.locator(".xp-panel input").waitFor();
-        await p.fill(
-          ".xp-panel input",
+        const field = p.locator("dialog.xray[open] .xp-panel input:enabled");
+        await field.fill(
           index === 1 ? (alt ? "12" : "Score 3") : alt ? "3" : "8",
         );
-        await p.keyboard.press("Enter");
-        await p.locator(".xp-pair:not(.xp-miss)").waitFor();
+        await field.press("Enter");
+        await p.locator(".xp-pair").waitFor();
+        assert.equal(await p.locator(".xp-miss").count(), 0);
         await p.keyboard.press("Escape");
+        // Native focus can return to the old button before the close event
+        // replaces it with the new recommendation and its new question.
+        await p.locator("dialog.xray").waitFor({ state: "detached" });
         if (i === 0) await focus(launch);
         else await focus("#xray-revision h2");
       }
+      assert.equal(variants.size, 2);
       assert.equal(await p.locator(launch).count(), 0);
       assert.equal(await p.locator(".challenge .stat-detail a").count(), 3);
       assert.match(await p.textContent(".learn .stat-detail"), /0 \/ 65/);

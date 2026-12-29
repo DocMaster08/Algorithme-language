@@ -23,8 +23,7 @@ try {
   const errors = [];
   context.on("page", (page) =>
     page.on("pageerror", (e) => {
-      errors.push(e.message);
-      console.error(e);
+      errors.push(e.name);
     }),
   );
   context.setDefaultTimeout(6000);

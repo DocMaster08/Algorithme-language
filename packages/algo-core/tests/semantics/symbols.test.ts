@@ -7,10 +7,7 @@ import { INTEGER_TYPE } from "../../src/semantics/types.js";
 
 import type { ValueSymbol } from "../../src/semantics/symbols/symbol.js";
 
-function createVariable(
-  name: string,
-  normalizedName: string,
-): ValueSymbol {
+function createVariable(name: string, normalizedName: string): ValueSymbol {
   return {
     kind: "variable",
     name,
@@ -37,25 +34,17 @@ describe("Scope", () => {
   it("rejects duplicate declarations", () => {
     const scope = new Scope("main");
 
-    expect(
-      scope.declare(createVariable("age", "age")),
-    ).toBe(true);
+    expect(scope.declare(createVariable("age", "age"))).toBe(true);
 
-    expect(
-      scope.declare(createVariable("AGE", "age")),
-    ).toBe(false);
+    expect(scope.declare(createVariable("AGE", "age"))).toBe(false);
   });
 
   it("distinguishes accented identifiers", () => {
     const scope = new Scope("main");
 
-    expect(
-      scope.declare(createVariable("eleve", "eleve")),
-    ).toBe(true);
+    expect(scope.declare(createVariable("eleve", "eleve"))).toBe(true);
 
-    expect(
-      scope.declare(createVariable("élève", "élève")),
-    ).toBe(true);
+    expect(scope.declare(createVariable("élève", "élève"))).toBe(true);
   });
 });
 
@@ -72,9 +61,7 @@ describe("SymbolTable", () => {
 
     expect(table.lookup("main", "x")).toBe(symbol);
 
-    expect(
-      table.lookup("function:calculer", "x"),
-    ).toBeUndefined();
+    expect(table.lookup("function:calculer", "x")).toBeUndefined();
   });
 
   it("rejects duplicate scope names", () => {
@@ -82,7 +69,6 @@ describe("SymbolTable", () => {
 
     table.createScope("main");
 
-    expect(() => table.createScope("main"))
-      .toThrow();
+    expect(() => table.createScope("main")).toThrow();
   });
 });

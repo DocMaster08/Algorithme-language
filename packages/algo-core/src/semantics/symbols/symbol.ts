@@ -1,4 +1,8 @@
-import { FunctionDeclaration, ProcedureDeclaration, TypeDeclaration } from "../../frontend/ast.js";
+import {
+  FunctionDeclaration,
+  ProcedureDeclaration,
+  TypeDeclaration,
+} from "../../frontend/ast.js";
 import type { SourceSpan } from "../../frontend/token.js";
 import type { AlgoType } from "../types.js";
 
@@ -18,7 +22,6 @@ export interface ValueSymbol {
 
   readonly byReference?: boolean;
 }
-
 
 export interface TypeSymbol {
   readonly name: string;
