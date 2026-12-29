@@ -26,6 +26,7 @@ import {
   timeline,
   type EventRow,
 } from "./overview.js";
+import { historyOnDevice } from "../challenges/exam/records.js";
 import "./profile.css";
 
 const root = document.querySelector<HTMLElement>("#app")!;
@@ -511,7 +512,7 @@ function render() {
  <section id="xray-revision" class="student-box"></section>
  <div class="profile-sections"><section class="student-box"><header><h2>${t("Exercise history", "Historique des exercices")}</h2>
  <select aria-label="${t("History filter", "Filtrer l’historique")}"><option value="">${t("All activity", "Toute l’activité")}</option><option value="practice">${t("Practice", "Entraînement")}</option><option value="catalog">${t("Challenges", "Défis")}</option><option value="private">${t("My exercises", "Mes exercices")}</option></select></header><div class="events"></div></section>
- <aside><section class="student-box my-library"></section><section class="student-box my-requests"></section></aside></div>`;
+ <aside><section class="student-box my-exams"></section><section class="student-box my-library"></section><section class="student-box my-requests"></section></aside></div>`;
   const head = root.querySelector(".profile-head")!;
   head.querySelector(".portrait")!.textContent =
     user?.email?.slice(0, 1).toUpperCase() ?? ">_";
@@ -535,6 +536,57 @@ function render() {
     limit = 6;
     history();
   };
+  const exams = root.querySelector(".my-exams")!;
+  exams.append(el("h2", t("Mock exams", "Examens blancs")));
+  void historyOnDevice()
+    .then((rows) => {
+      const older = el("details");
+      older.append(el("summary", t("Older papers", "Anciennes copies")));
+      for (const [i, a] of rows.entries()) {
+        const status =
+          a.submitted?.reason === "manual"
+            ? t("Submitted", "Rendue")
+            : a.submitted || a.deadline <= Date.now()
+              ? t("Time up", "Temps écoulé")
+              : t("Resume", "Reprendre");
+        const level = a.paper.settings.track;
+        const date = new Date(a.started).toLocaleString(journal.language, {
+          dateStyle: "short",
+          timeStyle: "short",
+        });
+        const item = link(
+          status + " · " + tracks[level] + " · " + date,
+          "./challenges.html#" + level + "/exam/" + a.id,
+          "resume-item",
+        );
+        (i < 4 ? exams : older).append(item);
+      }
+      if (rows.length > 4) exams.append(older);
+      if (!rows.length)
+        exams.append(
+          el(
+            "p",
+            t(
+              "Timed papers are saved on this device.",
+              "Les copies chronométrées sont enregistrées sur cet appareil.",
+            ),
+          ),
+        );
+    })
+    .catch(() =>
+      exams.append(
+        el(
+          "p",
+          t(
+            "Exam history unavailable.",
+            "Historique des examens indisponible.",
+          ),
+        ),
+      ),
+    );
+  exams.append(
+    link(t("Open mock exams →", "Examens blancs →"), url("/exam"), "more"),
+  );
   const library = root.querySelector(".my-library")!;
   library.append(el("h2", t("My exercises", "Mes exercices")));
   const solved = items.filter((i) => i.status === "solved").length;

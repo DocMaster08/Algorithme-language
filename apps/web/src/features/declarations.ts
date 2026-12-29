@@ -25,6 +25,7 @@ export function declarationTables(
   fr = false,
   routinesOnly = false,
   playgroundRoutines = false,
+  strict = false,
 ) {
   const tr = (en: string, french: string) => (fr ? french : en);
   let scopes = localScopes(source);
@@ -95,7 +96,7 @@ export function declarationTables(
         const cell = trElement.insertCell();
         const name = document.createElement("input");
         name.value = row.name;
-        name.placeholder = types ? "Tab" : "i, n";
+        name.placeholder = strict ? "" : types ? "Tab" : "i, n";
         name.ariaLabel = table + " · " + nameLabel + " " + body.rows.length;
         name.oninput = () => {
           row.name = name.value;
@@ -114,9 +115,19 @@ export function declarationTables(
         }
         const definition = document.createElement("textarea");
         definition.value = row.definition;
-        definition.placeholder = types ? "Tableau de 7 entiers" : "entier";
+        definition.placeholder = strict
+          ? ""
+          : types
+            ? "Tableau de 7 entiers"
+            : "entier";
         definition.ariaLabel =
           table + " · " + definitionLabel + " " + body.rows.length;
+        if (strict)
+          for (const field of [definition, name]) {
+            field.autocomplete = "off";
+            field.autocapitalize = "off";
+            field.setAttribute("autocorrect", "off");
+          }
         definition.spellcheck = name.spellcheck = false;
         const size = () =>
           (definition.rows = Math.min(8, definition.value.split("\n").length));
@@ -142,15 +153,17 @@ export function declarationTables(
       if (!body.rows.length) {
         const message = body.insertRow().insertCell();
         message.colSpan = 3;
-        message.textContent = types
-          ? tr(
-              "Define an array, a record or a file type here.",
-              "Définissez un tableau, un enregistrement ou un fichier.",
-            )
-          : tr(
-              "Add variables and constants here.",
-              "Ajoutez ici les variables et constantes.",
-            );
+        message.textContent = strict
+          ? "—"
+          : types
+            ? tr(
+                "Define an array, a record or a file type here.",
+                "Définissez un tableau, un enregistrement ou un fichier.",
+              )
+            : tr(
+                "Add variables and constants here.",
+                "Ajoutez ici les variables et constantes.",
+              );
       }
       container.append(section);
     }

@@ -463,8 +463,17 @@ async function render() {
       "#" + track,
     );
     if (exam && !active.signal.aborted) {
-      exam.showExam(root, track, tracks, difficulties());
-      toolbar("exam");
+      await exam.showExam(
+        root,
+        track,
+        tracks,
+        difficulties(),
+        active.signal,
+        requested,
+        render,
+      );
+      if (!active.signal.aborted && root.querySelector(".exam-heading"))
+        toolbar("exam");
     }
     return;
   }
