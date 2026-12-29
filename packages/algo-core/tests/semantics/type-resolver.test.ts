@@ -63,9 +63,7 @@ describe("TypeResolver - forward references", () => {
       throw new Error("Expected Etudiant to be a record.");
     }
 
-    expect(student.fields.get("naissance")?.type).toBe(
-      types.get("date"),
-    );
+    expect(student.fields.get("naissance")?.type).toBe(types.get("date"));
   });
 });
 
