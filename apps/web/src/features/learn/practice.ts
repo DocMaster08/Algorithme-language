@@ -208,6 +208,7 @@ export function practice(
           entry.stage = "code";
           save();
           show();
+          focusTask();
         };
       } else {
         get("#prev").onclick = () => {
@@ -345,8 +346,10 @@ export function practice(
         frame = 0;
         save();
         show();
+        focusTask();
       };
     const status = get("#feedback");
+    status.tabIndex = -1;
     function display() {
       status.classList.toggle("good", result?.kind === "pass");
       status.textContent = result ? report(result) : "";
@@ -489,8 +492,14 @@ export function practice(
           };
         record(item.id, result.kind === "pass", entry.hints > 0, review);
         display();
-        if (window.matchMedia("(max-width:760px)").matches)
-          status.scrollIntoView({ block: "center" });
+        if (document.activeElement === check)
+          status.focus({ preventScroll: true });
+        if (
+          document.activeElement === status ||
+          (window.matchMedia("(max-width:760px)").matches &&
+            document.activeElement !== draft)
+        )
+          status.scrollIntoView({ block: "nearest" });
       } catch {
         if (!control.signal.aborted)
           status.textContent = editorText[journal.language].workerError;

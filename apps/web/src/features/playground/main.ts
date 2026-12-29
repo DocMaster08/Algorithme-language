@@ -175,6 +175,7 @@ function reviewLink() {
     t("X-Ray revision", "Révision X-Ray") + " (" + plans.length + ")";
   document.querySelector("#edition-note")!.after(a);
 }
+window.addEventListener("revision-cleared", reviewLink);
 debugButton.onclick = () => debugDraft(false);
 async function debugDraft(predict: boolean) {
   if (debugButton.hasAttribute("aria-busy")) return;

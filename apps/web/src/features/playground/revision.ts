@@ -1,87 +1,101 @@
 import type { DebugPoint } from "../../execution/protocol.js";
-import { progressStore } from "../challenges/storage.js";
+import { clearLocalRevision, progressStore } from "../challenges/storage.js";
 import type { Answer } from "./prediction.js";
 
-export const skills = [
-  "assignment",
-  "condition",
-  "loop",
-  "output",
-  "index",
-  "return",
-  "reference",
-  "pointer",
-] as const;
-export type Skill = (typeof skills)[number];
-export interface Observation {
-  skill: Skill;
-  school: boolean;
-  correct: boolean;
-  time: number;
-}
-const key = "algo.xray.revision.v1";
-const month = 30 * 86400000;
-export function historyOf(value: unknown, now = Date.now()): Observation[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .slice(-80)
-    .filter(
-      (e) =>
-        e &&
-        skills.includes(e.skill) &&
-        typeof e.school === "boolean" &&
-        typeof e.correct === "boolean" &&
-        Number.isFinite(e.time) &&
-        e.time <= now &&
-        now - e.time < month,
-    )
-    .map(({ skill, school, correct, time }) => ({
-      skill,
-      school,
-      correct,
-      time,
-    }));
-}
+import {
+  decodeHistory,
+  revisionKey as key,
+  skills,
+  type Skill,
+  type Observation,
+} from "./revision-data.js";
+export {
+  historyOf,
+  skills,
+  type Observation,
+  type Skill,
+} from "./revision-data.js";
+
 export function revisionHistory() {
   try {
-    return historyOf(JSON.parse(progressStore.getItem(key) ?? "[]"));
+    const raw = progressStore.getItem(key);
+    const records = decodeHistory(raw);
+    if (raw !== null && raw !== JSON.stringify(records))
+      progressStore.setItem(key, JSON.stringify(records));
+    return records;
   } catch {
     return [];
   }
 }
-export function observe(skill: Skill, school: boolean, correct: boolean) {
+
+// Identify the form of the question, ignoring names, literal values,
+// indentation and comments. Replaying a loop or renaming a variable
+// cannot establish transfer. Never persist the statement or the answer.
+export function promptId(line: string) {
+  const shape = line
+    .replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, "S")
+    .split("//")[0]!
+    .replace(/<-|:=/g, "←")
+    .replace(/[\p{L}_][\p{L}\p{N}_]*/gu, "v")
+    .replace(/\d+/g, "n")
+    .replace(/\s/g, "");
+  let id = 0;
+  for (const char of shape) id = (Math.imul(id, 31) + char.charCodeAt(0)) >>> 0;
+  return "p" + id.toString(36);
+}
+export function observe(
+  skill: Skill,
+  school: boolean,
+  correct: boolean,
+  prompt?: string,
+) {
   try {
     const records = revisionHistory();
-    records.push({ skill, school, correct, time: Date.now() });
+    records.push({
+      skill,
+      school,
+      correct,
+      time: Date.now(),
+      ...(prompt ? { prompt } : {}),
+    });
     progressStore.setItem(key, JSON.stringify(records.slice(-80)));
   } catch {
     /* Revision is optional when device storage is unavailable. */
   }
 }
+export const clearRevision = clearLocalRevision;
 export function recommendations(history: Observation[]) {
   return skills
-    .flatMap((skill) => {
-      const recent = history.filter((e) => e.skill === skill).slice(-8);
-      // Two new independent successes retire earlier errors, including when
-      // another mistake occurs after the recovery.
-      let start = 0;
-      for (let i = 1; i < recent.length; i++)
-        if (recent[i]!.correct && recent[i - 1]!.correct) start = i + 1;
-      const active = recent.slice(start);
-      const errors = active.filter((e) => !e.correct);
-      if (errors.length < 2) return [];
-      const last = errors.at(-1)!;
-      return [
-        {
-          skill,
-          school: last.school,
-          misses: errors.length,
-          total: active.length,
-          time: last.time,
-          improving: active.at(-1)!.correct,
-        },
-      ];
-    })
+    .flatMap((skill) =>
+      [true, false].flatMap((school) => {
+        let misses = 0,
+          total = 0,
+          time = 0;
+        let first: string | undefined;
+        let last: string | undefined;
+        for (const e of history) {
+          if (e.skill !== skill || e.school !== school) continue;
+          last = e.prompt;
+          if (!e.correct) {
+            misses++;
+            total++;
+            time = e.time;
+            first = undefined;
+          } else if (misses && e.prompt && first !== e.prompt) {
+            if (first) {
+              misses = total = 0;
+              first = undefined;
+            } else {
+              first = e.prompt;
+              total++;
+            }
+          }
+        }
+        return misses >= 2
+          ? [{ skill, school, misses, total, time, improving: !!first, last }]
+          : [];
+      }),
+    )
     .sort((a, b) => b.misses - a.misses || b.time - a.time);
 }
 export function predictionSkill(

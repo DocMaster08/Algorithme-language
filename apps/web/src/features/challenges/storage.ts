@@ -1,5 +1,10 @@
 // Guests keep the original library and progress keys. Signed-in profiles
 // each have a separate database, including their course and catalog work.
+import {
+  revisionKey,
+  decodeHistory,
+  reconcileHistory,
+} from "../playground/revision-data.js";
 import { merge, portable } from "../../account/merge.js";
 export { newId } from "../../account/id.js";
 import type { Draft } from "../learn/basics/projects.js";
@@ -136,15 +141,8 @@ function reconcile(write: Write, current: string | null) {
   const before = baselines.get(token) ?? null;
   const data = (v: string | null) =>
     new Map<string, string>(v === null ? [] : [[key, v]]);
-  if (key === "algo.xray.revision.v1" && current !== before && current) {
-    const history = [...JSON.parse(current), ...JSON.parse(value)];
-    const unique = new Map(history.map((e) => [JSON.stringify(e), e]));
-    return data(
-      JSON.stringify(
-        [...unique.values()].sort((a, b) => a.time - b.time).slice(-80),
-      ),
-    );
-  }
+  if (key === revisionKey)
+    return data(reconcileHistory(before, current, value));
   return merge(data(before), data(value), data(current));
 }
 
@@ -235,19 +233,24 @@ export async function startProfile(
 }
 async function initialize(connection: IDBDatabase) {
   connection.onversionchange = () => connection.close();
+  records.clear();
   const tx = connection.transaction("records", "readwrite");
   const table = tx.objectStore("records");
   const all = table.openCursor();
   all.onsuccess = () => {
     const cursor = all.result;
     if (cursor) {
-      records.set(String(cursor.key), cursor.value);
+      if (cursor.key === revisionKey) {
+        const clean = JSON.stringify(decodeHistory(cursor.value));
+        if (clean !== cursor.value) cursor.update(clean);
+        records.set(revisionKey, clean);
+      } else records.set(String(cursor.key), cursor.value);
       cursor.continue();
       return;
     }
     if (signedIn) return;
     try {
-      // Import only missing keys. Leave the previous browser data intact,
+      // Import only missing keys. Keep legacy drafts intact,
       // and never roll a newer IndexedDB draft back on a later visit.
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
@@ -257,11 +260,15 @@ async function initialize(connection: IDBDatabase) {
           !(
             (k.startsWith("algo.") && portable(k)) ||
             k === "algo.learn.first-programs.v1" ||
-            k === "algo.xray.revision.v1"
+            k === revisionKey
           )
         )
           continue;
-        const value = localStorage.getItem(k);
+        const raw = localStorage.getItem(k);
+        const value =
+          k === revisionKey && raw !== null
+            ? JSON.stringify(decodeHistory(raw))
+            : raw;
         if (value !== null) {
           table.add(value, k);
           records.set(k, value);
@@ -273,10 +280,22 @@ async function initialize(connection: IDBDatabase) {
   };
   await finished(tx);
   db = connection;
+  if (!signedIn && records.has(revisionKey)) {
+    try {
+      localStorage.removeItem(revisionKey);
+    } catch {
+      /* Legacy storage blocked. */
+    }
+  }
   if (typeof window !== "undefined") {
     try {
       channel = new BroadcastChannel("work." + db.name);
       channel.onmessage = (e) => {
+        if (e.data?.revisionCleared) {
+          records.delete(revisionKey);
+          window.dispatchEvent(new Event("revision-cleared"));
+          return;
+        }
         if (!signedIn && e.data?.guestRemoved) {
           location.replace("./");
           return;
@@ -388,6 +407,14 @@ export function saveValue(key: string, value: string) {
       }
       fault();
     });
+}
+export async function clearLocalRevision() {
+  if (!signedIn) localStorage.removeItem(revisionKey);
+  await forget(revisionKey);
+  for (const [token, write] of writes)
+    if (write.key === revisionKey) writes.delete(token);
+  channel?.postMessage({ revisionCleared: true });
+  notify();
 }
 export async function forget(key: string) {
   if (!db) return;

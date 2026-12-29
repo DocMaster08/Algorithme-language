@@ -14,9 +14,9 @@ In Playground, choose **Visualize** (French **Visualiser**) to pause at the firs
 
 In **Profile → X-Ray revision**, each suggestion links to a lesson, Practice and a short prediction paused at the relevant instruction. Topics cover assignments, conditions, loops, output, indexing, returns, reference parameters and pointers.
 
-The session score resets when you close X-Ray. A separate history on this device keeps up to 80 first-attempt outcomes and array bounds errors from X-Ray for 30 days. It stores only topic, edition, success and time. It is excluded from account sync and course grades. Skipping a prediction or retrying the same visit adds no new result.
+The session score resets when you close X-Ray. This device keeps at most 80 first attempts and array bounds errors per profile. Entries expire at 30 days and are removed the next time the profile or history opens. Stored fields are topic, edition, success, time and, for new predictions, a short identifier for the form of the question. No source or answer is stored in this history. It stays out of account sync and course grades. **Clear revision history** erases this profile’s X-Ray history on this device and leaves grades and Practice reviews intact.
 
-Two misses among the last eight observations for a topic trigger a suggestion. Two consecutive first-try successes clear earlier errors. Topics with more misses appear first, with recent misses breaking ties.
+Two misses for the same topic and edition in that history trigger a suggestion. Two consecutive first-try successes on different question forms clear it. A new error restarts the streak. Skipping or retrying the same visit adds no result. Renaming a variable, changing a number or replaying one drill cannot demonstrate both successes. Older results without a question identifier cannot establish a pair. Topics with more misses appear first, with recent misses breaking ties.
 
 ### Keyboard and small screens
 

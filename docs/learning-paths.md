@@ -40,6 +40,24 @@ Run `npm run build` followed by `npm run test:experience` in a guest build. Test
 | Challenges |                 840 |
 | Profile    |                 800 |
 
+### Student journeys
+
+After a guest build, run `npm run test:journeys`. The default browser is Chrome. Set `BROWSER_CHANNEL` to `msedge`, `firefox` or `webkit` to run another engine. Firefox and WebKit require the matching Playwright browser binaries. Each journey uses a fresh local profile. Firefox swaps the languages used for each track so a run with Chrome and Firefox covers both languages throughout.
+
+| Track   | Lesson                 | Challenge        |
+| ------- | ---------------------- | ---------------- |
+| 3ème SI | foundations/assignment | course/stopwatch |
+| 4ème SI | bac/digitText          | bac/swapmax      |
+| Faculté | fac/facDeclare         | fac/rotate       |
+
+Each student completes the lesson, repairs the digits exercise in Practice, traces a failing challenge case, compares a corrected program, submits it and answers two distinct revision prompts. The suite checks that clearing revision preserves progress. It also opens a Bac correction after all three hints and verifies that the workbook still shows zero completed exercises.
+
+Profile shows challenge totals across all levels and links to each level. The catalog reports the selected level and source. Practice reviews, [X-Ray revision](xray.md#personal-revision) and the 65 Bac exercises each have separate counts.
+
+The keyboard path covers editing, diagnostics, running, prediction, comparison and focus after closing nested dialogs. Reduced motion, forced colors, 640 × 480 and 320 × 240 CSS pixel viewports, touch input and a reduced viewport for an on-screen keyboard are browser simulations.
+
+For a manual pass, repeat the journeys with NVDA in Firefox and VoiceOver in Safari. Listen for the question, code line, localized feedback and comparison result. Check that Escape returns to the previous control. On a phone, enter a prediction with the software keyboard open, then dismiss it and check that the answer and controls remain visible. Repeat at 200% and 400% browser zoom on desktop.
+
 ## Keyboard use
 
 - Use **Skip to content** to focus the page heading. In a lesson or workbook question, the next Tab reaches **Skip to exercise**. It moves focus to the question.

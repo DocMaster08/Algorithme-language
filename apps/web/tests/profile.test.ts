@@ -8,6 +8,7 @@ import {
   practice,
   timeline,
   challengeProgress,
+  workbookProgress,
 } from "../src/features/profile/overview.js";
 import { path, chapterFor } from "../src/features/learn/basics/course.js";
 import { journal } from "../src/features/learn/journal.js";
@@ -17,7 +18,11 @@ import {
   startProfile,
   commit,
   activityLog,
+  finished,
+  clearLocalRevision,
+  progressStore,
 } from "../src/features/challenges/storage.js";
+import { revisionKey } from "../src/features/playground/revision-data.js";
 import type { Summary } from "../src/features/challenges/community-api.js";
 
 const cloud: Summary = {
@@ -86,10 +91,35 @@ it("combines official and community results without counting private exercises",
     done: 1,
     total: catalog.length,
   });
-  expect(challengeProgress([cloud])).toMatchObject({
+  const progress = challengeProgress([cloud]);
+  expect(progress.breakdown).toEqual(
+    ["course", "bac", "fac"].map((level) => ({
+      level,
+      total:
+        catalog.filter((item) => item.track === level).length +
+        Number(cloud.track === level),
+      done: Number(catalog[0]!.track === level) + Number(cloud.track === level),
+    })),
+  );
+  expect(progress).toMatchObject({
     done: 2,
     total: catalog.length + 1,
   });
+});
+it("counts completed Bac exercises separately from corrections and unavailable items", () => {
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) =>
+      key === "algo.learn.bac65.v1"
+        ? JSON.stringify({
+            attempts: {
+              1: { completed: true },
+              2: { study: { revealed: true } },
+              66: { completed: true },
+            },
+          })
+        : null,
+  });
+  expect(workbookProgress()).toMatchObject({ done: 1, total: 65 });
 });
 it("sorts attempts, keeps removed exercises unlinked and distinguishes runs from checks", () => {
   const definition = challengeSchema.parse(
@@ -148,4 +178,42 @@ it("reads only the active account's attempt metadata", async () => {
   expect(await activityLog()).toEqual([]);
   one.close();
   two.close();
+});
+
+it("removes expired history in IndexedDB, isolates profiles and clears without syncing", async () => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  const a = await database("a"),
+    b = await database("b"),
+    change = vi.fn();
+  const live = {
+    skill: "loop",
+    school: true,
+    correct: false,
+    time: Date.now(),
+  };
+  const seed = a.transaction("records", "readwrite");
+  seed.objectStore("records").put(
+    JSON.stringify([
+      { ...live, time: live.time - 30 * 86400000 },
+      { ...live, answer: "private" },
+    ]),
+    revisionKey,
+  );
+  await finished(seed);
+  const persisted = async () => {
+    const tx = a.transaction("records");
+    const request = tx.objectStore("records").get(revisionKey);
+    await finished(tx);
+    return request.result;
+  };
+  await startProfile(a, change);
+  expect(JSON.parse(await persisted())).toEqual([live]);
+  await startProfile(b, change);
+  expect(progressStore.getItem(revisionKey)).toBeNull();
+  await startProfile(a, change);
+  await clearLocalRevision();
+  expect(await persisted()).toBeUndefined();
+  expect(change).not.toHaveBeenCalled();
+  a.close();
+  b.close();
 });
