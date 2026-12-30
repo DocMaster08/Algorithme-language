@@ -242,7 +242,9 @@ function results(
 export function mountComparison(
   parent: HTMLDialogElement,
   request: RunRequest,
+  repairDeclarations?: RunRequest["declarations"],
 ) {
+  let tables = repairDeclarations;
   const dialog = el("dialog", "", "xi-dialog");
   dialog.setAttribute("aria-labelledby", "xi-title");
   const title = el("h2", t("What if?", "Et si ?"));
@@ -287,12 +289,17 @@ export function mountComparison(
       "Edit a copy. Both runs start at the beginning. Your draft and paused run stay unchanged.",
       "Modifie une copie. Les deux exécutions repartent du début. Ton code et l’exécution en pause restent intacts.",
     ) +
-      (request.declarations
+      (repairDeclarations
         ? t(
-            " Both use the same declaration tables.",
-            " Les deux utilisent les mêmes tableaux de déclaration.",
+            " The repair starts with its own declaration tables. Reset restores the original tables.",
+            "La correction utilise ses propres tableaux de déclaration. Réinitialiser rétablit les tableaux d’origine.",
           )
-        : "") +
+        : request.declarations
+          ? t(
+              " Both use the same declaration tables.",
+              " Les deux utilisent les mêmes tableaux de déclaration.",
+            )
+          : "") +
       (request.driver
         ? t(
             " The provided caller stays fixed.",
@@ -308,6 +315,7 @@ export function mountComparison(
   );
   const reset = button(t("Reset copy", "Réinitialiser la copie"), () => {
     variant.value = request.source;
+    tables = undefined;
     input.value = request.input;
     variant.focus();
   });
@@ -349,7 +357,12 @@ export function mountComparison(
     progress.setAttribute("role", "status");
     area.replaceChildren(progress);
     cancel.focus();
-    const other = { ...request, source: variant.value, input: input.value };
+    const other = {
+      ...request,
+      source: variant.value,
+      input: input.value,
+      ...(tables ? { declarations: tables } : {}),
+    };
     const trials = await Promise.all([
       trace(request, current.signal),
       trace(other, current.signal),

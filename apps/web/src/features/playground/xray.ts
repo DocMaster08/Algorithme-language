@@ -120,7 +120,11 @@ export function visualize(
         promptId(code.split("\n")[history.moments[a.index]!.line - 1] ?? ""),
       ),
   });
-  const compareView = mountComparison(dialog, request);
+  const compareView = mountComparison(
+    dialog,
+    request,
+    options.repairDeclarations,
+  );
   const whatIf = get<HTMLButtonElement>(".xi-toggle");
   whatIf.onclick = () => {
     pauseRun();
@@ -529,6 +533,8 @@ export function visualize(
     draw();
   }
   let target = options.startLine;
+  let outputTarget = options.predictOutput;
+  let writes = 0;
   const sourceAllowed =
     code.length <= 100_000 && code.split("\n").length <= 3000;
   if (!sourceAllowed) {
@@ -561,13 +567,22 @@ export function visualize(
         }
         if (history.index === 0) listing();
         if (point.phase !== "complete") resume = next;
-        if (target !== undefined) {
+        if (target !== undefined || outputTarget !== undefined) {
+          // Stop before writing the first discrepant line. On long runs keep
+          // the session interactive by falling back to a nearer prediction.
+          const atOutput =
+            point.prompt?.kind === "write" && writes++ === outputTarget;
           if (
             point.line === target ||
+            atOutput ||
+            (outputTarget !== undefined &&
+              history.index >= 300 &&
+              point.prompt) ||
             point.phase === "complete" ||
             history.atBreakpoint
           ) {
             target = undefined;
+            outputTarget = undefined;
             pauseRun();
             predict.enable(true);
           } else if (history.index === 0) mode = "continue";

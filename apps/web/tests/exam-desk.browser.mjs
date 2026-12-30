@@ -137,11 +137,12 @@ try {
   await trace.fill("2");
   await code.fill("Début\nFin");
   await find(".desk-review").click();
+  assert.deepEqual(workers, []);
   await find(".desk-confirm").click();
   await find(".desk-banner").filter({ hasText: "verrouillées" }).waitFor();
   await saved();
   assert.ok(await code.evaluate((e) => e.readOnly));
-  assert.deepEqual(workers, []);
+
   await find(".desk-practice").click();
   await code.fill("Algorithme Essai\nDébut\n Écrire(3)\nFin");
   await find(".desk-run button").click();

@@ -48,10 +48,12 @@ export async function persist(a: Attempt, create: boolean) {
         }
         const prior = JSON.parse(read.result) as Attempt;
         if (
-          prior.submitted &&
-          (!a.submitted ||
-            JSON.stringify([prior.submitted, prior.answers]) !==
-              JSON.stringify([a.submitted, a.answers]))
+          (prior.result &&
+            JSON.stringify(prior.result) !== JSON.stringify(a.result)) ||
+          (prior.submitted &&
+            (!a.submitted ||
+              JSON.stringify([prior.submitted, prior.answers]) !==
+                JSON.stringify([a.submitted, a.answers])))
         ) {
           table.transaction.abort();
           return;

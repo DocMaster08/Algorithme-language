@@ -15,6 +15,9 @@ import { dialog } from "./start.js";
 import { instructions, marks } from "./instructions.js";
 import { answerSheet } from "./writing.js";
 import "./desk.css";
+import { grade } from "./mark.js";
+import { execute } from "./grade-run.js";
+import { overview, correction, repairFeedback } from "./report.js";
 
 type Status = "saving" | "saved" | "error";
 type Write = (a: Attempt, status: (state: Status) => void) => void;
@@ -78,7 +81,10 @@ export function mountDesk(
 
   const banner = el("div", "", "desk-banner");
   info.append(heading, tools);
-  desk.append(top, live, warning, info, banner, nav, body);
+  const summaryBox = el("div", "", "grade-summary");
+  const detail = el("div");
+  const checkCopy = el("div");
+  desk.append(top, live, warning, info, banner, summaryBox, nav, detail, body);
   root.replaceChildren(desk);
   // Mobile browsers may pan the visual viewport over the layout viewport
   // when a software keyboard opens. Keep navigation above the active text.
@@ -157,6 +163,7 @@ export function mountDesk(
     save();
     if (ended) {
       clearInterval(timer);
+      void markPaper();
       desk.querySelector("dialog")?.close();
       draw();
       heading.focus();
@@ -274,6 +281,44 @@ export function mountDesk(
   }
   select.onchange = () => navigate(select.selectedIndex);
   for (const _ of a.answers) select.add(new Option());
+  let feedback = () => {};
+  async function markPaper() {
+    if (!a.submitted || a.result || signal.aborted) return;
+    const progress = el("p", "", "grade-wait");
+    progress.role = "status";
+    summaryBox.replaceChildren(progress);
+    try {
+      const result = await grade(a, execute, signal, (i) => {
+        progress.textContent =
+          t("Grading question ", "Correction de la question ") +
+          (i + 1) +
+          " / " +
+          a.tasks.length;
+      });
+      if (signal.aborted) return;
+      update({ ...a, result });
+      feedback();
+    } catch {
+      if (signal.aborted) return;
+      const pending = el(
+        "p",
+        t(
+          "Grading interrupted. Your submission stays locked. No marks were deducted.",
+          "Correction interrompue. Ta copie reste verrouillée. Aucun point retiré.",
+        ),
+        "grade-wait",
+      );
+      pending.role = "alert";
+      summaryBox.replaceChildren(
+        pending,
+        action(
+          t("Retry grading", "Relancer la correction"),
+          () => void markPaper(),
+          "plain grade-retry",
+        ),
+      );
+    }
+  }
   function drawQuestion() {
     view.abort();
     view = new AbortController();
@@ -315,11 +360,36 @@ export function mountDesk(
       !!a.submitted && !practice,
       (answer) => {
         if (focused.aborted || signal.aborted) return;
+        if (practice)
+          checkCopy.querySelector(".grade-repair")?.replaceChildren();
         update(editAnswer(a, i, answer, Date.now(), practice));
         updateNav();
       },
     );
     body.replaceChildren(instructions(task.task, track, q, i), sheet.element);
+    feedback = () => {
+      if (!a.result || !a.submitted || focused.aborted) return;
+      summaryBox.replaceChildren(
+        overview(a, (n) => {
+          navigate(n);
+          const title = detail.querySelector("h3");
+          title?.focus();
+          title?.scrollIntoView({ block: "start" });
+        }),
+      );
+      detail.replaceChildren();
+      if (!practice) {
+        detail.append(
+          correction(a, i, focused, (key, value) =>
+            update({ ...a, reviews: { ...a.reviews, [key]: value } }),
+          ),
+        );
+      } else {
+        checkCopy.replaceChildren(repairFeedback(a, i, sheet.draft, focused));
+        sheet.element.append(checkCopy);
+      }
+    };
+    feedback();
     if (practice)
       void import("./repair.js")
         .then(({ repairRun }) => {
@@ -361,20 +431,15 @@ export function mountDesk(
             "Ungraded practice copy. Changes stay separate from the submitted paper.",
             "Copie d’entraînement non notée. Les modifications restent séparées de la copie rendue.",
           )
-        : (a.submitted.reason === "expired"
-            ? t(
-                "Time is up. Your answers are locked.",
-                "Temps écoulé. Tes réponses sont verrouillées.",
-              )
-            : t(
-                "Paper submitted. Your answers are locked.",
-                "Copie rendue. Tes réponses sont verrouillées.",
-              )) +
-          " " +
-          t(
-            "Automatic grading is not available yet.",
-            "La notation automatique n’est pas encore disponible.",
-          );
+        : a.submitted.reason === "expired"
+          ? t(
+              "Time is up. Your answers are locked.",
+              "Temps écoulé. Tes réponses sont verrouillées.",
+            )
+          : t(
+              "Paper submitted. Your answers are locked.",
+              "Copie rendue. Tes réponses sont verrouillées.",
+            );
       banner.append(el("p", message));
       const toggle = action(
         practice
@@ -425,6 +490,7 @@ export function mountDesk(
   report("saved");
   if (saveNow) save();
   draw();
+  if (a.submitted) void markPaper();
   tick();
   if (!a.submitted) {
     timer = window.setInterval(tick, 500);

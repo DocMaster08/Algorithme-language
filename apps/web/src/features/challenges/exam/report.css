@@ -1,0 +1,198 @@
+.grade-overview {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 16px 28px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--exam-rule);
+  margin: 0 0 18px;
+}
+.grade-overview h2 {
+  font-size: 15px;
+  margin: 0;
+  color: var(--muted);
+}
+.grade-total {
+  display: block;
+  font-size: 34px;
+  color: var(--exam-deep);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.grade-overview nav,
+.grade-next,
+.grade-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.grade-overview nav button[aria-current="true"] {
+  background: #134346;
+  color: white;
+}
+.grade-next,
+.grade-overview > p {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.grade-next {
+  justify-content: space-between;
+  color: #134346;
+  font-weight: 600;
+}
+.grade-overview button,
+.grade-links button,
+.grade-links a,
+.grade-correction summary {
+  min-height: 44px;
+}
+.grade-links a {
+  padding: 10px 4px;
+  color: var(--teal);
+  font-weight: 600;
+}
+.grade-links {
+  margin-top: 14px;
+  gap: 10px 16px;
+}
+.grade-links > * {
+  max-width: 100%;
+}
+.grade-correction {
+  background: var(--paper);
+  border-bottom: 1px solid var(--exam-rule);
+  margin: 0 0 26px;
+  padding: 18px 22px 22px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.grade-correction h3 {
+  font-size: 21px;
+  margin: 0 0 14px;
+  scroll-margin-top: 112px;
+}
+.grade-correction h4 {
+  margin: 12px 0 4px;
+}
+.grade-correction :is(ul, p) {
+  margin: 4px 0 12px;
+}
+.grade-correction ul {
+  padding-inline-start: 20px;
+}
+.grade-correction label {
+  display: block;
+  margin: 8px 0;
+  font-weight: 600;
+}
+.grade-correction input {
+  height: 18px;
+  width: 18px;
+  vertical-align: middle;
+  accent-color: var(--teal);
+  margin-right: 6px;
+}
+.grade-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.grade-parts {
+  font-family: system-ui, sans-serif;
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.grade-parts tr > * {
+  padding: 9px 6px;
+  text-align: right;
+  border-bottom: 1px solid var(--exam-rule);
+  font-size: 14px;
+}
+.grade-parts tr > :first-child {
+  text-align: left;
+}
+.grade-parts thead {
+  background: #e4f3eb;
+  color: #134346;
+}
+.grade-issue,
+.grade-wait {
+  padding: 12px;
+  background: #fff0d4;
+  color: #673600;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.grade-evidence h4:first-child {
+  margin-top: 0;
+}
+.grade-evidence summary {
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--teal);
+}
+.grade-evidence pre {
+  margin: 6px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 14px/1.5 var(--mono);
+  max-height: 320px;
+  overflow: auto;
+  background: #edf4ef;
+  padding: 10px;
+}
+.grade-example {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.grade-example > div {
+  min-width: 0;
+  flex: 1 1 88px;
+}
+.grade-example strong {
+  font-size: 14px;
+}
+.grade-repair {
+  width: 100%;
+}
+.grade-links .xray-launch {
+  white-space: normal;
+}
+@media (max-width: 900px) {
+  .grade-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+@media (max-width: 570px) {
+  .grade-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .grade-correction {
+    padding: 14px 8px;
+    margin-inline: -6px;
+  }
+  .grade-parts tr > * {
+    font-size: 12px;
+    padding: 8px 3px;
+  }
+  .grade-parts tr > :not(:first-child) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .grade-links {
+    gap: 8px;
+  }
+  .grade-correction h3 {
+    font-size: 18px;
+  }
+  .grade-overview nav {
+    gap: 6px;
+  }
+}
