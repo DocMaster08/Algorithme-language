@@ -25,14 +25,19 @@ create table algo_race.reports(
  primary key(code,round_no,reporter,reported)
 );
 create table algo_race.usage(player uuid, bucket bigint, calls int, creates int, primary key(player,bucket));
-revoke all on all tables in schema algo_race from public,anon,authenticated;
+alter table algo_race.rooms enable row level security;
+alter table algo_race.seats enable row level security;
+alter table algo_race.receipts enable row level security;
+alter table algo_race.reports enable row level security;
+alter table algo_race.usage enable row level security;
+revoke all on all tables in schema algo_race from public,anon,authenticated,service_role;
 create function algo_race.millis() returns bigint language sql volatile as
 $$select floor(extract(epoch from clock_timestamp())*1000)::bigint$$;
 
 -- Only the trusted handler calls this after authenticating the account.
 -- Lock a single room for state changes, never for interpreter execution.
-create function public.algo_race_step(actor uuid, cmd jsonb) returns jsonb
-language plpgsql security definer set search_path=pg_catalog,algo_race as $$
+create function algo_race.step(actor uuid, cmd jsonb) returns jsonb
+language plpgsql security definer set search_path=pg_catalog,algo_race,pg_temp as $$
 declare
  op text:=cmd->>'op'; c text:=cmd->>'code'; k text:=cmd->>'ticket';
  n bigint:=millis(); r rooms; me seats; target seats; rec receipts; quota usage;
@@ -148,6 +153,16 @@ begin
  'starts',r.starts,'ends',r.ends,'expires',r.expires,'locked',r.locked,'me',me.seat,'roster',coalesce(roster,'[]'),
  'claimed',claimed,'receipt',case when rec.ticket is not null then jsonb_build_object('ticket',rec.ticket,'at',rec.received,'verdict',rec.verdict,'example',rec.example,'divergence',rec.divergence) end);
 end$$;
+revoke all on all functions in schema algo_race from public,anon,authenticated,service_role;
+
+-- Match the account API convention. The exposed wrapper has no elevated
+-- privileges. Only the trusted server can enter the private schema.
+create function public.algo_race_step(actor uuid, cmd jsonb)
+returns jsonb language sql security invoker set search_path = ''
+begin atomic
+  select algo_race.step($1, $2);
+end;
 revoke all on function public.algo_race_step(uuid,jsonb) from public,anon,authenticated;
-grant execute on function public.algo_race_step(uuid,jsonb) to service_role;
+grant usage on schema algo_race to service_role;
+grant execute on function public.algo_race_step(uuid,jsonb),algo_race.step(uuid,jsonb) to service_role;
 commit;

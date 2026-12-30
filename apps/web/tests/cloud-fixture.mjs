@@ -15,7 +15,7 @@ export async function rehearsalCloud() {
     "utf8",
   );
   try {
-    await db.exec(`create role authenticated;create role anon;create schema auth;
+    await db.exec(`create role authenticated;create role anon;create role service_role;create schema auth;
  create table auth.users(id uuid primary key);
  insert into auth.users values ('${a}'),('${b}');
  create function auth.uid() returns uuid language sql as $$select nullif(current_setting('app.uid',true),'')::uuid$$`);
@@ -25,6 +25,21 @@ export async function rehearsalCloud() {
       await db.exec(await readFile(new URL(file, migrations), "utf8"));
     }
     await db.exec(verify);
+    await db.transaction(async (tx) => {
+      await tx.exec("set local role service_role");
+      const reply = await tx.query(
+        "select public.algo_race_step($1,$2) as data",
+        [a, JSON.stringify({ op: "watch", code: "ABCDEF012345" })],
+      );
+      assert.equal(reply.rows[0].data.error, "missing");
+    });
+    for (const role of ["anon", "authenticated", "service_role"]) {
+      const access = await db.query(
+        "select has_function_privilege($1::name, 'public.algo_race_step(uuid,jsonb)', 'EXECUTE') as allowed",
+        [role],
+      );
+      assert.equal(access.rows[0].allowed, role === "service_role");
+    }
   } catch (error) {
     await db.close();
     throw error;
