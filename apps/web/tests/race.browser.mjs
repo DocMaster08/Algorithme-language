@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium, firefox, webkit } from "playwright-core";
+import { publicJourney } from "./public-race.browser.mjs";
 import { demo } from "../../../scripts/race-demo.mjs";
 import { hosted, handler, command } from "../race/dist/service.js";
 assert.equal(hosted({}), undefined);
@@ -12,6 +13,10 @@ const env = {
   RACE_PILOT_IDS: "player1",
 };
 assert.equal(hosted({ ...env, RACE_PILOT_IDS: "" }), undefined);
+assert.equal(
+  (await command(hosted(env), "player1", { op: "pulse" })).error,
+  "paused",
+);
 const offline = {
   setHeader() {},
   end(body) {
@@ -126,6 +131,8 @@ try {
       ),
       "Horizontal overflow",
     );
+  await publicJourney({ page, post, server, fit, screenshot });
+  players.length = 0;
   const host = await page("en", 1280, "challenges.html#course/race");
   await host.locator('[value="loops"]').uncheck();
   await host.locator('[value="arrays"]').uncheck();

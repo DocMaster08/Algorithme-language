@@ -17,6 +17,19 @@ begin
       or not has_function_privilege('service_role','algo_race.step(uuid,jsonb)','execute')) then
     raise exception 'Missing private race service permissions';
   end if;
+  -- Public matching adds operator-only controls and a private room engine.
+  if to_regclass('algo_race.gate') is not null then
+    foreach role_name in array array['anon','authenticated','service_role'] loop
+      if exists(select from pg_proc where pronamespace=to_regnamespace('algo_race')
+          and oid<>to_regprocedure('algo_race.step(uuid,jsonb)')
+          and has_function_privilege(role_name,oid,'execute'))
+        or exists(select from pg_class where relnamespace=to_regnamespace('algo_race')
+          and relkind in ('r','p') and has_table_privilege(role_name,oid,
+            'select,insert,update,delete,truncate,references,trigger')) then
+        raise exception 'Unexpected direct access to race controls for %',role_name;
+      end if;
+    end loop;
+  end if;
   foreach role_name in array array['anon','authenticated'] loop
     if race_rpc is not null and
        (has_schema_privilege(role_name,'algo_race','usage')

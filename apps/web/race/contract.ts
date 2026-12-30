@@ -1,7 +1,25 @@
 import type { DeclarationRow } from "@algo/core";
 export type Pair = readonly [string, string];
 export type Topic = "conditions" | "loops" | "arrays";
+export type QueueState =
+  | { phase: "queue"; state: "idle" | "paused" }
+  | { phase: "queue"; state: "matched"; code: string }
+  | {
+      phase: "queue";
+      state: "waiting" | "confirm";
+      ticket: string;
+      track: Settings["track"];
+      level: 1 | 2;
+      minutes: number;
+      now: number;
+      joined: number;
+      offer: string | null;
+      deadline: number | null;
+      accepted: boolean;
+      busy: boolean;
+    };
 export type Settings = {
+  casual?: boolean;
   track: "course" | "bac" | "fac";
   topics: Topic[];
   difficulty: 1 | 2;
@@ -20,6 +38,7 @@ export type Seat = {
   seat: number;
   badge: number;
   host: boolean;
+  blocked?: boolean;
   ready: boolean;
   again: boolean;
   state: "waiting" | "solving" | "submitted" | "finished" | "left";
@@ -31,6 +50,7 @@ export type Snapshot = {
   code: string;
   settings: Settings;
   me: number;
+  remaining?: number;
   round: number;
   now: number;
   starts: number | null;

@@ -171,7 +171,8 @@ export function play(
   );
   const actions = el("div", "", "race-row");
   actions.append(run);
-  if (!review) actions.append(submit);
+  const count = el("small", "", "race-remaining");
+  if (!review) actions.append(submit, count);
   work.append(
     el(
       "h2",
@@ -313,7 +314,15 @@ export function play(
     }
     const waiting = receipt && receipt.verdict === null;
     const locked = s.phase !== "running" || receipt?.verdict === "ok";
-    submit.disabled = !!(busy || waiting || locked);
+    if (s.remaining !== undefined)
+      count.textContent =
+        t("Submissions left · ", "Envois restants · ") + s.remaining + "/12";
+    submit.disabled = !!(
+      busy ||
+      waiting ||
+      locked ||
+      (s.remaining === 0 && !entry.retry)
+    );
     src.readOnly = locked || busy || !!entry.retry;
     work
       .querySelectorAll<HTMLInputElement>(

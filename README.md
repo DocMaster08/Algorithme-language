@@ -15,7 +15,7 @@ The CLI accepts exactly one source file and checks it by default. See the [runna
 
 Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** for inline declarations.
 
-Try [private races with synthetic players](docs/private-races.md) using `npm run race:demo`.
+Try [private races](docs/private-races.md) and [public casual matchmaking](docs/public-races.md) with synthetic players using `npm run race:demo`.
 
 ### Test a routine in the playground
 

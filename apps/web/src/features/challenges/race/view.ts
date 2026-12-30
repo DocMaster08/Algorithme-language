@@ -10,6 +10,7 @@ import {
   type Topic,
 } from "../../../../race/contract.js";
 import { play } from "./play.js";
+import { publicQueue } from "./queue.js";
 import "./race.css";
 
 const names = {
@@ -44,7 +45,11 @@ export async function openRace(
   invite: string | undefined,
   signal: AbortSignal,
 ) {
-  const heading = el("h1", t("Private race", "Course privée"));
+  const publicTitle = t("Public race", "Course publique");
+  const heading = el(
+    "h1",
+    invite === "public" ? publicTitle : t("Private race", "Course privée"),
+  );
   document.title = heading.textContent + " · Algorithme";
   const error = el("div", "", "race-error");
   error.role = "alert";
@@ -68,6 +73,10 @@ export async function openRace(
   const code = invite?.toUpperCase();
   if (client.synthetic)
     heading.append(el("small", t("Local demo", "Démo locale")));
+  if (invite === "public") {
+    publicQueue(main, error, client, track, signal);
+    return;
+  }
   if (code && /^[A-F0-9]{12}$/.test(code)) {
     try {
       const state = await client.send({ op: "watch", code });
@@ -180,6 +189,18 @@ export async function openRace(
   }
   function room(initial: Snapshot) {
     const id = initial.code;
+    const casual = !!initial.settings.casual;
+    if (casual) {
+      heading.firstChild!.textContent = publicTitle;
+      document.title = publicTitle + " · Algorithme";
+      for (const a of root.parentElement!.querySelectorAll<HTMLAnchorElement>(
+        ".challenge-nav a",
+      )) {
+        if (a.hash.endsWith("/race/public"))
+          a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+      }
+    }
     const memory = new Map<string, string>();
     const path = "#" + initial.settings.track + "/race/" + id;
     history.replaceState(history.state, "", path);
@@ -261,6 +282,32 @@ export async function openRace(
     const banner = el("div", "", "race-banner");
     banner.append(top, announce);
     main.replaceChildren(banner, notice, lobby, controls, area, roster, footer);
+    function confirmBlock(p: Seat) {
+      const modal = el("dialog", "", "race-dialog");
+      const title = el("h2", t("Block ", "Bloquer ") + alias(p) + " ?");
+      modal.ariaLabel = title.textContent;
+      modal.append(
+        title,
+        mark(
+          t(
+            "This hides reactions both ways and prevents future public matches together. The current race continues.",
+            "Les réactions seront masquées des deux côtés. Vous ne serez plus associés en course publique. La partie en cours continue.",
+          ),
+        ),
+        action(t("Cancel", "Annuler"), () => modal.close()),
+        action(
+          t("Block player", "Bloquer le joueur"),
+          () => {
+            void send({ op: "block", seat: p.seat });
+            modal.close();
+          },
+          "primary race-block-send",
+        ),
+      );
+      root.append(modal);
+      modal.onclose = () => modal.remove();
+      modal.showModal();
+    }
     function report(p: Seat) {
       const modal = el("dialog", "", "race-dialog");
       const title = el("h2", t("Report ", "Signaler ") + alias(p));
@@ -306,9 +353,15 @@ export async function openRace(
         });
         if (signal.aborted) return "closed";
         if (data.op === "leave") {
-          location.hash = state.settings.track + "/race";
+          location.hash =
+            state.settings.track + (casual ? "/race/public" : "/race");
           return "";
         }
+        if (data.op === "block")
+          notice.textContent = t(
+            "Player blocked. Their reactions are hidden and you won’t be matched together again.",
+            "Joueur bloqué. Ses réactions sont masquées et vous ne serez plus associés en course publique.",
+          );
         if (data.op === "report")
           notice.textContent = t("Report recorded.", "Signalement enregistré.");
         if (data.op !== "watch" || network) error.textContent = "";
@@ -452,6 +505,13 @@ export async function openRace(
             controls.append(
               mark(t("Waiting for the host.", "En attente de l’hôte.")),
             );
+        } else if (finished && casual) {
+          const again = link(
+            t("Find another match", "Chercher une autre partie"),
+            "#" + state.settings.track + "/race/public",
+          );
+          again.className = "queue-again";
+          controls.append(again);
         } else if (finished) {
           const again = action(
             me.again
@@ -520,6 +580,19 @@ export async function openRace(
             flag.dataset.raceControl = "report" + p.seat;
             flag.ariaLabel = flag.textContent + " " + alias(p);
             player.append(flag);
+            if (casual) {
+              if (p.blocked) player.append(mark(t("Blocked", "Bloqué")));
+              else {
+                const block = action(
+                  t("Block", "Bloquer"),
+                  () => confirmBlock(p),
+                  "plain race-block",
+                );
+                block.dataset.raceControl = "block" + p.seat;
+                block.ariaLabel = block.textContent + " " + alias(p);
+                player.append(block);
+              }
+            }
             if (me.host && waiting) {
               const remove = action(
                 t("Remove", "Exclure"),
@@ -542,7 +615,13 @@ export async function openRace(
       tick();
     }
     async function poll() {
-      if (polling || signal.aborted || leaving) return;
+      if (
+        polling ||
+        signal.aborted ||
+        leaving ||
+        (casual && (state.phase === "done" || state.phase === "void"))
+      )
+        return;
       polling = true;
       await send({ op: "watch" });
       polling = false;
