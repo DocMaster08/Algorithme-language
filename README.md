@@ -15,6 +15,8 @@ The CLI accepts exactly one source file and checks it by default. See the [runna
 
 Choose **V1 · Lycée** for editable TDO and TDNT tables, or **V2 · Faculté** for inline declarations.
 
+Try [private races with synthetic players](docs/private-races.md) using `npm run race:demo`.
+
 ### Test a routine in the playground
 
 Choose **Routines only** in V1 or V2. Choose **Blank editor** from the examples to start fresh, write one or more functions or procedures, then select the one to call. In V1, put shared types in TDNT and choose the routine for each local TDO row. In V2, place shared declarations before the first routine. Each editor mode keeps its own draft while the page stays open.

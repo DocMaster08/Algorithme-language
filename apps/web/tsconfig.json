@@ -9,6 +9,7 @@
   "include": [
     "src/**/*.ts",
     "api/**/*.ts",
+    "race/*.ts",
     "vite.config.ts",
     "../../api/exercises.ts"
   ]
