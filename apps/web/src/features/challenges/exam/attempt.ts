@@ -1,10 +1,8 @@
 import type { DeclarationRow } from "@algo/core";
 import { newId } from "../../../account/id.js";
-import { routinePlan } from "../../../grading/routines.js";
-import { bank } from "./bank.js";
-import type { Paper, Question } from "./generate.js";
-import { statement, traceCase } from "./paper.js";
-import { alternate } from "./variants.js";
+import type { Paper } from "./generate.js";
+import { freezeQuestion } from "./rubric.js";
+import type { Report } from "./mark.js";
 
 export type Answer = {
   source: string;
@@ -14,30 +12,6 @@ export type Answer = {
   flagged: boolean;
 };
 
-export function allocation(q: Question) {
-  const trace = Math.max(1, Math.round(q.marks / 5));
-  const code = q.marks - trace;
-  // Keep rational weights for the later marker. No intermediate rounding.
-  const groups =
-    q.id === "threshold"
-      ? (["ordinary", "first", "edges", "method"] as const)
-      : (["ordinary", "edges", "method"] as const);
-  return { trace, code, groups, perGroup: code / groups.length };
-}
-
-function freezeQuestion(q: Question) {
-  const base = bank.find((x) => x.challenge.id === q.id)!.challenge;
-  const challenge = q.variant ? alternate(base) : base;
-  const routine = routinePlan(challenge);
-  return {
-    task: statement(q),
-    starter: routine?.starter ?? "",
-    driver: routine?.driver,
-    tests: challenge.cases,
-    trace: traceCase(q, challenge.cases[1]!)[1],
-    rubric: allocation(q),
-  };
-}
 export type FrozenTask = ReturnType<typeof freezeQuestion>;
 export type Submission = { at: number; reason: "manual" | "expired" };
 export type Attempt = {
@@ -51,6 +25,8 @@ export type Attempt = {
   current: number;
   submitted?: Submission;
   practice?: Answer[];
+  result?: Report;
+  reviews?: Record<string, boolean>;
 };
 
 export function startAttempt(paper: Paper, now: number): Attempt {
@@ -125,7 +101,17 @@ export function timeLeft(deadline: number, now: number) {
 }
 // Recovery downloads intentionally omit grader inputs, answers and driver internals.
 export function exportAnswers(a: Attempt) {
-  const { id, paper, started, deadline, submitted, answers, practice } = a;
+  const {
+    id,
+    paper,
+    started,
+    deadline,
+    submitted,
+    answers,
+    practice,
+    result,
+    reviews,
+  } = a;
   return JSON.stringify(
     {
       format: "algorithme-exam-answers-v1",
@@ -137,6 +123,8 @@ export function exportAnswers(a: Attempt) {
       questions: a.tasks.map((x) => x.task),
       answers,
       practice,
+      result,
+      reviews,
     },
     null,
     2,

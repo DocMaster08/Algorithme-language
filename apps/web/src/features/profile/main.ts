@@ -555,7 +555,11 @@ function render() {
           timeStyle: "short",
         });
         const item = link(
-          status + " · " + tracks[level] + " · " + date,
+          (a.result ? a.result.total + " / 20" : status) +
+            " · " +
+            tracks[level] +
+            " · " +
+            date,
           "./challenges.html#" + level + "/exam/" + a.id,
           "resume-item",
         );

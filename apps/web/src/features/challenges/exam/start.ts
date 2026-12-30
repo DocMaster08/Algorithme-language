@@ -1,7 +1,8 @@
 import { t } from "../../learn/journal.js";
 import { action, el } from "../publication.js";
 import type { Paper } from "./generate.js";
-import { allocation } from "./attempt.js";
+import { criteria } from "../../../grading/rubrics.js";
+import { allocation } from "./rubric.js";
 import { marks } from "./instructions.js";
 
 export function dialog(parent: HTMLElement, heading: string) {
@@ -32,8 +33,8 @@ export function startPrompt(
     el(
       "p",
       t(
-        "Return on this device in the same browser and profile. Only one tab can edit the exam. Automatic grading is not available yet.",
-        "Reviens sur cet appareil avec le même navigateur et le même profil. Un seul onglet peut modifier la copie. La notation automatique n’est pas encore disponible.",
+        "Return on this device in the same browser and profile. Only one tab can edit the exam. Only your final submission is graded.",
+        "Reviens sur cet appareil avec le même navigateur et le même profil. Un seul onglet peut modifier la copie. Seule la copie rendue est notée.",
       ),
     ),
   );
@@ -48,26 +49,45 @@ export function startPrompt(
         t("Code ", "Code ") +
         marks(code),
     );
+    const share =
+      code % groups.length === 0
+        ? String(code / groups.length)
+        : code + "/" + groups.length;
+    const methods = criteria("challenge", q.id).length;
+    const items = groups.map(
+      (group) =>
+        ({
+          ordinary: t("ordinary cases", "cas courants"),
+          first: t("first qualifying position", "première position admissible"),
+          edges: t("boundary cases", "cas limites"),
+          method:
+            t("required methods", "méthodes imposées") + " (" + methods + ")",
+        })[group],
+    );
     li.append(
       el(
         "small",
-        groups.length === 4
-          ? t(
-              "Four equal shares for ordinary cases, first match, boundaries and binary search.",
-              "Quatre parts égales pour les cas courants, la première position, les limites et la dichotomie.",
-            )
-          : t(
-              "Three equal shares for ordinary cases, boundary cases and required methods.",
-              "Trois parts égales pour les cas courants, les limites et les méthodes imposées.",
-            ),
+        t("Points per group · ", "Points par groupe · ") +
+          share +
+          " — " +
+          items.join(", "),
       ),
     );
     list.append(li);
   }
+
+  const rule = el(
+    "p",
+    t(
+      "Checks within each group share its marks equally. The trace is marked independently. Only the final total is rounded.",
+      "Les vérifications d’un groupe se partagent ses points à parts égales. La trace est notée séparément. Seule la note finale est arrondie.",
+    ),
+  );
   const cancel = action(t("Back", "Retour"), () => modal.close());
   cancel.autofocus = true;
   modal.append(
     list,
+    rule,
     cancel,
     action(
       t("Start timer", "Démarrer le minuteur"),

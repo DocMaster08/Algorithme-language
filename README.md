@@ -114,7 +114,10 @@ In **Challenges → Mock exam** (**Défis → Examen blanc**), pick a track, up 
 
 - **Timed exam** shows the rules and mark allocation. The clock begins when you confirm **Start timer**. It keeps running when you leave, close the browser or change the interface language. Opening a printable paper instead reveals the questions without starting a timer.
 - Answer in any order. Enter the trace, write the code and flag questions for review. School editions use declaration tables. Faculté uses inline declarations. Routine questions supply signatures and a caller. Scratch work is separate. The writing editor has line numbers and coloring only.
-- **Review & submit** lists missing parts. Confirm to lock the whole paper. At expiry the last eligible answers are locked, including on the next visit if you closed the page. **Practice copy** lets you edit and run the visible example separately. Automatic marking and corrections are planned for Phase 3.
+- **Review & submit** lists missing parts. Confirm to lock the whole paper. At expiry the last eligible answers are locked, including on the next visit if you closed the page. Grading begins only after submission. A worker interruption leaves the score pending. Retry grading or reopen the same submission from Profile.
+- The report separates the hand trace, behavior groups and required methods. **Explain my mistake** opens the original submission on the failing input in X-Ray. **Practice copy** lets you edit a separate draft, rerun checks and compare it with the original. **Retest weak topics** opens a new preview without starting a timer.
+
+See [how exam marks work](docs/exam-marking.md) for scoring, limitations and calibration examples.
 
 Timed attempts use the device clock, IndexedDB and Web Locks on a secure origin. One workspace per browser profile can write at a time. Return through **Profile → Mock exams** in the same browser and account or guest profile. Exam records are device-local and separate from Challenge results and cloud sync. An already open exam works offline. Loading the app again requires connectivity. If saving fails, keep the tab open, export a JSON copy of your work and retry. Export is for recovery by hand. It does not restart an exam. These are personal simulations with local tests and deadlines.
 

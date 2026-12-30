@@ -18,6 +18,7 @@ import {
 import { statement, preview } from "./paper.js";
 import { marks, instructions } from "./instructions.js";
 import "./exam.css";
+import { retest } from "./revision.js";
 import { attempts, openDesk } from "./session.js";
 import { startPrompt } from "./start.js";
 import type { Attempt } from "./attempt.js";
@@ -52,25 +53,44 @@ export async function showExam(
     unavailable = true;
   }
   if (signal.aborted) return;
-  const existing = requested || past.find((a) => !a.submitted)?.id;
+  const revision = /^retest\.([0-9a-f]{32})(?:\.(\d+))?$/.exec(requested ?? "");
+  const existing =
+    (revision ? undefined : requested) || past.find((a) => !a.submitted)?.id;
   if (existing) return openDesk(root, tracks, signal, existing, reopen);
   for (const a of past)
     for (const q of a.paper.questions) revealed.add(questionKey(q));
 
   document.title =
     t("Mock exam", "Examen blanc") + " · " + tracks[track] + " · Algorithme";
-  const state: Session = sessions.get(track) ?? {
-    settings: defaults(track),
-    seed: Math.floor(Math.random() * 2 ** 32),
-    open: false,
-  };
-  sessions.set(track, state);
-  const s = state.settings;
+  const previous =
+    revision &&
+    past.find(
+      (row) => row.id === revision[1] && row.paper.settings.track === track,
+    );
   const group = bank.filter((q) => q.challenge.track === track);
-  const edition = track === "fac" ? "V2" : "V1";
   const seen = new Set(revealed);
   for (const { challenge } of group)
     if (savedState(challenge.id) !== "new") seen.add(challenge.id);
+  const seed = Math.floor(Math.random() * 2 ** 32);
+  const plan =
+    previous && revision
+      ? retest(
+          previous,
+          seed,
+          seen,
+          revision[2] === undefined ? undefined : Number(revision[2]),
+        )
+      : undefined;
+  if (revision) history.replaceState(history.state, "", "#" + track + "/exam");
+  const state: Session = plan ??
+    sessions.get(track) ?? {
+      settings: defaults(track),
+      seed,
+      open: false,
+    };
+  sessions.set(track, state);
+  const s = state.settings;
+  const edition = track === "fac" ? "V2" : "V1";
   const main = el("section", "", "exam");
   root.replaceChildren(main);
 

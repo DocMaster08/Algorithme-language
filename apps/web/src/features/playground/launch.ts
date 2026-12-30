@@ -6,8 +6,10 @@ export type LaunchOptions = {
   signal?: AbortSignal;
   predict?: boolean;
   startLine?: number;
+  predictOutput?: number;
   onClose?: () => void;
   repair?: () => string;
+  repairDeclarations?: RunRequest["declarations"];
   markRow?: (row: number) => void;
 };
 // Capture the draft at activation, before loading the debugger. No grading or

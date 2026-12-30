@@ -107,6 +107,7 @@ const variants: Record<string, Variation> = {
       ["1|0|1", "0"],
       ["31|58|" + long, "30"],
       ["31|2|" + long, "2"],
+      ["5|2|1|2|3|3|4", "2"],
     ],
   },
   transpose: {
