@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import { puzzle } from "./problems.js";
 import { isolated } from "./isolate.js";
-import type { Snapshot, Draft } from "./contract.js";
+import type { Snapshot, Draft, QueueState } from "./contract.js";
 const badge = z.number().int().min(0).max(11),
   code = z.string().regex(/^[A-F0-9]{12}$/),
   round = z.number().int().positive(),
@@ -32,6 +32,16 @@ const draft = z.strictObject({
     .max(60),
 });
 const schema = z.discriminatedUnion("op", [
+  z.strictObject({
+    op: z.literal("find"),
+    track: settings.shape.track,
+    level: settings.shape.difficulty,
+    minutes: z.union([z.literal(10), z.literal(20)]),
+  }),
+  z.strictObject({ op: z.literal("pulse") }),
+  z.strictObject({ op: z.literal("accept"), offer: z.uuid() }),
+  z.strictObject({ op: z.literal("cancel"), ticket: z.uuid() }),
+  z.strictObject({ op: z.literal("block"), code, round, seat }),
   z.strictObject({ op: z.literal("create"), settings, badge }),
   z.strictObject({ op: z.literal("join"), code, badge }),
   z.strictObject({ op: z.literal("watch"), code }),
@@ -76,8 +86,12 @@ type Stored = Snapshot & {
 };
 export type Backend = {
   authenticate: (token: string) => Promise<string | undefined>;
-  step: (actor: string, cmd: object) => Promise<Stored | { error: string }>;
+  step: (
+    actor: string,
+    cmd: object,
+  ) => Promise<Stored | QueueState | { error: string }>;
   synthetic?: boolean;
+  matchmaking?: boolean;
 };
 
 export async function command(
@@ -89,20 +103,31 @@ export async function command(
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { error: "invalid" };
   const cmd = parsed.data;
+  if (
+    ["find", "pulse", "accept", "cancel"].includes(cmd.op) &&
+    !backend.matchmaking
+  )
+    return { error: "paused" };
   // No source or client-supplied identity crosses the persistence boundary.
   const args =
-    cmd.op === "create"
+    cmd.op === "accept"
       ? {
           ...cmd,
-          settings: { ...cmd.settings, version: 1 },
           code: randomBytes(6).toString("hex").toUpperCase(),
           seed: randomInt(1000000000),
         }
-      : cmd.op === "submit"
-        ? { op: cmd.op, code: cmd.code, round: cmd.round, ticket: cmd.ticket }
-        : cmd;
+      : cmd.op === "create"
+        ? {
+            ...cmd,
+            settings: { ...cmd.settings, version: 1 },
+            code: randomBytes(6).toString("hex").toUpperCase(),
+            seed: randomInt(1000000000),
+          }
+        : cmd.op === "submit"
+          ? { op: cmd.op, code: cmd.code, round: cmd.round, ticket: cmd.ticket }
+          : cmd;
   let state = await backend.step(actor, args);
-  if ("error" in state) return state;
+  if ("error" in state || state.phase === "queue") return state;
   if ((state.settings as { version?: number }).version !== 1)
     return { error: "disabled" };
   if (cmd.op === "submit" && state.claimed) {
@@ -123,7 +148,7 @@ export async function command(
       ticket: cmd.ticket,
       ...result,
     });
-    if ("error" in state) return state;
+    if ("error" in state || state.phase === "queue") return state;
   }
   const { seed, claimed, receipt, ...data } = state;
   const view: Snapshot = {
@@ -177,6 +202,7 @@ export function handler(backend?: Backend) {
       return send(200, {
         available: !!backend,
         synthetic: !!backend?.synthetic,
+        ...(backend?.matchmaking ? { matchmaking: true } : {}),
       });
     if (req.method !== "POST") return send(405, { error: "method" });
     if (!backend) return send(503, { error: "disabled" });
@@ -224,6 +250,7 @@ export function hosted(env: NodeJS.ProcessEnv): Backend | undefined {
   )
     return;
   return {
+    matchmaking: env.PUBLIC_RACES === "enabled",
     async authenticate(token) {
       const res = await fetch(new URL("/auth/v1/user", url), {
         headers: { apikey: key, authorization: "Bearer " + token },

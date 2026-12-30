@@ -17,9 +17,20 @@ export async function demo(port = 0) {
     "create role authenticated; create role anon; create role service_role;",
   );
   await db.exec(sql);
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/202612300001_public_races.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await db.exec("select algo_race.set_matchmaking(true,'Local maintainer')");
   const seats = new Map();
   const api = handler({
     synthetic: true,
+    matchmaking: true,
     async authenticate(token) {
       if (!/^demo-[a-f0-9]{32}$/.test(token)) return;
       if (!seats.has(token)) seats.set(token, randomUUID());

@@ -7,10 +7,11 @@ export const topics = {
   arrays: ["Arrays", "Tableaux"],
 } as const;
 export const alias = (p: Seat) => badges[p.badge] + " · " + p.seat;
-export const rules = () =>
+export const rules = (casual = false) =>
+  (casual ? "" : t("2–6 players. ", "2 à 6 joueurs. ")) +
   t(
-    "2–6 players. The first correct submission wins. Correct submissions received by the server within 250 ms of first place share the win. Everyone can finish before the reference is shown.",
-    "2 à 6 joueurs. La première réponse correcte gagne. Les réponses correctes reçues par le serveur dans les 250 ms qui suivent partagent la victoire. Chacun peut terminer avant de découvrir le corrigé.",
+    "The first correct submission wins. Correct submissions received by the server within 250 ms of first place share the win. Everyone can finish before the reference is shown.",
+    "La première réponse correcte gagne. Les réponses correctes reçues par le serveur dans les 250 ms qui suivent partagent la victoire. Chacun peut terminer avant de découvrir le corrigé.",
   );
 export const settings = (s: Settings) =>
   [
@@ -24,9 +25,25 @@ export const settings = (s: Settings) =>
     s.minutes + " min",
   ].join(" · ");
 const messages: Record<string, Pair> = {
+  paused: [
+    "Public matchmaking is paused.",
+    "Les courses publiques sont en pause.",
+  ],
+  suspended: [
+    "Public matchmaking is temporarily unavailable for your account.",
+    "Les courses publiques sont temporairement indisponibles pour ton compte.",
+  ],
+  capacity: [
+    "The queue is full. Try later or practise solo.",
+    "La file est pleine. Réessaie plus tard ou entraîne-toi en solo.",
+  ],
+  attempts: [
+    "All 12 submissions used. Local runs are still available.",
+    "Les 12 envois ont été utilisés. Tu peux encore exécuter ton code localement.",
+  ],
   disabled: [
-    "Private races are closed on this server.",
-    "Les courses privées sont fermées sur ce serveur.",
+    "Races are closed on this server.",
+    "Les courses sont fermées sur ce serveur.",
   ],
   signin: [
     "Sign in with an invited pilot account.",

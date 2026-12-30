@@ -32,6 +32,11 @@ export async function rehearsalCloud() {
         [a, JSON.stringify({ op: "watch", code: "ABCDEF012345" })],
       );
       assert.equal(reply.rows[0].data.error, "missing");
+      const gate = await tx.query(
+        "select public.algo_race_step($1,$2) as data",
+        [a, JSON.stringify({ op: "pulse" })],
+      );
+      assert.equal(gate.rows[0].data.state, "paused");
     });
     for (const role of ["anon", "authenticated", "service_role"]) {
       const access = await db.query(
