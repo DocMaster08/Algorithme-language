@@ -109,22 +109,32 @@ async function paste(text = "") {
     button.disabled = false;
   }
 }
-function toolbar(current: "explore" | "library" | "requests" | "exam") {
+function toolbar(
+  current: "explore" | "library" | "requests" | "exam" | "race",
+) {
   const nav = el("nav", "", "challenge-nav");
   nav.ariaLabel = t("Challenge sections", "Sections des défis");
   for (const [key, label] of [
     ["explore", t("Explore", "Explorer")],
     ["exam", t("Mock exam", "Examen blanc")],
+    ["race", t("Private race", "Course privée")],
     ["library", t("My exercises", "Mes exercices")],
     ["requests", t("My requests", "Mes demandes")],
   ] as const) {
     if (key === "requests" && !user) continue;
+    if (
+      key === "race" &&
+      location.origin !== "http://127.0.0.1:4186" &&
+      current !== "race" &&
+      import.meta.env.VITE_PRIVATE_RACES !== "enabled"
+    )
+      continue;
     const a = el("a", label);
     a.href = "#" + track + (key === "explore" ? "" : "/" + key);
     if (key === current) a.setAttribute("aria-current", "page");
     nav.append(a);
   }
-  if (current === "exam") {
+  if (current === "exam" || current === "race") {
     root.prepend(nav);
     return;
   }
@@ -452,6 +462,22 @@ async function render() {
     );
     toolbar("requests");
     await pending;
+    return;
+  }
+  if (id === "race") {
+    const race = await openSection(
+      root,
+      active.signal,
+      () => import("./race/view.js"),
+      t("Opening private race…", "Ouverture de la course…"),
+      "#" + track,
+    );
+    if (race && !active.signal.aborted) {
+      const panel = el("section", "", "race");
+      root.replaceChildren(panel);
+      toolbar("race");
+      await race.openRace(panel, track, requested, active.signal);
+    }
     return;
   }
   if (id === "exam") {

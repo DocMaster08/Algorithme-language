@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run build -w @algo/core && npm run build -w @algo/testing && npm run build -w @algo/grading && npm run build -w @algo/challenge-engine && tsc -p tsconfig.json && vite build",
+    "build": "npm run build -w @algo/core && npm run build -w @algo/testing && npm run build -w @algo/grading && npm run build -w @algo/challenge-engine && node ../../scripts/build-race.mjs && tsc -p tsconfig.json && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

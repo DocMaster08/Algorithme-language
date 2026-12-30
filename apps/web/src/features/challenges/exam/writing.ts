@@ -5,7 +5,7 @@ import { marks } from "./instructions.js";
 import { el } from "../publication.js";
 import type { Answer, FrozenTask } from "./attempt.js";
 
-function writingField(field: HTMLTextAreaElement) {
+export function writingField(field: HTMLTextAreaElement) {
   field.spellcheck = false;
   field.autocomplete = "off";
   field.autocapitalize = "off";
@@ -14,7 +14,7 @@ function writingField(field: HTMLTextAreaElement) {
 }
 // Only the tokenizer is shared with the executable editor. There is no
 // command registry, compiler, completions provider or runner on this path.
-function codeField(source: HTMLTextAreaElement) {
+export function codeField(source: HTMLTextAreaElement) {
   const box = el("div", "", "desk-editor");
   const numbers = el("pre", "", "desk-lines"),
     paint = el("pre", "", "desk-paint");
