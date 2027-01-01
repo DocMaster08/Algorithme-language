@@ -25,9 +25,50 @@ const offline = {
 };
 await handler()({ method: "POST" }, offline);
 assert.equal(offline.statusCode, 503);
+await handler()({ method: "GET" }, offline);
+assert.equal(offline.statusCode, 200);
+assert.deepEqual(offline.data, { available: false, synthetic: false });
 const backend = hosted(env);
 const network = globalThis.fetch;
 try {
+  for (const matchmaking of [true, false]) {
+    const pilot = hosted({
+      ...env,
+      PUBLIC_RACES: matchmaking ? "enabled" : "",
+    });
+    for (const accepting of [true, false]) {
+      globalThis.fetch = async (url, { headers, body }) => {
+        assert.equal(url.pathname, "/rest/v1/rpc/algo_race_step");
+        assert.equal(headers.apikey, "service");
+        assert.deepEqual(JSON.parse(body), {
+          actor: null,
+          cmd: { op: "health" },
+        });
+        return Response.json({ schema: 1, accepting, moderator: "private" });
+      };
+      await handler(pilot)({ method: "GET" }, offline);
+      assert.equal(offline.statusCode, 200);
+      assert.deepEqual(offline.data, {
+        available: true,
+        synthetic: false,
+        accepting,
+        ...(matchmaking ? { matchmaking: true } : {}),
+      });
+    }
+  }
+  for (const fetcher of [
+    async () => Response.json({ schema: 0, accepting: false }),
+    async () => Response.json({ schema: 1, accepting: "false" }),
+    async () => new Response("secret", { status: 403 }),
+    async () => {
+      throw Error("secret");
+    },
+  ]) {
+    globalThis.fetch = fetcher;
+    await handler(backend)({ method: "GET" }, offline);
+    assert.equal(offline.statusCode, 503);
+    assert.deepEqual(offline.data, { error: "unavailable" });
+  }
   globalThis.fetch = async (url, { headers, body }) => {
     if (url.pathname === "/auth/v1/user") {
       assert.equal(headers.apikey, "public");
@@ -98,6 +139,13 @@ try {
     ).status,
     403,
   );
+  assert.equal((await post({ op: "health" })).error, "invalid");
+  assert.deepEqual(await (await fetch(url)).json(), {
+    synthetic: true,
+    available: true,
+    matchmaking: true,
+    accepting: true,
+  });
   assert.equal((await post({ op: "verdict", verdict: "ok" })).error, "invalid");
   browser = await (
     channel === "firefox" ? firefox : channel === "webkit" ? webkit : chromium

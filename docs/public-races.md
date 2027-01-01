@@ -20,7 +20,7 @@ Choose the same track, experience band and timer in both tabs. Search and confir
 
 The project maintainer owns the local rehearsal. Assign a named, available moderator before admitting real accounts. Complete the [private pilot checks](private-races.md#deployment-gate), including backup restoration, monitoring notifications and device tests. Use synthetic accounts on staging first.
 
-Apply the private race migration followed by `supabase/migrations/202612300001_public_races.sql`. Run `supabase/verify-account-safety.sql` as the database owner. Retain the private server configuration and pilot allowlist. The additional flags are server `PUBLIC_RACES=enabled` and build-time `VITE_PUBLIC_RACES=enabled`. The latter controls navigation only. The operational gate below controls actual pairing. The browser and the API service role have no direct grants on the gate, moderation functions or underlying tables.
+With access closed, apply `202612250001_private_races.sql`, `202612300001_public_races.sql` and `202701010001_pilot_hardening.sql` from `supabase/migrations` once in order. The last migration pauses admissions, installs Auth deletion triggers and reconciles missing accounts. Verify `select public.algo_race_step(null, '{"op":"health"}');` as the service role returns schema 1 and accepting false. Review the [monitor mode](RELEASE.md#monitoring-and-rollback) before any change. Run `supabase/verify-account-safety.sql` as the database owner. Retain the private server configuration and pilot allowlist. The additional flags are server `PUBLIC_RACES=enabled` and build-time `VITE_PUBLIC_RACES=enabled`. The latter controls navigation only. The operational gate below controls actual pairing. The browser and the API service role have no direct grants on the gate, moderation functions or underlying tables.
 
 Run the following as the database operator in a restricted administrative session. For a synthetic staging rehearsal use an assigned owner such as the project maintainer.
 
@@ -71,7 +71,7 @@ The 24 starts in a rolling hour can generate at most 576 judgments across their 
 
 Queue tickets and offers stay scoped to the calling account. The API exposes no browsing or history endpoint. Room code knowledge grants no membership. Only the server receives a submitted source for judging. Drafts and practice copies stay in local profile storage outside portable sync. No names, emails, access tokens or peer code are stored in match results.
 
-Schedule `select algo_race.prune();` under the database owner, including during a pause. New admissions also invoke cleanup. Rooms, seats and receipts expire 90 minutes after the countdown begins. Traffic counters are short-lived. Reports are retained for up to 30 days plus cleanup lag. Blocks persist until removed. Include both sides of block relationships, queue entries, report identifiers and suspensions in the operator's account-erasure review before admitting students.
+Schedule `select algo_race.prune();` under the database owner, including during a pause. New admissions also invoke cleanup. Rooms, seats and receipts expire 90 minutes after the countdown begins. Traffic counters are short-lived. Reports are retained for up to 30 days plus cleanup lag. Blocks persist until removed or either account is erased. Erasure also removes reports involving that account immediately. Review the [deletion and restore procedure](ACCOUNT-ROLLOUT.md#multiplayer-erasure-and-restore).
 
 ## Verification
 

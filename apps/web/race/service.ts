@@ -85,6 +85,7 @@ type Stored = Snapshot & {
     | null;
 };
 export type Backend = {
+  health: () => Promise<unknown>;
   authenticate: (token: string) => Promise<string | undefined>;
   step: (
     actor: string,
@@ -198,12 +199,22 @@ export function handler(backend?: Backend) {
       res.statusCode = status;
       res.end(JSON.stringify(data));
     };
-    if (req.method === "GET")
-      return send(200, {
-        available: !!backend,
-        synthetic: !!backend?.synthetic,
-        ...(backend?.matchmaking ? { matchmaking: true } : {}),
-      });
+    if (req.method === "GET") {
+      if (!backend) return send(200, { available: false, synthetic: false });
+      try {
+        const health = z
+          .object({ schema: z.literal(1), accepting: z.boolean() })
+          .parse(await backend.health());
+        return send(200, {
+          available: true,
+          synthetic: !!backend.synthetic,
+          ...(backend.matchmaking ? { matchmaking: true } : {}),
+          accepting: health.accepting,
+        });
+      } catch {
+        return send(503, { error: "unavailable" });
+      }
+    }
     if (req.method !== "POST") return send(405, { error: "method" });
     if (!backend) return send(503, { error: "disabled" });
     let input;
@@ -249,6 +260,21 @@ export function hosted(env: NodeJS.ProcessEnv): Backend | undefined {
     !allowed.size
   )
     return;
+  const rpc = async (actor: string | null, cmd: object) => {
+    const res = await fetch(new URL("/rest/v1/rpc/algo_race_step", url), {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        apikey: secret,
+        authorization: "Bearer " + secret,
+      },
+      body: JSON.stringify({ actor, cmd }),
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) throw Error();
+    return res.json();
+  };
   return {
     matchmaking: env.PUBLIC_RACES === "enabled",
     async authenticate(token) {
@@ -268,20 +294,7 @@ export function hosted(env: NodeJS.ProcessEnv): Backend | undefined {
       )
         return user.id;
     },
-    async step(actor, cmd) {
-      const res = await fetch(new URL("/rest/v1/rpc/algo_race_step", url), {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          apikey: secret,
-          authorization: "Bearer " + secret,
-        },
-        body: JSON.stringify({ actor, cmd }),
-        redirect: "error",
-        signal: AbortSignal.timeout(5000),
-      });
-      if (!res.ok) throw Error();
-      return res.json();
-    },
+    step: rpc,
+    health: () => rpc(null, { op: "health" }),
   };
 }

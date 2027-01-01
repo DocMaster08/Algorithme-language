@@ -1,14 +1,23 @@
 name: Production smoke check
 on:
   workflow_dispatch:
+    inputs:
+      alert_drill:
+        description: "Deliberately fail after healthy checks to test operator notification"
+        type: boolean
+        default: false
   deployment_status:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17,47 * * * *"
 
 permissions:
   contents: read
 
 jobs:
   public-pages:
-    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -20,4 +29,14 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      - name: Allow the main deployment to propagate
+        if: github.event_name == 'push'
+        run: sleep 60
       - run: node scripts/monitor.mjs
+        env:
+          EXPECTED_RACE_MODE: ${{ vars.EXPECTED_RACE_MODE || 'closed' }}
+      - name: Operator notification drill
+        if: github.event_name == 'workflow_dispatch' && inputs.alert_drill
+        run: |
+          echo "::error::Intentional notification drill. Public checks passed."
+          exit 1
