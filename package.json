@@ -8,6 +8,7 @@
     "start": "node packages/algo-cli/dist/main.js",
     "monitor": "node scripts/monitor.mjs",
     "race:demo": "npm run playground:build && node scripts/race-demo.mjs",
+    "test:pilot": "node scripts/pilot-rehearsal.mjs",
     "test:race": "node apps/web/tests/race.browser.mjs",
     "test:rollback": "node apps/web/tests/rollback.browser.mjs",
     "test:cli": "node scripts/cli-smoke.mjs",

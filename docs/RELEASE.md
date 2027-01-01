@@ -24,13 +24,25 @@ Available updates are advisory. Review them separately from audit findings. Chec
 
 ## Recovery rehearsal
 
+- With PostgreSQL 17 tools on PATH, run `npm run test:pilot` as an ordinary local user. It initializes a password-protected server on loopback, ignores PostgreSQL connection settings, installs the migrations with a minimal Auth fixture, and exercises eight synthetic accounts. It pauses pairing, dumps the database, restores into a second database, checks access and moderation, and tests deletion immediately and after 1 and 31 simulated days. It removes its own temporary server and dump. This provides no production backup or evidence of recovery for hosted Auth, files or provider settings.
 - The safety suite signs in with synthetic identities, sends sync requests through the browser client and runs the real database functions in local PostgreSQL via PGlite. A second browser context starts with empty storage and checks the restored Practice answer and credit. A backup is restored to a separate database. The suite checks the saved revision and attempt, permissions, cross-account denial and independent writes. This uses a simulated authentication service.
 - For an actual classroom service, follow [account rollout](ACCOUNT-ROLLOUT.md). Record backup retention, restore timestamp and access controls. Restore an approved backup in an isolated project with external delivery and provider keys disabled. Check erasure requests against later deletions and reapply them before any promotion. Verify guest, student and moderator boundaries, usage counts and a representative attempt. Never restore over a live project as a test.
 - Build the previous trusted SHA and the candidate in separate clean directories. Set `PREVIOUS_DIST` to the absolute path of the previous build's `apps/web/dist`. From the candidate directory run `npm run test:rollback`. The test switches the files served at one origin, edits a saved Practice draft on the previous build and checks it again after returning to the candidate. It leaves public traffic and the database alone.
 
 ## Monitoring and rollback
 
-Run `npm run monitor` after deployment. The Production smoke check workflow also runs on successful Production deployment events or manual dispatch. It checks the public pages, their script entry points, framing policy and the assistant availability response. It makes no inference requests. Output is limited to route and outcome. Verify delivery of a failed-check notification to the assigned operator before relying on it.
+Run `npm run monitor` after deployment. Production smoke check also runs on a successful Production deployment event, one minute after a push to main, twice hourly and on manual dispatch. A main push can precede deployment. Check the deployed SHA separately. The monitor checks six pages, their scripts, framing policy and anonymous assistant and race status. It never submits work or generates an exercise. Logs contain only the route and outcome.
+
+Set the repository Actions variable `EXPECTED_RACE_MODE` to match the approved rollout. Use the same environment variable locally. It is an assertion and cannot enable access. Enabled modes require a successful database health read. A synthetic backend, a cached status response, a failed probe or an unexpected gate fails the check.
+
+| Expected mode      | Private service | Public server flag | Database admission |
+| ------------------ | --------------- | ------------------ | ------------------ |
+| `closed` (default) | Off             | Inactive           | No database call   |
+| `private`          | On              | Off                | Paused             |
+| `paused`           | On              | On                 | Paused             |
+| `public`           | On              | On                 | Open               |
+
+Before a supervised pilot, confirm the maintainer receives failed Actions notifications. With approval, dispatch **Production smoke check** from main with **alert_drill** checked. The final step deliberately fails only after the real checks pass. Confirm the drill message arrives, record the time and run link privately, then dispatch again with the box cleared and require green. The drill leaves live services unchanged. Check that scheduled runs actually start. If the runner queue stalls, run the monitor independently and hold admission until reliable monitoring is restored.
 
 Review deployment errors and aggregate `hosted_exercise` 429, 503 and 504 counts during the pilot. A 429 can signal an expected limit. Check the daily counter before increasing capacity. Investigate persistent 503 or 504 responses and suspend hosted generation if necessary. Never request a student's code or session token for monitoring.
 

@@ -17,6 +17,12 @@ begin
       or not has_function_privilege('service_role','algo_race.step(uuid,jsonb)','execute')) then
     raise exception 'Missing private race service permissions';
   end if;
+  if to_regprocedure('algo_race.erase_player(uuid)') is not null and
+     (select count(*) from pg_trigger where tgrelid='auth.users'::regclass and
+       tgname in ('algo_race_auth_delete','algo_race_auth_retire') and
+       tgfoid=to_regprocedure('algo_race.on_account_erasure()') and tgenabled in ('O','A'))<>2 then
+    raise exception 'Missing or disabled race erasure trigger';
+  end if;
   -- Public matching adds operator-only controls and a private room engine.
   if to_regclass('algo_race.gate') is not null then
     foreach role_name in array array['anon','authenticated','service_role'] loop

@@ -39,6 +39,7 @@ export type Seat = {
   badge: number;
   host: boolean;
   blocked?: boolean;
+  retired?: boolean;
   ready: boolean;
   again: boolean;
   state: "waiting" | "solving" | "submitted" | "finished" | "left";

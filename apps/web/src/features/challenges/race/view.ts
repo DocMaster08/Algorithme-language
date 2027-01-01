@@ -571,7 +571,7 @@ export async function openRace(
                   : ""),
             ),
           );
-          if (p.seat !== me.seat) {
+          if (p.seat !== me.seat && !p.retired) {
             const flag = action(
               t("Report", "Signaler"),
               () => report(p),

@@ -11,7 +11,7 @@ Supabase is optional. With both settings absent, guest mode, manual replies and 
 
    If you already use custom templates with `{{ .Token }}`, learners can choose **I received a code instead** and enter the 6–10 digit code.
 
-5. Copy **Project URL** and **Publishable key** from **Connect** or **Project Settings → API Keys**. Use the `sb_publishable_…` key. The browser and server use only public connection settings. Keep all secret, service role and database credentials out of Vite, Git and browser code.
+5. Copy **Project URL** and **Publishable key** from **Connect** or **Project Settings → API Keys**. Use the `sb_publishable_…` key. Browser clients use only public connection settings. The optional [race service](private-races.md#deployment-gate) needs a separate server-only credential. Keep all secret, service role and database credentials out of Vite, Git and browser code.
 
 Next apply the [community migration](COMMUNITY.md) and [account safety migration](../supabase/migrations/202612240001_account_safety.sql). Complete the [deployment checks](ACCOUNT-ROLLOUT.md) before inviting students.
 

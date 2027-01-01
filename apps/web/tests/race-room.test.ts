@@ -19,13 +19,22 @@ async function clock(time: number) {
 }
 beforeAll(async () => {
   await db.exec(
-    "create role anon; create role authenticated;create role service_role;",
+    "create role anon; create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,deleted_at timestamptz);insert into auth.users(id) select ('00000000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid from generate_series(1,1100) i;",
   );
   await db.exec(sql);
   await db.exec(
     readFileSync(
       new URL(
         "../../../supabase/migrations/202612300001_public_races.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
+      new URL(
+        "../../../supabase/migrations/202701010001_pilot_hardening.sql",
         import.meta.url,
       ),
       "utf8",
@@ -396,4 +405,194 @@ it("expires an abandoned search even while it keeps polling and preserves privat
   const invite = room();
   expect((await invite(901, "create")).phase).toBe("lobby");
   expect((await invite(902, "join")).roster).toHaveLength(2);
+});
+
+async function removed(id: number) {
+  for (const table of [
+    "rooms",
+    "seats",
+    "receipts",
+    "usage",
+    "reports",
+    "traffic",
+    "queue",
+    "blocks",
+    "suspensions",
+  ]) {
+    const result = await db.query(
+      "select count(*)::int as n from algo_race." +
+        table +
+        " r where strpos(to_jsonb(r)::text,$1)>0",
+      [actor(id)],
+    );
+    expect(result.rows[0], table).toEqual({ n: 0 });
+  }
+}
+it.each(["delete", "retire"])(
+  "erases every reference on Auth %s and preserves the active opponent's race",
+  async (method) => {
+    const a = method === "delete" ? 1001 : 1003,
+      b = a + 1,
+      call = await queueFixture();
+    const game = await match(call, a, b);
+    const state = await call(b, "watch", game);
+    await clock(state.starts);
+    for (const [who, seat] of [
+      [a, 2],
+      [b, 1],
+    ]) {
+      await call(who, "report", { ...game, seat, reason: "other" });
+      await call(who, "block", { ...game, seat });
+    }
+    await db.query("select algo_race.review_report($1,1,$2,'suspend24h')", [
+      game.code,
+      actor(a),
+    ]);
+    await call(a, "submit", { ...game, ticket: "remove-me" });
+    await call(a, "verdict", { ...game, ticket: "remove-me", verdict: "ok" });
+    await clock(state.starts + 500);
+    await db.query(
+      method === "delete"
+        ? "delete from auth.users where id=$1"
+        : "update auth.users set deleted_at=now() where id=$1",
+      [actor(a)],
+    );
+    await removed(a);
+    expect((await call(a, "find")).error).toBe("signin");
+    expect(
+      (
+        await call(a, "verdict", {
+          ...game,
+          ticket: "remove-me",
+          verdict: "ok",
+        })
+      ).error,
+    ).toBe("signin");
+    const view = await call(b, "watch", game);
+    expect(view.phase).toBe("running");
+    expect(view.roster[0]).toMatchObject({
+      retired: true,
+      winner: true,
+      reaction: null,
+    });
+    for (const op of ["block", "report"])
+      expect(
+        (await call(b, op, { ...game, seat: 1, reason: "conduct" })).error,
+      ).toBe("invalid");
+    expect(
+      (
+        await db.query(
+          "select ticket from algo_race.receipts where ticket='remove-me'",
+        )
+      ).rows,
+    ).toHaveLength(0);
+    await call(b, "submit", { ...game, ticket: "other" });
+    expect(
+      (await call(b, "verdict", { ...game, ticket: "other", verdict: "ok" }))
+        .phase,
+    ).toBe("done");
+    await clock(state.expires + 1);
+    await db.exec("select algo_race.prune()");
+    expect(
+      (
+        await db.query("select * from algo_race.receipts where code=$1", [
+          game.code,
+        ])
+      ).rows,
+    ).toHaveLength(0);
+  },
+);
+it("returns the other player to the queue and cancels stale acceptance", async () => {
+  const call = await queueFixture();
+  const original = await call(1011, "find");
+  const offer = await call(1012, "find");
+  await call(1011, "accept", { offer: offer.offer });
+  await db.query("delete from auth.users where id=$1", [actor(1012)]);
+  await removed(1012);
+  expect(await call(1011)).toMatchObject({
+    state: "waiting",
+    accepted: false,
+    offer: null,
+    ticket: original.ticket,
+  });
+  expect((await call(1012, "accept", { offer: offer.offer })).error).toBe(
+    "signin",
+  );
+});
+it("transfers the host, removes pending work and reconciles older orphan records", async () => {
+  const call = room();
+  await call(1020, "create");
+  await call(1021, "join");
+  for (const i of [1020, 1021]) await call(i, "ready", { value: true });
+  const r = await call(1020, "start");
+  await clock(r.starts);
+  await call(1020, "submit", { ticket: "pending" });
+  await db.query("delete from auth.users where id=$1", [actor(1020)]);
+  await clock(r.starts + 21000);
+  const next = await call(1021, "watch");
+  expect(next.phase).toBe("running");
+  expect(next.roster).toHaveLength(1);
+  expect(next.roster[0].host).toBe(true);
+  await db.query("insert into algo_race.blocks values($1,$2)", [
+    actor(1021),
+    actor(1020),
+  ]);
+  await db.exec(
+    "select algo_race.reconcile_erased(); select algo_race.reconcile_erased()",
+  );
+  await removed(1020);
+  await db.query("delete from auth.users where id=$1", [actor(1021)]);
+  await removed(1021);
+});
+it("never redirects a stale report or removal to a new player after erasure", async () => {
+  const call = room();
+  await call(1040, "create");
+  const old = await call(1041, "join");
+  await db.query("delete from auth.users where id=$1", [actor(1041)]);
+  const newcomer = await call(1042, "join");
+  expect(newcomer.me).toBeGreaterThan(old.me);
+  for (const op of ["report", "remove"])
+    expect(
+      (await call(1040, op, { seat: old.me, reason: "conduct" })).error,
+    ).toBe("invalid");
+  expect((await call(1042, "watch")).roster).toHaveLength(2);
+});
+it("drops an anonymous finish on a private rematch", async () => {
+  const call = room();
+  await call(1030, "create");
+  await call(1031, "join");
+  for (const i of [1030, 1031]) await call(i, "ready", { value: true });
+  const r = await call(1030, "start");
+  await clock(r.starts);
+  await call(1030, "submit", { ticket: "winner" });
+  await call(1030, "verdict", { ticket: "winner", verdict: "ok" });
+  await db.query("delete from auth.users where id=$1", [actor(1030)]);
+  await clock(r.ends + 1);
+  const final = await call(1031, "watch");
+  expect(final.roster[0]).toMatchObject({ winner: true, retired: true });
+  const next = await call(1031, "rematch", { value: true });
+  expect(next).toMatchObject({ round: 2, phase: "lobby" });
+  expect(next.roster).toHaveLength(1);
+  expect(
+    (await db.query("select * from algo_race.receipts where code=$1", [r.code]))
+      .rows,
+  ).toHaveLength(0);
+});
+it("exposes only a narrow read-only health result to the service role", async () => {
+  await stop();
+  await db.exec("set role service_role");
+  try {
+    const state = await db.query(
+      'select public.algo_race_step(null,\'{"op":"health"}\') as v',
+    );
+    expect(state.rows[0]).toEqual({ v: { schema: 1, accepting: false } });
+    for (const fn of [
+      "erase_player(null)",
+      "reconcile_erased()",
+      "advance(null,null)",
+    ])
+      await expect(db.exec("select algo_race." + fn)).rejects.toThrow();
+  } finally {
+    await db.exec("reset role");
+  }
 });

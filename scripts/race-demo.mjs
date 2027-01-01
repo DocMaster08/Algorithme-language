@@ -14,13 +14,22 @@ export async function demo(port = 0) {
     "utf8",
   );
   await db.exec(
-    "create role authenticated; create role anon; create role service_role;",
+    "create role authenticated; create role anon; create role service_role; create schema auth;create table auth.users(id uuid primary key);",
   );
   await db.exec(sql);
   await db.exec(
     await readFile(
       new URL(
         "../supabase/migrations/202612300001_public_races.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/202701010001_pilot_hardening.sql",
         import.meta.url,
       ),
       "utf8",
@@ -33,18 +42,28 @@ export async function demo(port = 0) {
     matchmaking: true,
     async authenticate(token) {
       if (!/^demo-[a-f0-9]{32}$/.test(token)) return;
-      if (!seats.has(token)) seats.set(token, randomUUID());
+      if (!seats.has(token)) {
+        const actor = randomUUID();
+        seats.set(
+          token,
+          db
+            .query("insert into auth.users(id) values ($1)", [actor])
+            .then(() => actor),
+        );
+      }
       return seats.get(token);
     },
-    async step(actor, cmd) {
-      return (
-        await db.query("select public.algo_race_step($1,$2) as snapshot", [
-          actor,
-          JSON.stringify(cmd),
-        ])
-      ).rows[0].snapshot;
-    },
+    health: () => rpc(null, { op: "health" }),
+    step: rpc,
   });
+  async function rpc(actor, cmd) {
+    return (
+      await db.query("select public.algo_race_step($1,$2) as snapshot", [
+        actor,
+        JSON.stringify(cmd),
+      ])
+    ).rows[0].snapshot;
+  }
   const server = await preview({
     root: fileURLToPath(new URL("../apps/web/", import.meta.url)),
     configFile: false,

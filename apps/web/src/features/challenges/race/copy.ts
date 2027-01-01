@@ -6,7 +6,10 @@ export const topics = {
   loops: ["Loops", "Boucles"],
   arrays: ["Arrays", "Tableaux"],
 } as const;
-export const alias = (p: Seat) => badges[p.badge] + " · " + p.seat;
+export const alias = (p: Seat) =>
+  p.retired
+    ? t("Former player", "Ancien joueur")
+    : badges[p.badge] + " · " + p.seat;
 export const rules = (casual = false) =>
   (casual ? "" : t("2–6 players. ", "2 à 6 joueurs. ")) +
   t(

@@ -33,7 +33,10 @@ export async function publicJourney({ page, post, server, fit, screenshot }) {
   await fr.locator(".queue-cancel").click();
   await en.getByText(/kept your place/).waitFor();
   await fr.locator(".queue-find").click();
-  await fr.locator(".queue-confirm").press("Enter");
+  // The control is mounted while hidden. Enter must go to the newly
+  // offered match, even if the find response is still in flight.
+  await fr.locator(".queue-confirm:visible:focus").waitFor();
+  await fr.keyboard.press("Enter");
   await fr.getByText(/En attente de l’autre joueur/).waitFor();
   await en.locator(".queue-confirm").click();
   await en.locator(".race-top").filter({ hasText: "Get ready" }).waitFor();

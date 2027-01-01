@@ -26,7 +26,7 @@ The private schema holds account IDs, aliases, settings, a puzzle bank version a
 
 A receipt commits before the interpreter starts. The server runs the bundled interpreter in a fresh worker thread with an empty environment, a 64 MiB old-generation heap limit and a four-second watchdog. The program is data. Each case has an output limit of 4,096 characters. The API limits requests to 32,000 bytes, source to 12,000 characters and declaration rows to 60. A worker thread shares the host process. Review process isolation and deployment resource ceilings before any wider rollout.
 
-The database allows 150 commands and six creations per account per minute. Active rooms expire after 90 minutes from countdown. Cleanup runs on creation, deleting expired rooms and their seats and receipts, old rate counters and reports older than 30 days. Without new rooms, physical cleanup is deferred. Schedule retention cleanup and integrate account erasure before real use. Reports contain a category, room, round, reporter, subject and timestamp. No free-text chat or automatic distribution of solutions is supported.
+The database allows 150 commands and six creations per account per minute. Active rooms expire after 90 minutes from countdown. Cleanup runs on creation, deleting expired rooms and their seats and receipts, old rate counters and reports older than 30 days. Without new rooms, physical cleanup is deferred. Schedule owner cleanup even during a pause and verify [account erasure](ACCOUNT-ROLLOUT.md#multiplayer-erasure-and-restore) before real use. Reports contain a category, room, round, reporter, subject and timestamp. No free-text chat or automatic distribution of solutions is supported.
 
 ## Deployment gate
 
@@ -34,7 +34,7 @@ Leave the hosted endpoint disabled during Phase 4. GET `/api/races` should retur
 
 Before a real participant pilot, finish live authentication, backup and restore, monitoring notifications, accessibility and device checks. Rehearse the migration, gate, report workflow, rollback and worker resource limits on staging with test accounts. Assign moderation and privacy responsibilities. Test latency, concurrency, cost and abuse controls on the actual deployment. Never use real students for these checks.
 
-1. Apply `supabase/migrations/202612250001_private_races.sql` to the intended staging database. Only `service_role` receives access to the RPC. Check grants and negative cases for anonymous and authenticated roles.
+1. Apply the private, public and pilot hardening migrations in [order](public-races.md) on an isolated target, even for a private pilot. Leave the public flags off and verify that the database gate remains closed. Only `service_role` receives access to the RPC. Check grants and negative cases for anonymous and authenticated roles.
 2. Configure the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Keep the legacy service-role JWT in server-only `RACE_SERVICE_ROLE_KEY`. Never expose it under a Vite prefix. Set `RACE_PILOT_IDS` to a comma-separated list of approved test account UUIDs. Keep the server and database on the same puzzle bank version throughout a room's lifetime.
 3. Set server `PRIVATE_RACES=enabled` and build-time `VITE_PRIVATE_RACES=enabled` only for the intended deployment. Verify access with invited, uninvited and signed-out sessions. To stop service, remove the server flag and redeploy. Remove the client flag to hide the navigation link. Keep the database intact for review.
 

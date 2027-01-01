@@ -21,3 +21,11 @@ Assign an administrator to check `algo_private.erasure_requests` regularly. The 
 The app can continue to sync with the previous account schema during rollout. The signed-in assistant checks for a shared quota before offering hosted mode. The API requires the new reservation function. Until the safety migration is applied, hosted requests fail closed and the account deletion form reports unavailable. Manual mode, local Ollama, local export and removal work independently. Keep the previous migrations intact. Roll back the web build separately if needed and preserve the database limits on the legacy queue.
 
 The launch script is allowed by its SHA-256 digest in both Vercel configurations. When changing its contents, update both hashes using the literal inline script text with LF line endings. The safety browser suite checks for policy violations.
+
+## Multiplayer erasure and restore
+
+Apply the [full race migration sequence](public-races.md) before enabling private rooms. Confirm both deletion triggers with `supabase/verify-account-safety.sql` and test a permanent Auth deletion on an isolated account. A request alone leaves the account intact. The race triggers also handle Auth soft deletion. Verify cloud data separately if using soft deletion, since it does not fire foreign key delete cascades.
+
+Deletion removes queue and room membership, personal receipts, rate counters, both directions of blocks and reports, and suspensions in the same transaction. The waiting partner keeps their place. An active host passes control to a remaining participant. An earned finish can remain as a room-local placeholder with its time and seat until a rematch or room cleanup. Others see “Former player”. Public room start times still count towards admission limits. Schedule owner-only `select algo_race.prune();` regularly, including during pauses. Verify that expired records actually disappear.
+
+Keep a restored database isolated. Pause admission, reapply later verified deletions in Auth and run `select algo_race.reconcile_erased();` as owner to remove orphaned records. It cannot infer deletions of accounts still present in a backup. Run the access verifier, check that no deleted identities remain, and retest the surviving player's room before promotion.
